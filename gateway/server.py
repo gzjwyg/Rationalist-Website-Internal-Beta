@@ -21,6 +21,7 @@ from urllib.parse import parse_qsl, quote, unquote, urlsplit
 from bs4 import BeautifulSoup
 from dashboard import DASHBOARD, PERIODS, dashboard_page, media_catalog
 from panel import Panel, ROLES
+from proofreading import Proofreading, ProofError
 from team_pages import Pages, JOIN, counts, summary_table
 from import_terms import read_canonical
 
@@ -143,7 +144,7 @@ class Archive:
                                   "source":SOURCES[source], "source_key":source, "pid":pid, "topics":list(terms),
                                   "rank":book.get("booklist_order"), "book_title":book.get("booklist_title_zh"), "versions":[]}
         row = {"id":key, "group":group, "title":item["title_zh"], "en":item["title_en"], "author":item.get("author"),
-               "source":SOURCES[source], "url":item["page_url"], "kind":COLLECTIONS[collection],
+               "source":SOURCES[source], "url":item["page_url"], "posted_at":item.get("posted_at"), "kind":COLLECTIONS[collection],
                "review":REVIEW.get(item.get("review_status"), "待审校")}
         self.groups[group]["versions"].append(key)
         self.versions[key] = row
@@ -235,6 +236,8 @@ class Site:
     def __init__(self, archive, store, web, origin, panel=None, glossary=None):
         self.archive, self.store, self.web, self.origin = archive, store, web.resolve(), origin
         self.panel = panel
+        self.proof = Proofreading(store.db, archive, self.web, f"/podcasts/{PODCAST_SHOW}/{PODCAST_EPISODE}/",
+                                  PUBLIC_PODCAST / "episode.html") if panel else None
         self.media_catalog = media_catalog(self.web)
         if panel:
             panel.traffic.register_media(self.media_catalog)
@@ -355,8 +358,10 @@ class Site:
         <div class="rw-ratings">{scores}</div><label>我的筛选<select name="state">{options}</select></label>
         <label class="rw-note">筛查备注<textarea name="note" maxlength="2000" rows="1" placeholder="记下选择理由或待核对的段落">{esc(pick["note"])}</textarea></label>
         <button type="submit" class="btn primary" disabled>保存</button><output aria-live="polite"></output></form>''' if reviewer else '<p><a href="/review/identify/">用昵称登录后评分</a></p>'
+        author = v["author"] if v["author"] and v["author"].strip().lower() not in ("unknown", "n/a") else "作者待核实"
+        published = ("原文发布于 " + esc(v["posted_at"][:10])) if v["posted_at"] else "原文发布日期待补"
         main = f'''<section class="wrap rw-screen rw-reading rw-article"><nav class="rw-reader-nav" aria-label="译稿导航"><a href="/library/" data-return>返回目录</a>{prev}{nxt}{alternates}<a href="/review/speed/" data-no-prefetch>网络测速</a></nav>
-        <header class="page-head"><h1>{esc(v["title"])}</h1><p>{esc(v["en"])}</p><p class="rw-meta">{esc(v["author"])} · {esc(v["source"])} · {esc(v["kind"])} · {esc(v["review"])} · <a href="{esc(v["url"])}" target="_blank" rel="noopener noreferrer">原文 ↗</a></p></header>{control}{group_stats}
+        <header class="page-head"><h1>{esc(v["title"])}</h1><p>{esc(v["en"])}</p><p class="rw-meta">{esc(author)} · {esc(v["source"])} · {published} · {esc(v["kind"])} · {esc(v["review"])} · <a href="{esc(v["url"])}" target="_blank" rel="noopener noreferrer">原文 ↗</a></p></header>{control}{group_stats}
         <iframe id="rw-body" title="中文正文" src="/review/text/{quote(key)}/" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
         <nav class="rw-reader-nav"><a href="/library/" data-return>返回目录</a>{prev}{nxt}</nav></section>'''
         return self.wrap(v["title"], main)
@@ -437,7 +442,17 @@ class Handler(BaseHTTPRequestHandler):
         return self.site.panel.session(self.headers.get("Cookie"),COOKIE)
 
     def page(self, markup, member):
-        return self.reply(200,self.site.pages.decorate(markup,member) if self.site.pages else markup)
+        if self.site.pages:
+            markup = self.site.pages.decorate(markup, member)
+            page = self.site.proof.route(unquote(urlsplit(self.path).path)) if self.site.proof else None
+            if page:
+                kind = self.site.proof.sources[page][1]
+                actor = (member[0] or "") if member else "owner"
+                assets = (f'<link rel="stylesheet" href="/review/assets/proofreading.css">'
+                          f'<script defer src="/review/assets/proofreading.js" data-page="{esc(page)}" '
+                          f'data-kind="{kind}" data-actor="{esc(actor)}"></script>')
+                markup = markup.replace("</head>", assets + "</head>", 1)
+        return self.reply(200, markup)
 
     def session_cookie(self, session):
         return {"Set-Cookie":f"{COOKIE}={session}; Max-Age={DAYS if session else 0}; Path=/; HttpOnly; Secure; SameSite=Lax"}
@@ -494,7 +509,7 @@ class Handler(BaseHTTPRequestHandler):
                 if mime == "audio/mpeg":
                     return self.public_audio(asset)
                 return self.reply(200, asset.read_bytes(), mime, {"Cache-Control": "public, max-age=300"})
-        if self.site.panel and route in ("/review/assets/team.js","/review/assets/team.css","/review/assets/visits.js","/review/assets/dashboard.css"):
+        if self.site.panel and route in ("/review/assets/team.js","/review/assets/team.css","/review/assets/visits.js","/review/assets/dashboard.css","/review/assets/proofreading.js","/review/assets/proofreading.css"):
             asset = ASSETS / route.rsplit("/",1)[1]
             return self.reply(200,asset.read_bytes(),"text/css; charset=utf-8" if asset.suffix==".css" else "application/javascript; charset=utf-8")
         raw_cookie = self.headers.get("Cookie")
@@ -518,7 +533,7 @@ class Handler(BaseHTTPRequestHandler):
             path = PUBLIC_PODCAST / podcast_page
             if path.is_file():
                 markup = path.read_text("utf-8")
-                return self.page(markup, member) if member else self.reply(200, markup)
+                return self.page(markup, member) if member or owner else self.reply(200, markup)
         if self.site.panel and route.rstrip("/") == "/review/feedback":
             if not owner:
                 return self.reply(200,GATE)
@@ -541,6 +556,20 @@ class Handler(BaseHTTPRequestHandler):
             if self.site.panel and route.rstrip("/") in {"/library","/glossary","/review/results","/fiction","/podcasts","/guides","/updates","/updates/features","/updates/roadmap"}:
                 return self.reply(302,headers={"Location":"/"})
             return self.reply(404,"页面不存在。")
+        if self.site.proof and route.rstrip("/") == "/review/proofreading":
+            params = dict(parse_qsl(urlsplit(self.path).query))
+            before = params.get("before")
+            if before is not None and not re.fullmatch("[1-9][0-9]{0,17}", before):
+                return self.reply(400)
+            return self.page(self.site.wrap("校对广场", self.site.proof.board(int(before) if before else None)), member)
+        if self.site.proof and route == "/review/proofreading/paragraph":
+            params = dict(parse_qsl(urlsplit(self.path).query))
+            actor = (member[0] or "") if member else "owner"
+            try:
+                result = self.site.proof.paragraph(params.get("page"), params.get("anchor"), actor)
+                return self.reply(200, json.dumps(result, ensure_ascii=False), "application/json; charset=utf-8")
+            except ProofError as err:
+                return self.reply(err.status, str(err), "text/plain; charset=utf-8")
         if route == "/review/translation-links.json":
             archive = self.site.archive
             headers = {"Cache-Control": "private, no-cache", "Vary": "Cookie", "ETag": archive.link_index_etag}
@@ -613,17 +642,38 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(415)
             return self.speed_transfer(self.headers.get("Content-Length"), upload=True)
         if route not in ("/review/enter","/review/decision","/review/join","/review/term-vote","/review/participants",
-                         "/review/nickname","/review/browse","/review/leave","/review/feedback","/review/feedback/status","/review/visit"):
+                         "/review/nickname","/review/browse","/review/leave","/review/feedback","/review/feedback/status","/review/visit",
+                         "/review/proofreading/propose","/review/proofreading/vote"):
             return self.reply(403)
         try:
             size = int(self.headers.get("Content-Length","0"))
-            if not 0 < size <= 16384 or self.headers.get_content_type() != "application/json":
+            limit = 98304 if route == "/review/proofreading/propose" else 16384
+            if not 0 < size <= limit or self.headers.get_content_type() != "application/json":
                 return self.reply(400)
             obj = json.loads(self.rfile.read(size))
             if not isinstance(obj,dict):
                 return self.reply(400)
         except (ValueError,UnicodeError):
             return self.reply(400)
+        if route in ("/review/proofreading/propose", "/review/proofreading/vote"):
+            if not self.site.proof:
+                return self.reply(404)
+            member = self.member()
+            actor = member[0] if member else ("owner" if self.site.store.allowed(self.headers.get("Cookie")) else None)
+            if not actor:
+                return self.reply(403, "请先用昵称登录。", "text/plain; charset=utf-8")
+            if obj.get("actor") != actor:
+                return self.reply(409, "登录身份已更换，请刷新页面。", "text/plain; charset=utf-8")
+            try:
+                if route.endswith("/propose"):
+                    self.site.proof.propose(actor, obj)
+                else:
+                    self.site.proof.vote(actor, obj)
+                return self.reply(204)
+            except ProofError as err:
+                return self.reply(err.status, str(err), "text/plain; charset=utf-8")
+            except sqlite3.OperationalError:
+                return self.reply(503, "保存暂时失败，请重试。", "text/plain; charset=utf-8", {"Retry-After":"2"})
         if route == "/review/visit":
             if not self.site.panel:
                 return self.reply(404)

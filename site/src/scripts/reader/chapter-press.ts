@@ -85,7 +85,7 @@ export function initChapterPress(
   }, true);
   reader.addEventListener('keydown', e => {
     if (!(e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) return;
-    const button = (e.target as Element).closest<HTMLButtonElement>('.blk-menu-key');
+    const button = (e.target as Element).closest<HTMLButtonElement>('.blk-menu-key, .blk-act');
     if (button) { e.preventDefault(); button.click(); }
   });
   const dismiss = () => { cancel(); consumed = null; if (!menu.hidden) close(); };

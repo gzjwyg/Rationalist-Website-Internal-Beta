@@ -114,6 +114,16 @@ export function byMonth<T extends { date: string }>(list: T[]): { month: string;
   return groups;
 }
 
+/** Entries are already ordered newest first by contentUpdates or parseChangelog. */
+export function byDay<T extends { date: string }>(items: T[]): { date: string; items: T[] }[] {
+  const days = new Map<string, T[]>();
+  for (const item of items) {
+    if (!days.has(item.date)) days.set(item.date, []);
+    days.get(item.date)!.push(item);
+  }
+  return Array.from(days, ([date, items]) => ({ date, items }));
+}
+
 // ---- changelog ------------------------------------------------------------------------------------
 
 export const CHANGE_TYPES = ['new', 'improved', 'fixed', 'removed'] as const;

@@ -1,7 +1,7 @@
 import { copyText } from '../store.ts';
 
 import type { ReaderContext } from './context.ts';
-import { $, blockText, placeBelow } from './dom.ts';
+import { $, blockText } from './dom.ts';
 import { initChapterPress, positionChapterMenu } from './chapter-press.ts';
 
 export function init(ctx: ReaderContext) {
@@ -11,8 +11,7 @@ export function init(ctx: ReaderContext) {
   let current: HTMLElement | null = null;
   let opener: HTMLButtonElement | null = null;
   let language = 'zh';
-  const chapter = d.kind === 'chapter';
-  menu.classList.toggle('chapter-actions', chapter);
+  menu.classList.add('chapter-actions');
 
   const closeMenu = ctx.closeMenu = (refocus = false) => {
     if (refocus && !menu.hidden) opener?.focus({preventScroll: true});
@@ -32,7 +31,7 @@ export function init(ctx: ReaderContext) {
   });
 
   function showChapter(block: HTMLElement, point: {x: number; y: number}, lang: string) {
-    const button = $<HTMLButtonElement>('.blk-menu-key', block);
+    const button = $<HTMLButtonElement>('.blk-menu-key, .blk-act', block);
     if (!button) return;
     closeMenu();
     current = block;
@@ -42,25 +41,16 @@ export function init(ctx: ReaderContext) {
     positionChapterMenu(menu, point);
     menu.querySelector<HTMLButtonElement>('button')?.focus({preventScroll: true});
   }
-  if (chapter) initChapterPress(reader, menu, showChapter, closeMenu);
+  initChapterPress(reader, menu, showChapter, closeMenu);
 
   reader.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.blk-act, .blk-menu-key');
     if (!btn) return;
     e.stopPropagation();
     if (opener === btn) return closeMenu();
-    if (chapter) {
-      const block = btn.closest<HTMLElement>('.blk')!;
-      const r = block.getBoundingClientRect();
-      showChapter(block, {x: r.left + 8, y: Math.max(12, Math.min(r.top + 12, innerHeight - 12))}, 'zh');
-      return;
-    }
-    closeMenu();
-    current = btn.closest<HTMLElement>('.blk');
-    opener = btn;
-    btn.setAttribute('aria-expanded', 'true');
-    placeBelow(menu, btn, true);
-    menu.querySelector<HTMLButtonElement>('button')?.focus();
+    const block = btn.closest<HTMLElement>('.blk')!;
+    const r = btn.getBoundingClientRect();
+    showChapter(block, {x: r.left, y: Math.max(12, Math.min(r.bottom, innerHeight - 12))}, 'zh');
   });
 
   menu.addEventListener('click', async (e) => {
@@ -70,7 +60,9 @@ export function init(ctx: ReaderContext) {
     if (!act || !blk) return;
     const zh = blockText(blk, 'zh');
     const en = blockText(blk, 'en');
-    if (act === 'link') {
+    if (act === 'proof') {
+      blk.dispatchEvent(new CustomEvent('reader:proofread', {bubbles: true}));
+    } else if (act === 'link') {
       history.replaceState(null, '', `#${blk.id}`);
       toast((await copyText(pageUrl(blk.id))) ? '已复制段落链接' : '复制失败');
     } else if (act === 'quote') {

@@ -1,10 +1,10 @@
 ---
 // 功能更新: what changed on the site itself, from src/data/changelog.yaml, newest first.
+import UpdateDay from '../../../components/UpdateDay.astro';
 import Base from '../../../layouts/Base.astro';
 import UpdatesNav from '../../../components/UpdatesNav.astro';
 import { CHANGELOG } from '../../../data/updates.ts';
-import { CHANGE_LABEL, CHANGE_TYPES } from '../../../lib/updates.ts';
-import { formatDate } from '../../../lib/ui.ts';
+import { CHANGE_LABEL, CHANGE_TYPES, byDay } from '../../../lib/updates.ts';
 
 // Within a release: new things first, then improvements, fixes and removals.
 const releases = CHANGELOG.map((r) => ({
@@ -23,9 +23,10 @@ const releases = CHANGELOG.map((r) => ({
 
     <div class="releases">
       {
-        releases.map((r) => (
+        byDay(releases).map((day) => (
+          <UpdateDay date={day.date} count={day.items.length}>
+            {day.items.map((r) => (
           <article class="release" id={r.id}>
-            <time class="release-date" datetime={r.date}>{formatDate(r.date)}</time>
             <div class="release-body">
               <h2 class="release-title">
                 <a href={`#${r.id}`}>{r.title}</a>
@@ -41,6 +42,8 @@ const releases = CHANGELOG.map((r) => ({
               </ul>
             </div>
           </article>
+            ))}
+          </UpdateDay>
         ))
       }
     </div>
@@ -49,8 +52,7 @@ const releases = CHANGELOG.map((r) => ({
 
 <style>
   .releases { border-top: 1px solid var(--border); }
-  .release { display: grid; grid-template-columns: 9rem 1fr; gap: 1.5rem; padding: 2rem 0; border-bottom: 1px solid var(--border); scroll-margin-top: calc(var(--hdr, 56px) + 1rem); }
-  .release-date { padding-top: 0.3rem; color: var(--text-3); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  .release { padding: 1rem 0; border-bottom: 1px solid var(--border); scroll-margin-top: calc(var(--hdr, 56px) + 1rem); }
   .release-title { margin: 0; font-size: 1.25rem; line-height: 1.45; }
   .release-title a { color: var(--text); text-decoration: none; }
   .release-title a:hover { text-decoration: underline; text-underline-offset: 0.22em; }
@@ -64,7 +66,6 @@ const releases = CHANGELOG.map((r) => ({
   .chg.fixed { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, var(--border)); }
   .chg.removed { color: var(--text-3); }
   @media (max-width: 640px) {
-    .release { grid-template-columns: 1fr; gap: 0.35rem; padding: 1.5rem 0; }
-    .release-date { padding: 0; }
+    .release { padding: .8rem 0; }
   }
 </style>

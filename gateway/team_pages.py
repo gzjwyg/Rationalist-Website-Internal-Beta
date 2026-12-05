@@ -95,14 +95,14 @@ class Pages:
         identity = f'{e(nickname)} · {ROLES[role]}' if voter else '浏览访客'
         action = '切换昵称' if voter else '昵称登录'
         nav = (f'<nav class="panel-bar" aria-label="内部评审" data-guest="{int(not voter)}"><div><a href="/">主站首页</a><a href="/library/">文章筛选</a>'
-               f'<a href="/glossary/">术语筛选</a><a href="/review/results/">分组统计</a>'
+               f'<a href="/glossary/">术语筛选</a><a href="/review/results/">分组统计</a><a href="/review/proofreading/">校对广场</a>'
                f'<a href="/review/speed/">网络测速</a><span>{identity}</span><a href="/review/identify/">{action}</a>'
                '<button type="button" data-panel-leave>退出</button></div></nav>')
         return re.sub(r"(<main\b[^>]*>)", lambda m:m[0]+nav, page, count=1, flags=re.I)
 
     def home(self):
         enter = (f'<section class="panel-home"><h2>内部协作筛选</h2><p><a href="/library/">评文章 · {len(self.site.archive.groups)} 篇</a>'
-                 f'<a href="/glossary/">评术语 · {len(self.terms)} 条</a><a href="/review/results/">查看两组结果</a></p></section>')
+                 f'<a href="/glossary/">评术语 · {len(self.terms)} 条</a><a href="/review/results/">查看两组结果</a><a href="/review/proofreading/">校对广场</a></p></section>')
         if self.home_template:
             return self.home_template.replace("__PANEL_ENTRY__",enter,1)
         return self.site.wrap("内部测试",enter)

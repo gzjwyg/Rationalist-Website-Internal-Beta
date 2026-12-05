@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Piece, Show, Work } from './content/types.ts';
-import { byMonth, byStage, chapterRange, contentUpdates, dayLabel, latestPieces, monthLabel, parseChangelog, parseRoadmap } from './updates.ts';
+import { byDay, byMonth, byStage, chapterRange, contentUpdates, dayLabel, latestPieces, monthLabel, parseChangelog, parseRoadmap } from './updates.ts';
 import { CHANGELOG, ROADMAP } from '../data/updates.ts';
 
 const piece = (key: string, kind: Piece['kind'], meta: Partial<Piece['meta']>) =>
@@ -32,6 +32,12 @@ describe('content updates', () => {
       ['2026-10-03', 'new', '/fiction/w/001/'],
       ['2026-10-01', 'new', '/library/a/'],
     ]);
+  });
+
+  it('groups all content kinds on the same calendar day', () => {
+    const rows = byDay(list);
+    expect(rows.map(r => r.date)).toEqual(['2026-11-20','2026-10-08','2026-10-05','2026-10-03','2026-10-01']);
+    expect(rows[2].items.map(item => item.kind)).toEqual(['article','episode']);
   });
 
   it('folds a day of chapters into one entry that links to the first and names its work', () => {

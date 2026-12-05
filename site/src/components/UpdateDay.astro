@@ -1,0 +1,30 @@
+---
+import { formatDate } from '../lib/ui.ts';
+interface Props { date: string; count: number }
+const { date, count } = Astro.props;
+---
+<details class="update-day" data-day id={`day-${date}`}>
+  <summary><time datetime={date}>{formatDate(date)}</time><span data-day-count>{count} 项</span><span class="day-arrow" aria-hidden="true">⌄</span></summary>
+  <slot />
+</details>
+<style>
+  details { border-bottom: 1px solid var(--border); }
+  details[hidden] { display: none; }
+  summary { display: flex; align-items: center; gap: .75rem; min-height: 3.2rem; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary time { font-weight: 600; }
+  [data-day-count] { margin-inline-start: auto; font-size: .875rem; color: var(--text-2); }
+  .day-arrow { display: inline-flex; align-items: center; justify-content: center; width: 1.4rem; }
+  details[open] .day-arrow { transform: rotate(180deg); }
+  details:target { scroll-margin-top: calc(var(--hdr, 56px) + 1rem); }
+</style>
+<script>
+  function reveal() {
+    if (!location.hash) return;
+    const target = document.getElementById(location.hash.slice(1));
+    const group = target?.closest<HTMLDetailsElement>('details[data-day]');
+    if (target && group) { group.open = true; target.scrollIntoView(); }
+  }
+  reveal();
+  window.addEventListener('hashchange', reveal);
+</script>

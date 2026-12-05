@@ -11,6 +11,15 @@
 #
 # 构建时会检查格式（src/lib/updates.ts），写错会停止构建并指出是哪一项。
 
+- date: 2026-12-06
+  id: 2026-12-paragraph-proofreading
+  title: 逐句校对与同伴评判
+  changes:
+    - type: new
+      text: 在内部阅读页长按段落，选择「校对这段」后可逐句提交改稿。在「校对广场」可回到原段，比较两个版本并投票。
+    - type: improved
+      text: 内容更新与功能更新按天收起，点日期可查看当天详情。
+
 - date: 2026-12-05
   id: 2026-12-link-colors
   title: 正文链接按去向分色，路线图分为功能和内容

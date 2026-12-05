@@ -83,3 +83,7 @@
 .feedback-text { white-space:pre-wrap;overflow-wrap:anywhere; }
 #feedback-inbox nav { margin:1rem 0 3rem; }
 @media print { .feedback-launch,.feedback-dialog { display:none; } }
+
+.proof-board ol { list-style: none; padding: 0; }
+.proof-board li { padding: 1rem 0; border-bottom: 1px solid var(--border, #ccc); overflow-wrap: anywhere; }
+.proof-board li p { margin: .35rem 0; }

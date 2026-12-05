@@ -1,15 +1,16 @@
 ---
-// 内容更新: every new and revised piece, by month, built from the content's own dates
+// 内容更新: every new and revised piece, by day, built from the content's own dates
 // (lib/updates.ts contentUpdates). Entries newer than this device's last visit get a 「新」 mark.
+import UpdateDay from '../../components/UpdateDay.astro';
 import Base from '../../layouts/Base.astro';
 import UpdatesNav from '../../components/UpdatesNav.astro';
 import { getSiteData } from '../../lib/content/load/index.ts';
 import { KIND_LABEL, STATUS_LABEL } from '../../lib/ui.ts';
-import { byMonth, chapterRange, contentUpdates, dayLabel, monthLabel } from '../../lib/updates.ts';
+import { byDay, chapterRange, contentUpdates } from '../../lib/updates.ts';
 import type { ContentUpdate } from '../../lib/updates.ts';
 
 const updates = contentUpdates(getSiteData());
-const months = byMonth(updates);
+const days = byDay(updates);
 const kinds = (['article', 'chapter', 'episode'] as const).filter((k) => updates.some((u) => u.kind === k));
 const folded = (u: ContentUpdate) => (u.chapters?.length ?? 0) > 1;
 const title = (u: ContentUpdate) => (folded(u) ? `${u.group} ${chapterRange(u.chapters!)}` : u.title);
@@ -39,13 +40,11 @@ const kicker = (u: ContentUpdate) =>
               ))}
             </div>
           )}
-          {months.map((m) => (
-            <section class="upd-month" data-month>
-              <h2>{monthLabel(m.month)}</h2>
+          {days.map((day) => (
+            <UpdateDay date={day.date} count={day.items.length}>
               <ol class="upd-list">
-                {m.items.map((u) => (
+                {day.items.map((u) => (
                   <li class="upd" data-date={u.date} data-kind={u.kind}>
-                    <time class="upd-date" datetime={u.date}>{dayLabel(u.date)}</time>
                     <div class="upd-body">
                       <p class="upd-kicker">
                         <span class={`upd-type ${u.type}`}>{u.type === 'new' ? '发布' : '修订'}</span>
@@ -60,7 +59,7 @@ const kicker = (u: ContentUpdate) =>
                   </li>
                 ))}
               </ol>
-            </section>
+            </UpdateDay>
           ))}
         </>
       )
@@ -71,10 +70,8 @@ const kicker = (u: ContentUpdate) =>
 <style>
   .upd-since { margin-top: 0.75rem !important; font-size: 0.875rem; color: var(--text) !important; }
   .upd-filter { margin: 0 0 0.5rem; }
-  .upd-month h2 { position: sticky; top: var(--hdr, 56px); z-index: 2; margin: 2rem 0 0; padding: 0.6rem 0; background: var(--bg); border-bottom: 1px solid var(--border); color: var(--text-3); font: 500 0.8125rem var(--font-sans); letter-spacing: 0.04em; }
   .upd-list { list-style: none; margin: 0; padding: 0; }
-  .upd { display: grid; grid-template-columns: 4.5rem 1fr; gap: 1rem; padding: 1.1rem 0; border-bottom: 1px solid var(--border); }
-  .upd-date { padding-top: 0.1rem; color: var(--text-3); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+  .upd { padding: .8rem 0 .9rem; border-bottom: 1px solid var(--border); }
   .upd-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; margin: 0 0 0.2rem; color: var(--text-3); font-size: 0.8125rem; }
   .upd-type { color: var(--text-2); }
   .upd-type.updated { color: var(--accent); }
@@ -85,9 +82,8 @@ const kicker = (u: ContentUpdate) =>
   .upd-en { display: block; color: var(--text-3); font: italic 0.875rem/1.45 var(--font-latin-serif); }
   .upd-sum { margin: 0.35rem 0 0; color: var(--text-2); font-size: 0.9375rem; line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .upd-note { margin: 0.3rem 0 0; color: var(--warn); font-size: 0.8125rem; }
-  @media (max-width: 480px) {
-    .upd { grid-template-columns: 1fr; gap: 0.15rem; }
-  }
+  .upd:last-child { border-bottom: 0; }
+  .upd[hidden] { display: none; }
 </style>
 
 <script>
@@ -108,7 +104,7 @@ const kicker = (u: ContentUpdate) =>
   }
   if (newest && newest > seen) save('updates-seen', newest);
 
-  // Filter by kind; a month with nothing left hides its heading too.
+  // The collapsed day count follows the active content filter.
   const group = document.querySelector<HTMLElement>('[data-kinds]');
   group?.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-value]');
@@ -116,6 +112,10 @@ const kicker = (u: ContentUpdate) =>
     const kind = b.dataset.value!;
     group.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     for (const r of rows) r.hidden = !!kind && r.dataset.kind !== kind;
-    document.querySelectorAll<HTMLElement>('[data-month]').forEach((m) => (m.hidden = !m.querySelector('.upd:not([hidden])')));
+    document.querySelectorAll<HTMLDetailsElement>('[data-day]').forEach((day) => {
+      const count = day.querySelectorAll('.upd:not([hidden])').length;
+      day.hidden = count === 0;
+      day.querySelector<HTMLElement>('[data-day-count]')!.textContent = `${count} 项`;
+    });
   });
 </script>
