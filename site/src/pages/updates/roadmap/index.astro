@@ -1,12 +1,14 @@
 ---
-// 路线图: the long-term plan from src/data/roadmap.yaml, as 进行中 / 下一步 / 远期.
+// 路线图: the long-term plan from src/data/roadmap.yaml, as 进行中 / 下一步 / 远期, with the
+// 功能 and 内容 tracks told apart by a label and a filter (?track=feature|content).
 import Base from '../../../layouts/Base.astro';
 import UpdatesNav from '../../../components/UpdatesNav.astro';
 import { ROADMAP } from '../../../data/updates.ts';
-import { STAGES, STAGE_LABEL, byStage } from '../../../lib/updates.ts';
+import { STAGES, STAGE_LABEL, TRACKS, TRACK_LABEL, byStage } from '../../../lib/updates.ts';
 import { formatDate } from '../../../lib/ui.ts';
 
 const stages = byStage(ROADMAP.items);
+const count = (track: string) => ROADMAP.items.filter((i) => i.track === track).length;
 ---
 
 <Base title="路线图" description="接下来要做的事：进行中、下一步和远期计划">
@@ -15,10 +17,17 @@ const stages = byStage(ROADMAP.items);
     <header class="page-head">
       <h1>路线图</h1>
       <p>
-        接下来打算做的事，按远近分成三组。这是当前的打算而不是承诺，顺序会随内测反馈调整；做完的事项会移到<a href="/updates/features/">功能更新</a>。
+        接下来打算做的事，按远近分成三组，并分成<b class="track-word feature">功能</b>（网站能做什么）和<b class="track-word content">内容</b>（译文、术语表和阅读指南）两条线。这是当前的打算而不是承诺，顺序会随内测反馈调整。做完的功能写进<a href="/updates/features/">功能更新</a>，上线的内容会出现在<a href="/updates/">最近更新</a>。
       </p>
       <p class="road-updated">更新于 <time datetime={ROADMAP.updated}>{formatDate(ROADMAP.updated)}</time></p>
     </header>
+
+    <div class="seg road-filter" role="group" aria-label="显示哪条线" data-tracks>
+      <button type="button" data-value="" aria-pressed="true">全部<small>{ROADMAP.items.length}</small></button>
+      {TRACKS.map((t) => (
+        <button type="button" data-value={t} aria-pressed="false">{TRACK_LABEL[t]}<small>{count(t)}</small></button>
+      ))}
+    </div>
 
     <div class="road">
       {
@@ -27,20 +36,24 @@ const stages = byStage(ROADMAP.items);
             <header class="road-head">
               <h2 id={`stage-${stage}`}>
                 {STAGE_LABEL[stage].zh}
-                <small>{stages[stage].length}</small>
+                <small data-count>{stages[stage].length}</small>
               </h2>
               <p>{STAGE_LABEL[stage].hint}</p>
             </header>
             <ul class="road-items">
               {stages[stage].map((item) => (
-                <li class="road-item" id={item.id}>
-                  <p class="road-area">{item.area}</p>
+                <li class="road-item" id={item.id} data-track={item.track}>
+                  <p class="road-area">
+                    <span class={`track-word ${item.track}`}>{TRACK_LABEL[item.track]}</span>
+                    <span>{item.area}</span>
+                  </p>
                   <h3>{item.title}</h3>
                   <p class="road-sum">{item.summary}</p>
                   {item.note && <p class="road-note">{item.note}</p>}
                 </li>
               ))}
             </ul>
+            <p class="road-none" data-none hidden>这一组暂时没有。</p>
           </section>
         ))
       }
@@ -60,7 +73,14 @@ const stages = byStage(ROADMAP.items);
   .road-items { list-style: none; margin: 0; padding: 0; }
   .road-item { padding: 1.1rem 0; border-bottom: 1px solid var(--border); scroll-margin-top: calc(var(--hdr, 56px) + 1rem); }
   .road-item:target h3 { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.22em; }
-  .road-area { margin: 0 0 0.2rem; color: var(--text-3); font-size: 0.75rem; letter-spacing: 0.04em; }
+  .road-filter { margin: 0 0 1.75rem; }
+  .road-filter small { margin-left: 0.35rem; color: var(--text-3); font-size: 0.85em; font-variant-numeric: tabular-nums; }
+  .road-area { display: flex; gap: 0.5rem; margin: 0 0 0.2rem; color: var(--text-3); font-size: 0.75rem; letter-spacing: 0.04em; }
+  .track-word { font-weight: 600; }
+  .track-word.feature { color: var(--track-feature); }
+  .track-word.content { color: var(--track-content); }
+  .road-none { margin: 1rem 0 0; color: var(--text-3); font-size: 0.875rem; }
+  .road-item[hidden], .road-none[hidden] { display: none; }
   .road-item h3 { margin: 0; font-size: 1.0625rem; line-height: 1.45; }
   .road-sum { margin: 0.35rem 0 0; color: var(--text-2); font-size: 0.9375rem; line-height: 1.7; }
   .road-note { margin: 0.5rem 0 0; padding-left: 0.65rem; border-left: 2px solid var(--border); color: var(--text-3); font-size: 0.8125rem; line-height: 1.65; }
@@ -69,3 +89,34 @@ const stages = byStage(ROADMAP.items);
     .road { grid-template-columns: 1fr; gap: 2.5rem; }
   }
 </style>
+
+<script>
+  // ?track=feature|content keeps the choice in the address; a link to one item (#id) shows it whatever the filter.
+  const group = document.querySelector<HTMLElement>('[data-tracks]')!;
+  const items = [...document.querySelectorAll<HTMLElement>('.road-item')];
+  const params = new URLSearchParams(location.search);
+  let track = params.get('track') ?? '';
+  const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+  if (target?.dataset.track && track && target.dataset.track !== track) track = '';
+
+  function apply() {
+    group.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === track)));
+    for (const item of items) item.hidden = !!track && item.dataset.track !== track;
+    document.querySelectorAll<HTMLElement>('.road-col').forEach((col) => {
+      const shown = col.querySelectorAll('.road-item:not([hidden])').length;
+      col.querySelector<HTMLElement>('[data-count]')!.textContent = String(shown);
+      col.querySelector<HTMLElement>('[data-none]')!.hidden = shown > 0;
+    });
+    const q = new URLSearchParams(location.search);
+    if (track) q.set('track', track);
+    else q.delete('track');
+    history.replaceState(history.state, '', `${location.pathname}${q.size ? `?${q}` : ''}${location.hash}`);
+  }
+  group.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-value]');
+    if (!b) return;
+    track = b.dataset.value!;
+    apply();
+  });
+  apply();
+</script>

@@ -165,9 +165,23 @@ export function rehypeRich(options: { ctx: RichContext }) {
   };
 }
 
+/**
+ * Sorts the links of a text into the three kinds readers see in different colours (reader.css):
+ * `local`, a translation on this site (a mapped original or an in-site page); `gloss`, a glossary
+ * entry; `ext`, anything else on the web, opened in a new tab. Anchors and mail links stay plain.
+ */
 function linkify(a: HNode, ctx: RichContext) {
   const props = a.properties ?? (a.properties = {});
   const href = String(props.href ?? '');
+  if (/^\/glossary\//.test(href)) {
+    props.className = ['gloss'];
+    return;
+  }
+  // An in-site page, not a file such as /glossary.tsv or a picture under /media/.
+  if (/^\/(?!\/)/.test(href) && !/\.[a-z0-9]+(?:[?#]|$)/i.test(href)) {
+    props.className = ['local'];
+    return;
+  }
   if (!/^https?:\/\//i.test(href)) return;
   const norm = normalizeUrl(href);
   const local = norm ? ctx.links?.get(norm) : undefined;

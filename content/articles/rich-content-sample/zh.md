@@ -28,7 +28,7 @@ $$
 
 ## 链接
 
-指向本站已翻译文章的链接会改为本站译文，比如[《察觉你的困惑》](https://example.com/notice-your-confusion)。其他链接在新标签页打开原网站，比如 [LessWrong 首页](https://www.lesswrong.com/)。在电脑上，把鼠标停在链接上会先看到预览；还没有译文的 LessWrong 文章，比如[《让信念为预期付租金》](https://www.lesswrong.com/posts/a7n8GdKiAZRX86T5A/making-beliefs-pay-rent-in-anticipated-experiences)，预览里可以直接提议翻译。
+正文里的链接和术语用颜色区分。指向本站已有译文的链接是蓝色，会改为本站译文，比如[《察觉你的困惑》](https://example.com/notice-your-confusion)；外部链接是紫色并带 ↗，在新标签页打开原网站，比如 [LessWrong 首页](https://www.lesswrong.com/)；术语在每篇第一次出现时标为绿色点线，点开可以看到译名和说明。在电脑上，把鼠标停在链接上会先看到预览；还没有译文的 LessWrong 文章，比如[《让信念为预期付租金》](https://www.lesswrong.com/posts/a7n8GdKiAZRX86T5A/making-beliefs-pay-rent-in-anticipated-experiences)，预览里有原文链接。
 
 ## 隐藏和折叠内容
 

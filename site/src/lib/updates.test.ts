@@ -84,7 +84,7 @@ describe('changelog', () => {
 });
 
 describe('roadmap', () => {
-  const item = { id: 'x', title: '事项', stage: 'now', area: '阅读', summary: '说明' };
+  const item = { id: 'x', title: '事项', stage: 'now', track: 'feature', area: '阅读', summary: '说明' };
 
   it('keeps file order within each stage', () => {
     const r = parseRoadmap({ updated: '2026-12-05', items: [item, { ...item, id: 'y', stage: 'later' }, { ...item, id: 'z' }] });
@@ -94,6 +94,8 @@ describe('roadmap', () => {
   it.each([
     [{ items: [] }, /updated/],
     [{ updated: '2026-12-05', items: [{ ...item, stage: 'soon' }] }, /stage/],
+    [{ updated: '2026-12-05', items: [{ ...item, track: undefined }] }, /track/],
+    [{ updated: '2026-12-05', items: [{ ...item, track: 'docs' }] }, /track/],
     [{ updated: '2026-12-05', items: [{ ...item, summary: ' ' }] }, /summary/],
     [{ updated: '2026-12-05', items: [item, item] }, /重复/],
   ])('refuses a malformed roadmap %#', (raw, message) => {
@@ -106,5 +108,9 @@ describe('the site’s own changelog and roadmap', () => {
     expect(CHANGELOG.length).toBeGreaterThan(0);
     const stages = byStage(ROADMAP.items);
     expect(stages.now.length && stages.next.length && stages.later.length).toBeTruthy();
+  });
+
+  it('plan both features and content', () => {
+    expect(new Set(ROADMAP.items.map((i) => i.track))).toEqual(new Set(['feature', 'content']));
   });
 });

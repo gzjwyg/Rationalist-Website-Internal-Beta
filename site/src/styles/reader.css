@@ -145,9 +145,9 @@
 .menu button:focus-visible { background: var(--bg-soft); }
 
 /* Glossary terms */
-.term { text-decoration: underline dotted var(--term-line); text-underline-offset: 0.25em; cursor: help; }
-.term:hover { background: var(--bg-soft); }
-[data-terms='off'] .term { text-decoration: none; cursor: inherit; }
+.term { color: var(--term); text-decoration: underline dotted 1.5px color-mix(in srgb, var(--term) 75%, transparent); text-underline-offset: 0.28em; cursor: help; }
+.term:hover { background: color-mix(in srgb, var(--term) 9%, transparent); text-decoration-color: currentColor; }
+[data-terms='off'] .term { color: inherit; text-decoration: none; cursor: inherit; }
 [data-terms='off'] .term:hover { background: none; }
 
 .popover {
@@ -253,9 +253,15 @@
 [data-mode='bi'] .blk.is-fig .en img { display: none; }
 [data-mode='bi'] .blk.is-fig .en figure.fig { margin-top: 0; }
 
-/* Links: external ones open in a new tab and say so; links to our own translation do not. */
-.blk a.ext::after { content: '↗'; font-size: 0.75em; margin-left: 0.1em; color: var(--text-3); }
-.blk a.local { text-decoration-style: double; }
+/* Links in a text, by where they lead, each in its own colour with a solid underline (after
+   Putanumonit's coloured links): blue for a translation on this site, purple and ↗ for an external
+   page (it opens in a new tab), green like the terms for a glossary entry. Legend: 阅读设置. */
+:is(.blk, .note, .sidenote) a:is(.local, .ext, .gloss) { text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+:is(.blk, .note, .sidenote) a.local { color: var(--link-site); text-decoration-color: color-mix(in srgb, var(--link-site) 50%, transparent); }
+:is(.blk, .note, .sidenote) a.ext { color: var(--link-ext); text-decoration-color: color-mix(in srgb, var(--link-ext) 50%, transparent); }
+:is(.blk, .note, .sidenote) a.gloss { color: var(--term); text-decoration-color: color-mix(in srgb, var(--term) 50%, transparent); }
+:is(.blk, .note, .sidenote) a.ext::after { content: '↗'; display: inline-block; margin-left: 0.1em; font-size: 0.72em; text-decoration: none; opacity: 0.8; }
+:is(.blk, .note, .sidenote) a:is(.local, .ext, .gloss):hover { text-decoration-color: currentColor; text-decoration-thickness: 1.5px; }
 
 /* Math (rendered to HTML at build time). Long display formulas scroll instead of overflowing. */
 .blk .math-display { overflow-x: auto; overflow-y: hidden; padding: 0.2em 0; }

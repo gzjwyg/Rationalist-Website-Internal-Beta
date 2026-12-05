@@ -33,6 +33,14 @@ import { STATUSES } from '../lib/content/types.ts';
       对照阅读模式可以随时核对英文原文；发现错译或不通顺的地方，欢迎<a href="#contact">告诉我们</a>。
     </p>
 
+    <h2 id="marks">正文里的颜色</h2>
+    <p>正文中的链接和术语按去向用不同颜色标出，阅读设置（<b>Aa</b>）里也有说明：</p>
+    <ul>
+      <li><a class="mark local" href="/library/">蓝色</a>：本站已有的译文。原文里指向已翻译文章的链接，会自动改为本站译文。</li>
+      <li><a class="mark ext" href="https://www.lesswrong.com/" target="_blank" rel="noopener">紫色带 ↗</a>：外部链接，在新标签页打开原网站。</li>
+      <li><span class="mark term">绿色点线</span>：术语表中的词条，每篇第一次出现时标出，点开可以看到译名和说明。</li>
+    </ul>
+
     <h2>术语</h2>
     <p>
       所有译文使用同一份<a href="/glossary/">术语表</a>。人名、地名、魔法名词沿用人民文学出版社《哈利·波特》中译本。
@@ -56,3 +64,10 @@ import { STATUSES } from '../lib/content/types.ts';
     </p>
   </div>
 </Base>
+
+<style>
+  .mark { text-underline-offset: 0.22em; }
+  .mark.local { color: var(--link-site); text-decoration: underline 1px; }
+  .mark.ext { color: var(--link-ext); text-decoration: underline 1px; }
+  .mark.term { color: var(--term); text-decoration: underline dotted 1.5px; }
+</style>

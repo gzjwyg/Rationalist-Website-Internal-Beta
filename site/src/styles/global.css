@@ -20,6 +20,13 @@
   --ai: #6a4c9c;
   --danger: #a1332b;
   --term-line: #b7a685;
+  /* Three kinds of reference in a text, each its own colour (reader.css): a translation on this
+     site, an external page, a glossary term. The roadmap's two tracks reuse the first and last. */
+  --link-site: #1d5c96;
+  --link-ext: #6b2a8e;
+  --term: #1f6d4d;
+  --track-feature: #1d5c96;
+  --track-content: #1f6d4d;
   --hl: #fff1b8;
   --shadow: 0 10px 30px rgb(30 25 15 / 0.1), 0 1px 3px rgb(30 25 15 / 0.06);
 
@@ -65,6 +72,11 @@
     --ai: #c3a9ef;
     --danger: #f0897f;
     --term-line: #8d7d5d;
+  --link-site: #8ab4e8;
+  --link-ext: #c9a5ee;
+  --term: #85c9a5;
+  --track-feature: #8ab4e8;
+  --track-content: #85c9a5;
     --hl: #4a4220;
     --shadow: 0 10px 30px rgb(0 0 0 / 0.45);
     color-scheme: dark;
@@ -87,6 +99,11 @@
   --ai: #c3a9ef;
   --danger: #f0897f;
   --term-line: #8d7d5d;
+  --link-site: #8ab4e8;
+  --link-ext: #c9a5ee;
+  --term: #85c9a5;
+  --track-feature: #8ab4e8;
+  --track-content: #85c9a5;
   --hl: #4a4220;
   --shadow: 0 10px 30px rgb(0 0 0 / 0.45);
   color-scheme: dark;
@@ -104,6 +121,11 @@
   --accent-2: #5e3810;
   --accent-soft: #eadcbc;
   --hl: #f3dc98;
+  --link-site: #1d5287;
+  --link-ext: #692a7c;
+  --term: #285f40;
+  --track-feature: #1d5287;
+  --track-content: #285f40;
 }
 
 /* 字号 scales the root, so every page's text and rem-based spacing follow it. Percentages keep the
@@ -241,6 +263,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .panel h2:first-child { margin-top: 0; }
 .panel .seg button { font-size: 14px; padding: 6px 12px; }
 .panel-note { margin: 8px 0 0; font-size: 12px; color: var(--text-3); line-height: 1.5; }
+.panel-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.panel-legend .lg { text-underline-offset: 3px; }
+.panel-legend .lg.local { color: var(--link-site); text-decoration: underline 1px; }
+.panel-legend .lg.ext { color: var(--link-ext); text-decoration: underline 1px; }
+.panel-legend .lg.ext::after { content: '↗'; font-size: 0.85em; margin-left: 1px; }
+.panel-legend .lg.term { color: var(--term); text-decoration: underline dotted 1.5px; }
 .panel-note kbd { padding: 0 4px; border: 1px solid var(--border); border-radius: 4px; font: 11px var(--font-mono); }
 
 .seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 9px; background: var(--bg-soft); }

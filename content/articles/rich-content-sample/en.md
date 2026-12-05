@@ -28,7 +28,7 @@ In odds form the update is one multiplication: the posterior odds are the prior 
 
 ## Links
 
-A link to an article we have translated points to our translation, like [Notice Your Confusion](https://example.com/notice-your-confusion). Other links open the original site in a new tab, like [the LessWrong front page](https://www.lesswrong.com/). On a computer, resting the pointer on a link shows a preview first; for a LessWrong post we have not translated yet, like [Making Beliefs Pay Rent](https://www.lesswrong.com/posts/a7n8GdKiAZRX86T5A/making-beliefs-pay-rent-in-anticipated-experiences), the preview offers to propose a translation.
+Links and terms in the text have their own colours. A link to an article we have translated is blue and points to our translation, like [Notice Your Confusion](https://example.com/notice-your-confusion); an external link is purple with ↗ and opens the original site in a new tab, like [the LessWrong front page](https://www.lesswrong.com/); a glossary term is marked with a green dotted line the first time it appears, and shows its translation and notes when clicked. On a computer, resting the pointer on a link shows a preview first; for a LessWrong post we have not translated yet, like [Making Beliefs Pay Rent](https://www.lesswrong.com/posts/a7n8GdKiAZRX86T5A/making-beliefs-pay-rent-in-anticipated-experiences), the preview links to the original.
 
 ## Hidden and collapsible sections
 

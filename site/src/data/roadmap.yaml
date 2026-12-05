@@ -1,12 +1,14 @@
 # 长期路线图（/updates/roadmap/）
 #
 # 三个阶段：now（进行中）、next（下一步）、later（远期）。同一阶段内按这里的顺序显示。
-# 计划变了就直接改这里，并更新 updated；做完的事项从这里删掉，写进 changelog.yaml。
+# 两条线：feature（功能，网站能做什么）和 content（内容，译文、术语表、阅读指南）。
+# 计划变了就直接改这里，并更新 updated；做完的功能写进 changelog.yaml，做完的内容会自动出现在「最近更新」。
 #
 #   id:       稳定的锚点，小写字母、数字和连字符
 #   title:    事项名称
 #   stage:    now / next / later
-#   area:     所属方面，例如 阅读、内容、内测、社区、学习
+#   track:    feature / content
+#   area:     所属方面，例如 阅读、内测、社区、学习、译文、术语、指南
 #   summary:  做什么、给读者带来什么
 #   note:     可选：在等什么，或者为什么不更早做
 #
@@ -14,41 +16,74 @@
 
 updated: 2026-12-05
 items:
+  # ---- 内容 ----
+
   - id: screening
     title: 译稿与术语筛选
     stage: now
+    track: content
     area: 内测
     summary: 组内成员按圈内人、圈外人两组，为译稿的大众度和推荐度、术语的基础性打分，用分组结果决定主站收录哪些译稿、术语表如何定稿。
+
+  - id: proofreading
+    title: 入选译稿的人工校对
+    stage: next
+    track: content
+    area: 译文
+    summary: 筛选入选的机翻草稿逐段对照原文校对，校对完成后状态改为「已校对」，并出现在「最近更新」里。
+    note: 等筛选结果确定收录范围。
+
+  - id: glossary-final
+    title: 术语表定稿
+    stage: next
+    track: content
+    area: 术语
+    summary: 根据基础性评分决定收录哪些词条，逐条确认目前标为「待定」的译法；定稿后全站译文统一用词。
+    note: 等术语筛选结束。
+
+  - id: translation-index
+    title: 其他平台译本索引
+    stage: next
+    track: content
+    area: 译文
+    summary: 收录其他平台上已有的中文译本，注明译者、平台和完成情况，没在本站翻译的作品也能找到中文版。
+    note: 现有条目仍是示例和待核实的链接，核实后重新开放。
+
+  - id: more-guides
+    title: 更多阅读指南
+    stage: later
+    track: content
+    area: 指南
+    summary: 随着校对完成的译文增多，按主题补充阅读路线，例如 AI 安全进阶和小说伴读。
+
+  # ---- 功能 ----
 
   - id: reading-polish
     title: 阅读体验打磨
     stage: now
+    track: feature
     area: 阅读
     summary: 根据内测中「提建议」收到的反馈，继续调整排版、中英对照、手机上的阅读和段落操作。
 
   - id: problem-reports
     title: 段落问题报告
     stage: next
+    track: feature
     area: 阅读
     summary: 在段落菜单里直接报告错译、术语不一致或错别字，附上原文段落，交给站务后台统一处理。
     note: 原有版本提交到内测站没有的主站接口，因此先移除；计划改为接入内测站已有的建议收件箱。
 
-  - id: translation-index
-    title: 其他平台译本索引
-    stage: next
-    area: 内容
-    summary: 收录其他平台上已有的中文译本，注明译者、平台和完成情况，没在本站翻译的作品也能找到中文版。
-    note: 现有条目仍是示例和待核实的链接，核实后重新开放。
-
   - id: podcast-completion
     title: 播客收听完成率
     stage: next
+    track: feature
     area: 内测
     summary: 站务后台目前只统计单集页的打开次数，之后补充收听进度，区分「打开过」和「听完了」。
 
   - id: shared-account
     title: 共享账号与跨设备进度
     stage: later
+    track: feature
     area: 社区
     summary: 与理性主义社区站共用一个账号登录，阅读进度和设置跨设备同步。目前这些只保存在当前浏览器里。
     note: 依赖共享账号服务对读者开放。
@@ -56,6 +91,7 @@ items:
   - id: discussion
     title: 段落评论与讨论
     stage: later
+    track: feature
     area: 社区
     summary: 对整篇或某一段发表评论，和其他读者讨论译文与观点。
     note: 需要先有账号登录。
@@ -63,6 +99,7 @@ items:
   - id: translation-requests
     title: 翻译请求
     stage: later
+    track: feature
     area: 社区
     summary: 读者提议想读的文章，社区表达支持后安排翻译，译文发布时注明提议人和译者。
     note: 需要先有账号登录。
@@ -70,6 +107,7 @@ items:
   - id: ask
     title: AI 问答
     stage: later
+    track: feature
     area: 阅读
     summary: 用中文提问，在英文原著、读者讨论和本站文库中检索，回答附上原文与译文引用；可以设置读到第几章，避免剧透。
     note: 需要问答服务上线；回答的引用和防剧透要先经过验证。
@@ -77,6 +115,7 @@ items:
   - id: practice
     title: 练习与自测
     stage: later
+    track: feature
     area: 学习
     summary: 用练习题检验读过的思维方法是否真的会用，而不只是读过。
     note: 现有题目只覆盖少数几项能力，补齐并验证后再开放。

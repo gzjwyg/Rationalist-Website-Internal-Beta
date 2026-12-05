@@ -41,6 +41,8 @@ for (const n of piece.notes) notesByBlock.set(n.block, [...(notesByBlock.get(n.b
 // Footnote definitions are blocks too (their p-N anchors stay stable) but are shown together at the end.
 const body = piece.blocks.filter((b) => !b.fn);
 const footnotes = piece.blocks.filter((b) => b.fn).sort((a, b) => a.fn!.n - b.fn!.n);
+// Note links take the colours of links in the text (reader.css): in-site in blue, the rest purple.
+const inSite = (href: string) => /^\/(?!\/)/.test(href);
 ---
 
 <article
@@ -178,7 +180,7 @@ const footnotes = piece.blocks.filter((b) => b.fn).sort((a, b) => a.fn!.n - b.fn
                   <ul>
                     {n.links.map((l) => (
                       <li>
-                        <a href={l.href}>{l.title}</a>
+                        {inSite(l.href) ? <a href={l.href} class="local">{l.title}</a> : <a href={l.href} class="ext" target="_blank" rel="noopener">{l.title}</a>}
                       </li>
                     ))}
                   </ul>

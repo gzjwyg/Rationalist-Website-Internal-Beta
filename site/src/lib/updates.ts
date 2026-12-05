@@ -3,7 +3,8 @@
 //   - 内容更新: new and revised pieces, derived at build time from `published` / `updated` in the
 //     content's meta.yaml. Nothing to maintain by hand.
 //   - 功能更新: the changelog, kept in src/data/changelog.yaml, newest first.
-//   - 路线图: the long-term plan, kept in src/data/roadmap.yaml, as now / next / later.
+//   - 路线图: the long-term plan, kept in src/data/roadmap.yaml, as now / next / later, in two
+//     tracks like the updates themselves: 功能 (what the site does) and 内容 (what there is to read).
 //
 // Both YAML files are checked here when the site is built: a malformed entry stops the build with a
 // message naming the entry, instead of silently disappearing from the page.
@@ -139,10 +140,16 @@ export const STAGE_LABEL: Record<Stage, { zh: string; hint: string }> = {
   later: { zh: '远期', hint: '方向明确，时间和做法未定' },
 };
 
+export const TRACKS = ['feature', 'content'] as const;
+export type Track = (typeof TRACKS)[number];
+export const TRACK_LABEL: Record<Track, string> = { feature: '功能', content: '内容' };
+
 export interface RoadmapItem {
   id: string;
   title: string;
   stage: Stage;
+  /** 功能: the site and its tools. 内容: translations, the glossary, guides. */
+  track: Track;
   area: string;
   summary: string;
   /** What it waits for, or why it is not sooner. */
@@ -214,7 +221,7 @@ export function parseRoadmap(raw: unknown, file = 'roadmap.yaml'): Roadmap {
   const items = raw.items.map((r, i): RoadmapItem => {
     const where = `${file} items 第 ${i + 1} 项`;
     if (!isObj(r)) throw new Error(`${where}：应为一个对象`);
-    unknownKeys(r, ['id', 'title', 'stage', 'area', 'summary', 'note'], where);
+    unknownKeys(r, ['id', 'title', 'stage', 'track', 'area', 'summary', 'note'], where);
     const id = text(r.id);
     if (!id || !ID.test(id)) throw new Error(`${where}：id 应为小写字母、数字和连字符`);
     if (seen.has(id)) throw new Error(`${where}：id "${id}" 重复`);
@@ -224,8 +231,9 @@ export function parseRoadmap(raw: unknown, file = 'roadmap.yaml'): Roadmap {
     const summary = text(r.summary);
     if (!title || !area || !summary) throw new Error(`${where}：title、area、summary 都需要填写`);
     if (!STAGES.includes(r.stage as Stage)) throw new Error(`${where}：stage 应为 ${STAGES.join(' / ')}`);
+    if (!TRACKS.includes(r.track as Track)) throw new Error(`${where}：track 应为 ${TRACKS.join(' / ')}（功能 / 内容）`);
     if (r.note !== undefined && !text(r.note)) throw new Error(`${where}：note 应为非空文字`);
-    return { id, title, stage: r.stage as Stage, area, summary, ...(text(r.note) ? { note: text(r.note) } : {}) };
+    return { id, title, stage: r.stage as Stage, track: r.track as Track, area, summary, ...(text(r.note) ? { note: text(r.note) } : {}) };
   });
   return { updated, items };
 }
