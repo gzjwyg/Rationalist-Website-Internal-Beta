@@ -553,7 +553,7 @@ class Handler(BaseHTTPRequestHandler):
         if not member and not owner:
             if route in ("/review","/review/","/review/speed","/review/speed/"):
                 return self.reply(200,GATE,headers={"Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"})
-            if self.site.panel and route.rstrip("/") in {"/library","/glossary","/review/results","/fiction","/podcasts","/guides","/updates","/updates/features","/updates/roadmap"}:
+            if self.site.panel and route.rstrip("/") in {"/library","/glossary","/review/results","/review/proofreading","/fiction","/podcasts","/guides","/updates","/updates/features","/updates/roadmap"}:
                 return self.reply(302,headers={"Location":"/"})
             return self.reply(404,"页面不存在。")
         if self.site.proof and route.rstrip("/") == "/review/proofreading":
@@ -666,10 +666,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(409, "登录身份已更换，请刷新页面。", "text/plain; charset=utf-8")
             try:
                 if route.endswith("/propose"):
-                    self.site.proof.propose(actor, obj)
+                    page, anchor = self.site.proof.propose(actor, obj)
                 else:
-                    self.site.proof.vote(actor, obj)
-                return self.reply(204)
+                    page, anchor = self.site.proof.vote(actor, obj)
+                result = self.site.proof.paragraph(page, anchor, actor)
+                return self.reply(200, json.dumps(result, ensure_ascii=False), "application/json; charset=utf-8")
             except ProofError as err:
                 return self.reply(err.status, str(err), "text/plain; charset=utf-8")
             except sqlite3.OperationalError:

@@ -86,17 +86,18 @@
     status.textContent = '';
     render();
   }
-  // Read the committed paragraph again after a write so vote totals and personal choices agree across devices.
+  // The server returns the committed paragraph and current vote totals in the write response.
   async function submit(action, payload, message) {
     const seq = serial;
     const enabled = [...body.querySelectorAll('textarea,select,button')].filter(el => !el.disabled);
     enabled.forEach(el => el.disabled = true);
     status.textContent = '正在保存…';
     try {
-      await request(action, payload);
+      const next = await request(action, payload);
       if (seq !== serial) return;
-      await loadParagraph(active, selected, model.revision);
-      if (seq === serial) status.textContent = message;
+      model = next;
+      render();
+      status.textContent = message;
     } catch (err) { if (seq === serial) { enabled.forEach(el => el.disabled = false); error(err); } }
   }
   function render() {
@@ -209,7 +210,7 @@
       blocks = [...doc.querySelectorAll('.blocks > .blk > .zh')].filter(b=>plain(b));
       const menu = doc.getElementById('blk-menu');
       if (!menu) return;
-      const action = button('校对这段',()=>{}); action.dataset.act='proof'; action.setAttribute('role','menuitem');
+      const action = node('button','校对这段'); action.type='button'; action.dataset.act='proof'; action.setAttribute('role','menuitem');
       menu.append(action);
       doc.addEventListener('reader:proofread', e => { const block = e.target.querySelector(':scope > .zh'); if (block && plain(block)) pick(block); });
     } else {

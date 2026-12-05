@@ -47,7 +47,7 @@ class ProofTests(unittest.TestCase):
         self.assertEqual(self.call(self.propose, a, {**data,"revision":"0"*64})[0],409)
         self.assertEqual(self.call(self.propose, a, data,origin="https://elsewhere.test")[0],403)
         for _ in range(2):
-            self.assertEqual(self.call(self.propose,a,data)[0],204)
+            self.assertEqual(self.call(self.propose,a,data)[0],200)
         edits = json.loads(self.call(self.reader,b)[1])["edits"]
         self.assertEqual(len(edits),1)
         i = edits[0]["id"]
@@ -55,11 +55,11 @@ class ProofTests(unittest.TestCase):
         def vote(choice):
             return self.call(self.vote,b,dict(id=i,choice=choice,actor=other))[0]
         with ThreadPoolExecutor(max_workers=4) as pool:
-            self.assertEqual(list(pool.map(vote,["better"]*4)),[204]*4)
-        self.assertEqual(vote("original"),204)
+            self.assertEqual(list(pool.map(vote,["better"]*4)),[200]*4)
+        self.assertEqual(vote("original"),200)
         result = json.loads(self.call(self.reader,b)[1])["edits"][0]
         self.assertEqual((result["better"],result["original"],result["choice"]),(0,1,"original"))
-        self.assertEqual(self.call("/review/proofreading/")[0],404)
+        self.assertEqual(self.call("/review/proofreading/")[0],302)
         self.assertIn("&lt;改句&gt;。",self.call("/review/proofreading/",guest)[1].decode())
         self.file.write_text(self.file.read_text("utf-8").replace("第二句！","有变化。"),encoding="utf-8")
         self.assertEqual(vote("equal"),409)

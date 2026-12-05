@@ -158,13 +158,14 @@ class Proofreading:
             conn.execute("""INSERT INTO proof_edits(page,revision,anchor,sentence,original,revised,author,title,created)
                             VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
                          (page, revision, anchor, index, lines[index], revised.strip(), actor, title, int(time.time())))
+        return page, anchor
 
     def vote(self, actor, obj):
         key, choice = obj.get("id"), obj.get("choice")
         if type(key) is not int or not 0 < key < 2**63 or choice not in VOTES:
             raise ProofError(400, "请选择有效的评判。")
         with self.db() as conn:
-            row = conn.execute("SELECT author,page,revision FROM proof_edits WHERE id=?", (key,)).fetchone()
+            row = conn.execute("SELECT author,page,revision,anchor FROM proof_edits WHERE id=?", (key,)).fetchone()
             if not row:
                 raise ProofError(404, "找不到这条改稿。")
             if row[0] == actor:
@@ -173,6 +174,7 @@ class Proofreading:
                 raise ProofError(409, "这条改稿属于旧版正文。")
             conn.execute("""INSERT INTO proof_votes(edit,voter,choice) VALUES(?,?,?)
                             ON CONFLICT(edit,voter) DO UPDATE SET choice=excluded.choice""", (key, actor, choice))
+        return row[1], row[3]
 
     def board(self, before=None):
         with self.db() as conn:

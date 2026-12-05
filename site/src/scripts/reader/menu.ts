@@ -21,7 +21,7 @@ export function init(ctx: ReaderContext) {
   };
   // Arrow keys, Home and End move through the menu; Tab leaves it.
   menu.addEventListener('keydown', (e) => {
-    const items = [...menu.querySelectorAll<HTMLButtonElement>('[role=menuitem]')];
+    const items = [...menu.querySelectorAll<HTMLButtonElement>('[role=menuitem]:not([hidden])')];
     const i = items.indexOf(document.activeElement as HTMLButtonElement);
     const go = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
     if (go !== undefined) {
@@ -38,6 +38,8 @@ export function init(ctx: ReaderContext) {
     opener = button;
     language = lang;
     button.setAttribute('aria-expanded', 'true');
+    const proof = menu.querySelector<HTMLButtonElement>('[data-act="proof"]');
+    if (proof) proof.hidden = !block.querySelector(':scope > .zh')?.textContent?.trim();
     positionChapterMenu(menu, point);
     menu.querySelector<HTMLButtonElement>('button')?.focus({preventScroll: true});
   }
