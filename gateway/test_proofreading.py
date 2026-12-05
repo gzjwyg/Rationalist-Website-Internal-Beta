@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlencode
 import unittest
 
-from proofreading import Proofreading, ProofError, clean, sentences
+from proofreading import Proofreading, clean, sentences
 import test_panel
 from test_ratings import PRIMARY
 
@@ -64,6 +64,18 @@ class ProofTests(unittest.TestCase):
         self.file.write_text(self.file.read_text("utf-8").replace("第二句！","有变化。"),encoding="utf-8")
         self.assertEqual(vote("equal"),409)
         self.assertEqual(self.call(self.reader,b)[0],409)
+
+    def test_native_layout_rebuild_keeps_review_binding(self):
+        path = self.site.web / "chapter.html"
+        self.site.proof.sources["/fiction/test/001/"] = (path,"native")
+        def version(style, original):
+            path.write_text(f'<html><head><style>{style}</style></head><body><div class="blocks">'
+                            f'<section class="blk"><div class="zh">译文。</div><div class="en">{original}</div>'
+                            '</section></div></body></html>',encoding="utf-8")
+            return self.site.proof.document("/fiction/test/001/")[0]
+        first = version("", "Original.")
+        self.assertEqual(first, version("p{color:blue}", "Original."))
+        self.assertNotEqual(first, version("p{color:blue}", "Changed source."))
 
     def test_sentences(self):
         self.assertEqual(sentences(clean('他说：“试试看！”  结果是 3.14。最后一句')), ['他说：“试试看！”','结果是 3.14。','最后一句'])

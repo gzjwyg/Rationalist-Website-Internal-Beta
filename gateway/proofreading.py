@@ -3,6 +3,7 @@ from collections import Counter
 from functools import lru_cache
 from hashlib import sha256
 from html import escape
+import json
 import re
 import time
 
@@ -69,6 +70,7 @@ def load_document(path, kind, mtime, size):
     title = doc.find("h1") or doc.title
     label = clean(title.get_text()) if title else "正文"
     paragraphs, repeated = {}, Counter()
+    source_blocks = []
     for node in elements(doc, kind):
         text = clean(node.get_text())
         if not text:
@@ -76,7 +78,15 @@ def load_document(path, kind, mtime, size):
         digest = sha256(text.encode()).hexdigest()
         repeated[digest] += 1
         paragraphs[f"{digest}-{repeated[digest]}"] = text
-    return sha256(raw).hexdigest(), label, paragraphs
+        if kind == "native":
+            en = node.parent.select_one(":scope > .en")
+            source_blocks.append((text, clean(en.get_text()) if en else ""))
+        elif kind == "podcast":
+            source_blocks.append((text, node.parent.get("data-ms")))
+    # Template assets and styles can change while the same translation remains in print.
+    # Archive files already have immutable export hashes. Built readers use their actual content.
+    version = raw if kind == "archive" else json.dumps(source_blocks, ensure_ascii=False, separators=(",", ":")).encode()
+    return sha256(version).hexdigest(), label, paragraphs
 
 
 class Proofreading:
