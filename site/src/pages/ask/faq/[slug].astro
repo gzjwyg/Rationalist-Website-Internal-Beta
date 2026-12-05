@@ -1,0 +1,99 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { ASK } from '../../../config.ts';
+import { getSiteData } from '../../../lib/content/load/index.ts';
+import { formatDate } from '../../../lib/ui.ts';
+
+export function getStaticPaths() {
+  return getSiteData().faqs.map((f) => ({ params: { slug: f.slug } }));
+}
+
+const data = getSiteData();
+const faq = data.faqs.find((f) => f.slug === Astro.params.slug)!;
+const workTitle =
+  ASK.works.find((w) => w.key === faq.work)?.title ?? data.works.find((w) => w.slug === faq.work)?.meta.title ?? faq.work;
+---
+
+<Base title={faq.question} description={`常见问题：${faq.question}`}>
+  <div class="narrow" data-pagefind-body data-pagefind-filter="类型:问答">
+    <header class="page-head">
+      <nav class="crumbs"><a href="/">首页</a> / <a href="/ask/">问答</a> / <a href="/ask/faq/">常见问题</a></nav>
+      <h1 data-pagefind-meta="title">{faq.question}</h1>
+      <p style="margin-top:0.5rem;font-size:0.875rem;color:var(--text-3)">
+        {faq.reviewed_by.length > 0 && <>审核：{faq.reviewed_by.join('、')}　</>}
+        {faq.date && formatDate(faq.date)}
+      </p>
+    </header>
+
+    {
+      faq.max_chapter !== undefined && faq.work && (
+        <div class="gate" data-gate data-work={faq.work} data-chapter={faq.max_chapter} data-pagefind-ignore>
+          <p>
+            本页含《{workTitle}》第 {faq.max_chapter} 章及之前的剧情。
+          </p>
+          <button type="button" class="btn" data-reveal>我已经读到了，显示</button>
+        </div>
+      )
+    }
+
+    <div class="faq-body" data-faq-body>
+      <div class="prose" set:html={faq.html} />
+      {
+        faq.citations.length > 0 && (
+          <section class="section">
+            <h2>出处</h2>
+            <ol class="faq-cites">
+              {faq.citations.map((c) => (
+                <li>
+                  <a href={c.local_url ?? c.url}>{c.title}</a>
+                  {c.chapter && <span style="color:var(--text-3)"> · 第 {c.chapter} 章</span>}
+                  {(c.quote_zh || c.quote_en) && (
+                    <blockquote>
+                      {c.quote_zh && <p>{c.quote_zh}</p>}
+                      {c.quote_en && (
+                        <p lang="en" style="color:var(--text-3)">
+                          {c.quote_en}
+                        </p>
+                      )}
+                    </blockquote>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )
+      }
+    </div>
+
+    <p style="margin-top:2rem" data-pagefind-ignore>
+      还有疑问？<a href={`/ask/?q=${encodeURIComponent(faq.question)}`}>在问答里继续追问</a>
+    </p>
+  </div>
+</Base>
+
+<style>
+  .gate { border: 1px solid var(--border); background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 0.75rem 1rem; margin-bottom: 1rem; }
+  .gate p { margin: 0 0 0.5rem; }
+  .gate[hidden] { display: none; }
+  .faq-body.blurred { filter: blur(7px); user-select: none; pointer-events: none; }
+  .faq-cites blockquote { margin: 0.35rem 0 0.75rem; padding-left: 0.75rem; border-left: 3px solid var(--border); font-size: 0.9375rem; }
+  .faq-cites blockquote p { margin: 0.2rem 0; }
+</style>
+
+<script>
+  import { getSpoilerLevel } from '../../../scripts/store.ts';
+  const gate = document.querySelector<HTMLElement>('[data-gate]');
+  const body = document.querySelector<HTMLElement>('[data-faq-body]');
+  if (gate && body) {
+    const level = getSpoilerLevel(gate.dataset.work!);
+    const need = Number(gate.dataset.chapter);
+    if (level === null || level >= need) gate.hidden = true;
+    else {
+      body.classList.add('blurred');
+      gate.querySelector('[data-reveal]')!.addEventListener('click', () => {
+        body.classList.remove('blurred');
+        gate.hidden = true;
+      });
+    }
+  }
+</script>

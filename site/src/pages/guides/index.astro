@@ -1,0 +1,50 @@
+---
+import Base from '../../layouts/Base.astro';
+import Empty from '../../components/Empty.astro';
+import { getSiteData } from '../../lib/content/load/index.ts';
+
+const data = getSiteData();
+---
+
+<Base title="阅读指南" description="按你的兴趣选一条阅读路线">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>阅读指南</h1>
+      <p>不知道从哪里读起？按你的兴趣选一条路线，读过的会自动打勾。</p>
+    </header>
+    {
+      data.guides.length === 0 ? (
+        <Empty what="阅读指南" />
+      ) : (
+        <div class="cards">
+          {data.guides.map((g) => (
+            <a class="card" href={g.url} data-guide={g.slug} data-refs={g.items.map((i) => i.url).join('|')}>
+              <p style="margin:0 0 0.25rem;color:var(--accent);font-size:0.875rem">{g.motivation}</p>
+              <h2>{g.title}</h2>
+              {g.summary && <p>{g.summary}</p>}
+              <div class="meta">
+                {g.example && <span class="badge example">示例</span>}
+                <span>{g.items.length} 篇</span>
+                <span data-guide-progress />
+              </div>
+            </a>
+          ))}
+        </div>
+      )
+    }
+  </div>
+</Base>
+
+<script>
+  import { getProgress, load } from '../../scripts/store.ts';
+  document.querySelectorAll<HTMLElement>('[data-guide]').forEach((card) => {
+    const urls = card.dataset.refs!.split('|').filter(Boolean);
+    const ticked = new Set(load<string[]>(`guide:${card.dataset.guide}`, []));
+    const done = urls.filter((u) => {
+      const p = getProgress(u);
+      return ticked.has(u) || (p && p.block >= Math.ceil(p.total * 0.9));
+    }).length;
+    const out = card.querySelector('[data-guide-progress]');
+    if (done && out) out.textContent = `已读 ${done}/${urls.length}`;
+  });
+</script>

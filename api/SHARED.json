@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "files": {
+    "api/items.schema.json": "245331d44936d88b97dd87a2d6d868ccba3092ee91feaed2d322d0f1d90d9856",
+    "api/items.fixture.json": "5a78147d59591b461eea89c5f7badc0be79cfa8ed1a1634fb832e32d93734c3b",
+    "api/PATHS.md": "d296b4020eafc16cf654e950db64cd1dc5fc50880b648ee225eb0a3187194607",
+    "api/healthz.openapi.yaml": "eda9267853b858605605620bd136966cb594b2babf839f9dba881eb16a7630b7"
+  }
+}

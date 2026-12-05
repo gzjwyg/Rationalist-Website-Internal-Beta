@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="14">
+  <rect width="640" height="300" fill="#f7f5ef"/>
+  <line x1="80" y1="250" x2="600" y2="250" stroke="#8a877f"/>
+  <line x1="80" y1="50" x2="80" y2="250" stroke="#8a877f"/>
+  <g fill="#8a877f" text-anchor="end">
+    <text x="72" y="254">0</text><text x="72" y="154">50%</text><text x="72" y="54">100%</text>
+  </g>
+  <line x1="80" y1="150" x2="600" y2="150" stroke="#e3dfd5" stroke-dasharray="4 4"/>
+  <rect x="150" y="210" width="120" height="40" fill="#9db4cc"/>
+  <rect x="410" y="150" width="120" height="100" fill="#2c5c8f"/>
+  <text x="210" y="200" text-anchor="middle" fill="#2b2a27">P(H) = 20%</text>
+  <text x="470" y="140" text-anchor="middle" fill="#2b2a27">P(H|E) = 50%</text>
+  <path d="M290 200 C 330 170, 360 165, 395 165" fill="none" stroke="#c48a1c" stroke-width="2"/>
+  <path d="M395 165 l-10 -6 l2 12 z" fill="#c48a1c"/>
+  <text x="342" y="158" text-anchor="middle" fill="#c48a1c">× 4</text>
+</svg>

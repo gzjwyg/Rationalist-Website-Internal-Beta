@@ -1,0 +1,219 @@
+---
+import Base from '../layouts/Base.astro';
+import Feed from '../components/Feed.astro';
+import { SIGN_IN, SITE } from '../config.ts';
+import { getSiteData } from '../lib/content/load/index.ts';
+
+const data = getSiteData();
+// First piece to suggest to a newcomer: the easiest article, newest first.
+const starter = [...data.articles].sort((a, b) => a.difficulty.d - b.difficulty.d || (b.meta.published ?? '').localeCompare(a.meta.published ?? ''))[0];
+const counts = {
+  articles: data.articles.length,
+  chapters: data.works.reduce((n, w) => n + w.chapters.length, 0),
+  episodes: data.shows.reduce((n, s) => n + s.episodes.length, 0),
+};
+---
+
+<Base>
+  <section class="hero">
+    <div class="wrap hero-row">
+      <div class="hero-text">
+        <h1 class="hero-title">{SITE.tagline}。</h1>
+        <p>中英对照，统一术语，每篇注明翻译状态。</p>
+      </div>
+      <form action="/ask/" method="get" class="hero-ask">
+        <label class="sr-only" for="hero-q">提一个问题</label>
+        <input id="hero-q" class="input" name="q" placeholder="问点什么，比如：HPMOR 值得读吗？" maxlength="1000" />
+        <button class="btn primary" type="submit">问 AI</button>
+      </form>
+    </div>
+  </section>
+
+  <div class="wrap home">
+    <aside class="home-side" aria-label="快捷入口">
+      <section class="side-box side-missions" data-missions aria-label="今日任务">
+        {/* The same shape as the filled card (scripts/missions.ts), so filling it moves nothing. */}
+        <div class="ms-head"><b>今日任务</b><span></span></div>
+        <ul class="ms-list" aria-hidden="true">
+          <li><a><i></i><span>&nbsp;</span></a></li>
+          <li><a><i></i><span>&nbsp;</span></a></li>
+          <li><a><i></i><span>&nbsp;</span></a></li>
+        </ul>
+        <p class="ms-note">三项都完成得一颗 ★。每天北京时间零点换新。</p>
+      </section>
+      <section class="side-box" data-fresh hidden>
+        <h2>自你上次来访 <small data-fresh-day></small></h2>
+        <div class="side-continue" data-fresh-list></div>
+      </section>
+      <section class="side-box" data-continue hidden>
+        <h2>继续阅读</h2>
+        <div class="side-continue" data-continue-list></div>
+      </section>
+      <nav class="side-box side-links" aria-label="分区">
+        <a class="side-only-narrow" href="/feed/"><b>全屏刷</b><span>一屏一张</span></a>
+        <a href="/library/"><b>文库</b><span>{counts.articles} 篇文章</span></a>
+        <a href="/fiction/"><b>小说</b><span>{counts.chapters} 章</span></a>
+        <a href="/podcasts/"><b>播客</b><span>{counts.episodes} 期</span></a>
+        <a href="/guides/"><b>阅读指南</b><span>从这里开始</span></a>
+        {SIGN_IN && <a href="/requests/"><b>翻译请求</b><span>提议想读的</span></a>}
+        <a href="/glossary/"><b>术语表</b><span>{data.glossary.length} 条</span></a>
+        <a href="/lab/gallery/"><b>实验室</b><span>3D 入口</span></a>
+      </nav>
+      <a class="side-box side-snap" href="/feed/">
+        <b>全屏刷卡片 →</b>
+        <span>一屏一张，上下滑动，像短视频一样读。</span>
+      </a>
+      <p class="side-keys"><kbd>J</kbd><kbd>K</kbd> 下一张 / 上一张 · <kbd>L</kbd> 赞 · <kbd>S</kbd> 收藏 · <kbd>O</kbd> 打开</p>
+    </aside>
+    <div class="home-feed">
+      <section class="onboard" data-onboard hidden aria-label="怎么玩">
+        <p class="onboard-k">第一次来？这里是怎么玩的</p>
+        <ol>
+          <li><b>读</b><span>每篇都标了难度星级和「对你来说」有多难；读完结算经验和能力点。</span></li>
+          <li><b>练</b><span>训练场的实测告诉你是真的会了，还是只是读过。</span></li>
+          <li><b>升</b><span>{SIGN_IN ? '经验加考核升级研究员通行证，解锁评论等参与方式。' : '积累经验，升级你的研究员通行证。'}</span></li>
+          <li><b>每天</b><span>三个小任务，完成得一颗 ★。</span></li>
+        </ol>
+        <div class="onboard-go">
+          {starter && <a class="btn primary" href={starter.url}>从《{starter.meta.title}》开始</a>}
+          <a class="btn" href="/train/">看看训练场</a>
+          <button type="button" class="btn" data-onboard-close>知道了</button>
+        </div>
+      </section>
+      <script is:inline>
+        // Shown before the first paint, not after: the feed below must not jump (same rule as below).
+        (function () {
+          try {
+            var done = JSON.parse(localStorage.getItem('rw:onboard-done') || 'false');
+            var xp = JSON.parse(localStorage.getItem('rw:xp') || '{}') || {};
+            if (!done && !Object.keys(xp.read || {}).length) document.querySelector('[data-onboard]').hidden = false;
+          } catch (e) {}
+        })();
+      </script>
+      <Feed />
+    </div>
+  </div>
+</Base>
+
+<style>
+  /* One statement in the display serif, then one action: the opening the AI-era sites use. */
+  .hero { padding: 2.75rem 0 2rem; background: linear-gradient(180deg, var(--bg-soft), var(--bg)); }
+  .hero-row { max-width: calc(59.5rem + 2 * var(--gutter)); display: grid; grid-template-columns: 1fr minmax(18rem, 25rem); gap: 1rem 3rem; align-items: end; }
+  .hero h1 { font-size: clamp(1.6rem, 1.1rem + 1.6vw, 2.25rem); line-height: 1.3; margin: 0 0 0.6rem; text-wrap: balance; }
+  .hero p { color: var(--text-2); margin: 0; font-size: 0.9375rem; }
+  .hero-ask { display: flex; gap: 0.5rem; }
+  .hero-ask .input { font-size: 1rem; }
+  @media (max-width: 720px) {
+    .hero { padding: 1.1rem 0 0.9rem; }
+    .hero-row { grid-template-columns: 1fr; gap: 0.75rem; }
+    .hero h1 { font-size: 1.35rem; margin-bottom: 0.25rem; }
+    .hero p { font-size: 0.875rem; }
+  }
+
+  .home { display: grid; grid-template-columns: minmax(0, 40rem) 17rem; justify-content: center; gap: 0 2.5rem; align-items: start; }
+  .home-feed { grid-column: 1; grid-row: 1; min-width: 0; }
+  .home-side { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--hdr, 3.25rem) + 1rem); display: grid; gap: 0.85rem; padding-top: 1rem; }
+  .onboard { margin: 1.25rem 0 0; padding: 1.1rem 1.2rem; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-elev); }
+  .onboard-k { margin: 0 0 0.6rem; font-weight: 700; }
+  .onboard ol { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.6rem; margin: 0 0 0.9rem; padding: 0; counter-reset: s; }
+  .onboard li { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem; align-items: start; font-size: 0.875rem; color: var(--text-2); line-height: 1.6; }
+  .onboard li b { display: grid; place-items: center; min-width: 2.2rem; height: 2.2rem; padding: 0 0.3rem; border-radius: 999px; background: var(--bg-soft); color: var(--text); font: 600 0.875rem var(--font-display); }
+  .onboard-go { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  /* Wide screens: the side column is open sections divided by hairlines, not a stack of boxes. */
+  .side-box { display: block; border-top: 1px solid var(--border); padding: 1rem 0 0.25rem; }
+  .side-box h2 { margin: 0 0 0.5rem; font-size: 0.75rem; letter-spacing: 0.08em; color: var(--text-3); font-weight: 600; }
+  .side-box h2 small { margin-left: 0.25rem; font-weight: 400; }
+  .side-continue { display: grid; gap: 0.6rem; }
+  .side-links { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; padding: 0.75rem 0 0.25rem; }
+  .side-links a { display: grid; padding: 0.4rem 0.5rem 0.4rem 0; border-radius: 8px; text-decoration: none; color: var(--text); }
+  .side-links a:hover { background: var(--bg-soft); }
+  .side-links b { font-size: 0.9375rem; font-weight: 600; }
+  .side-links span { font-size: 0.75rem; color: var(--text-3); }
+  .side-only-narrow { display: none !important; }
+  .side-snap { text-decoration: none; color: var(--text); }
+  .side-snap:hover b { text-decoration: underline; text-underline-offset: 0.2em; }
+  .side-snap b { display: block; color: var(--accent); }
+  .side-snap span { font-size: 0.8125rem; color: var(--text-3); }
+  .side-keys { margin: 0; font-size: 0.75rem; color: var(--text-3); line-height: 2; }
+  .side-keys kbd { display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; margin-right: 0.15rem; border: 1px solid var(--border); border-radius: 4px; font: 0.6875rem var(--font-mono); }
+
+  @media (max-width: 1000px) {
+    .home { grid-template-columns: minmax(0, 40rem); }
+    .home-side { grid-column: 1; grid-row: auto; position: static; padding-top: 0.5rem; gap: 0.6rem; }
+    .home-feed { grid-row: auto; }
+    /* Phones and tablets: two compact strips above the feed. */
+    .side-box { padding: 0; border: 0; background: none; }
+    .side-box h2 { margin-bottom: 0.35rem; }
+    .side-continue { display: flex; gap: 0.6rem; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); }
+    .side-continue > :global(a) { flex: 0 0 min(16rem, 72vw); }
+    .side-links { display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); gap: 0.4rem; }
+    .side-links a { flex: none; display: inline-flex; gap: 0.35rem; align-items: baseline; padding: 0.35rem 0.75rem; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-elev); }
+    .side-snap { display: none; }
+    /* Today's tasks: one row (title and count, then the three tasks as pills), not a tall card. */
+    .side-missions { display: flex; align-items: center; gap: 0.65rem; padding: 0.45rem 0.6rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elev); }
+    .side-missions :global(.ms-head) { flex: none; display: grid; gap: 0; margin: 0; line-height: 1.35; }
+    .side-missions :global(.ms-head b) { font-size: 0.8125rem; }
+    .side-missions :global(.ms-head span) { font-size: 0.75rem; white-space: nowrap; }
+    .side-missions :global(.ms-list) { flex: 1; min-width: 0; display: flex; gap: 0.35rem; overflow-x: auto; scrollbar-width: none; }
+    .side-missions :global(.ms-list::-webkit-scrollbar) { display: none; }
+    .side-missions :global(.ms-list a) { white-space: nowrap; padding: 0.2rem 0.6rem 0.2rem 0.3rem; border: 1px solid var(--border); border-radius: 999px; font-size: 0.8125rem; }
+    .side-missions :global(.ms-list small) { margin-left: 0.15rem; }
+    .side-missions :global(.ms-note) { display: none; }
+    .onboard { padding: 0.85rem 0.9rem; }
+    .onboard ol { gap: 0.45rem; margin-bottom: 0.75rem; }
+    .onboard li { font-size: 0.8125rem; line-height: 1.55; gap: 0.5rem; }
+    .onboard li b { min-width: 1.9rem; height: 1.9rem; font-size: 0.8125rem; border-radius: 8px; }
+    .side-links a.side-only-narrow { display: inline-flex !important; border-color: var(--accent); color: var(--accent); }
+    .side-keys { display: none; }
+  }
+
+  .side-continue :global(a) { display: block; padding: 0.55rem 0.7rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-elev); text-decoration: none; color: var(--text); font-size: 0.875rem; }
+  .side-continue :global(a:hover) { border-color: var(--accent); }
+  .side-continue :global(small) { display: block; color: var(--text-3); font-size: 0.75rem; margin-top: 0.15rem; }
+  .side-continue :global(.bar) { height: 3px; margin-top: 0.4rem; border-radius: 2px; background: var(--bg-soft); overflow: hidden; }
+  .side-continue :global(.bar i) { display: block; height: 100%; background: var(--accent); }
+</style>
+
+<script>
+  import { escapeHtml, load, save } from '../scripts/store.ts';
+  import { renderMissionCard } from '../scripts/missions.ts';
+
+  renderMissionCard(document.querySelector<HTMLElement>('[data-missions]')!);
+
+  // The four-step explanation, until the reader has finished a piece or closed it.
+  const onboard = document.querySelector<HTMLElement>('[data-onboard]')!;
+  const xp = load<{ read?: Record<string, unknown> }>('xp', {});
+  if (!load<boolean>('onboard-done', false) && !Object.keys(xp.read ?? {}).length) onboard.hidden = false;
+  onboard.querySelector('[data-onboard-close]')!.addEventListener('click', () => {
+    save('onboard-done', true);
+    onboard.hidden = true;
+  });
+  import type { RecentItem } from '../scripts/store.ts';
+  import { freshSince, previousVisit } from '../scripts/fresh.ts';
+
+  // 自你上次来访: new chapters of works you started, new pieces, updated translations you read.
+  const since = previousVisit();
+  const fresh = document.querySelector<HTMLElement>('[data-fresh]');
+  if (since && fresh)
+    void freshSince(since).then((list) => {
+      if (!list.length) return;
+      fresh.hidden = false;
+      fresh.querySelector('[data-fresh-day]')!.textContent = `${Number(since.slice(5, 7))}月${Number(since.slice(8))}日`;
+      const shown = list.slice(0, 5);
+      fresh.querySelector('[data-fresh-list]')!.innerHTML =
+        shown.map((f) => `<a href="${escapeHtml(f.href)}">${escapeHtml(f.title)}<small>${escapeHtml(f.note)}</small></a>`).join('') +
+        (list.length > shown.length ? `<a href="/library/">还有 ${list.length - shown.length} 项<small>去文库看看</small></a>` : '');
+    });
+
+  const items = load<RecentItem[]>('recent', []).filter((r) => r.block < r.total).slice(0, 3);
+  const box = document.querySelector<HTMLElement>('[data-continue]');
+  if (box && items.length) {
+    box.hidden = false;
+    box.querySelector('[data-continue-list]')!.innerHTML = items
+      .map((r) => {
+        const pct = Math.round((r.block / Math.max(1, r.total)) * 100);
+        return `<a href="${escapeHtml(r.url)}#p-${r.pos ?? r.block}">${escapeHtml(r.title)}<small>已读 ${pct}%</small><span class="bar"><i style="width:${pct}%"></i></span></a>`;
+      })
+      .join('');
+  }
+</script>

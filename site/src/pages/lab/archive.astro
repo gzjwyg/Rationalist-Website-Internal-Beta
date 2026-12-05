@@ -1,0 +1,128 @@
+---
+// /lab/archive/ — 档案馆 ARCHIVE: the Glass Helix, an experimental entrance for the library.
+// Everything interactive lives in src/lab/archive/; this page only provides markup and build-time data.
+import '../../lab/archive/archive.css';
+import WarpArriveHead from '../../lab/WarpArriveHead.astro';
+import { SITE } from '../../config.ts';
+import { getSiteData } from '../../lib/content/load/index.ts';
+import { buildArchiveData, KIND_LABEL } from '../../lab/archive/data.ts';
+import { SLOTS, elevation, homeSlots } from '../../lab/archive/shared.ts';
+
+const data = buildArchiveData(getSiteData());
+const json = JSON.stringify(data).replace(/</g, '\\u003c');
+const slots = homeSlots(data.items);
+const top = elevation(SLOTS - 1);
+const gaugeTicks = data.items.map((it, i) => ({ it, at: (1 - elevation(slots[i]) / top) * 100 }));
+const KIND_EN = { article: 'ARTICLES', chapter: 'FICTION', episode: 'AUDIO' } as const;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>档案馆 · {SITE.name}</title>
+    <meta name="description" content="理性文库实验入口：玻璃螺旋档案馆。" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#030406" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <WarpArriveHead />
+  </head>
+  <body class="ar" data-phase="boot">
+    <script type="application/json" id="ar-data" set:html={json} />
+
+    <div class="ar-world" id="ar-world">
+      <div class="ar-static" id="ar-static" hidden></div>
+      <div class="ar-tag" id="ar-tag" aria-hidden="true"></div>
+    </div>
+    <div class="ar-vignette" aria-hidden="true"></div>
+
+    <header class="ar-top">
+      <div class="ar-mark">
+        <b>档案馆</b>
+        <span>ARCHIVE · {SITE.name}</span>
+      </div>
+      <nav class="ar-nav" aria-label="导航">
+        <a class="ui-btn" href="/lab/">← 实验室</a>
+        <a class="ui-btn" href="/library/">文库 →</a>
+      </nav>
+    </header>
+
+    <div class="ar-tools">
+      <p class="ar-count">
+        <span>档案</span><span class="ar-roll" id="ar-total"></span>
+        <i>/</i>
+        <span>显示</span><span class="ar-roll" id="ar-shown"></span>
+      </p>
+      <button type="button" class="ui-btn ar-sound" id="ar-sound" aria-pressed="false" title="开关背景音">声音 <b>关</b></button>
+    </div>
+
+    <aside class="ar-rail" aria-label="筛选">
+      <p class="ar-rail-h">筛选 <span>FILTER · 点选</span></p>
+      <button type="button" class="ui-btn" data-filter="all" aria-pressed="true" title="显示全部档案"><span>全部</span><em>ALL</em><i>{data.items.length}</i></button>
+      {data.kinds.filter((k) => k.count).map((k) => (
+        <button type="button" class="ui-btn" data-filter={`kind:${k.kind}`} aria-pressed="false" title={`只看${KIND_LABEL[k.kind]}（再点一次取消）`}><span>{KIND_LABEL[k.kind]}</span><em>{KIND_EN[k.kind]}</em><i>{k.count}</i></button>
+      ))}
+      <p class="ar-rail-h">主题 <span>TOPICS</span></p>
+      {data.topics.map((t) => (
+        <button type="button" class="ui-btn" data-filter={`topic:${t.name}`} aria-pressed="false" title={`只看「${t.name}」（再点一次取消）`}><span>{t.name}</span><i>{t.count}</i></button>
+      ))}
+    </aside>
+
+    <div class="ar-gauge">
+      <p class="ar-gauge-h">高度 <span>ELEV</span></p>
+      <div class="ar-gauge-bar">
+        {gaugeTicks.map(({ it, at }) => (
+          <button type="button" class="ar-gauge-item" data-goto={it.id} style={`top:${at.toFixed(2)}%`} title={`飞到《${it.title}》`}>{it.code}</button>
+        ))}
+        <i class="ar-gauge-mark" id="ar-gauge-mark"></i>
+      </div>
+      <p class="ar-gauge-v" id="ar-elev">+000.0 m</p>
+      <p class="ar-gauge-v" id="ar-slot">SLOT 00 / {SLOTS}</p>
+    </div>
+
+    <form class="ar-search" id="ar-search" role="search" autocomplete="off">
+      <label for="ar-q">检索档案 <span>SEARCH</span></label>
+      <input id="ar-q" type="search" aria-label="检索档案" placeholder="输入标题 / 编号 / 主题，回车飞到" spellcheck="false" />
+      <ul id="ar-hits" hidden></ul>
+    </form>
+
+    <button type="button" class="ui-btn ar-skip" id="ar-skip"><i>上电中 POWERING UP</i> 跳过 ›</button>
+    <p class="ui-hint ar-hint" id="ar-hint"></p>
+
+    <article class="ar-card" id="ar-card" hidden aria-live="polite">
+      <i class="ar-grip" aria-hidden="true"></i>
+      <div class="ar-card-in">
+        <header class="ar-card-h">
+          <b data-f="code"></b>
+          <span data-f="kind"></span>
+          <em class="ar-stamp" data-f="status"></em>
+          <button type="button" class="ui-btn ar-close" id="ar-close" aria-label="关闭档案">× 关闭</button>
+        </header>
+        <h2 data-f="title"></h2>
+        <p class="ar-en" data-f="en"></p>
+        <p class="ar-by" data-f="author"></p>
+        <dl class="ar-meta">
+          <div><dt>主题 / TOPICS</dt><dd data-f="topics"></dd></div>
+          <div><dt>阅读 / TIME</dt><dd data-f="time"></dd></div>
+        </dl>
+        <p class="ar-sum" data-f="summary"></p>
+        <blockquote class="ar-first" data-f="first"></blockquote>
+        <a class="ui-btn is-primary ar-go" id="ar-go" href="/library/"><span>进入阅读</span> <em>ENTER →</em></a>
+      </div>
+    </article>
+
+    <div class="ar-veil" id="ar-veil" aria-hidden="true">
+      <p class="ar-veil-t">档案馆 <span>ARCHIVE</span></p>
+      <div class="ar-veil-line"><i id="ar-veil-bar"></i></div>
+      <p class="ar-veil-s" id="ar-veil-stage">正在调阅档案 · RETRIEVING</p>
+    </div>
+    <div class="ar-leave" id="ar-leave" aria-hidden="true"><span>DECRYPTING…</span></div>
+
+    <noscript><p class="ar-noscript">这个实验页面需要 JavaScript。<a href="/library/">前往文库</a></p></noscript>
+
+    <script>
+      import '../../lab/archive/main.ts';
+    </script>
+  </body>
+</html>

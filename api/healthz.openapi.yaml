@@ -1,0 +1,17 @@
+openapi: 3.1.0
+info: {title: Operational health, version: 1.0.0}
+servers: [{url: /}]
+paths:
+  /healthz:
+    get:
+      summary: Database readable and data directory has space and accepts a flushed write
+      description: Public, no login. No model, SMTP or peer requests. No identifying details.
+      security: []
+      responses:
+        '200':
+          description: Ready
+          headers: {Cache-Control: {schema: {const: no-store}}}
+          content: {text/plain: {schema: {const: ok}}}
+        '503':
+          description: Database or data storage unavailable
+          content: {text/plain: {schema: {const: unavailable}}}

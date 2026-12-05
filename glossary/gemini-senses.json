@@ -1,0 +1,199 @@
+{
+  "entries": {
+    "prior": {
+      "term": "prior",
+      "category": "polysemous",
+      "senses": [
+        {
+          "sense_id": "bayesian_epist",
+          "domain": "贝叶斯认识论 / 概率统计",
+          "zh": "先验",
+          "when_to_use": "名词，指在观察新证据之前的先验概率分布，或在社区语境下延伸指一个人对某议题原有的基准判断/预设看法（如 What priors did people have on AI risk?）。",
+          "allowed_variants": [
+            "先验概率",
+            "先验分布",
+            "先验信念",
+            "固有预期"
+          ],
+          "context_clues": [
+            "bayes",
+            "posterior",
+            "probability",
+            "update",
+            "likelihood",
+            "evidence",
+            "skeptical"
+          ],
+          "example_en": "",
+          "example_zh": ""
+        },
+        {
+          "sense_id": "temporal_adj",
+          "domain": "通用英语形容词",
+          "zh": "先前的",
+          "when_to_use": "形容词，仅表示时间顺序上的在先（如 prior work 先前的研究 / 前人工作，prior experience 过往经验），切勿误译为“先验工作”！",
+          "allowed_variants": [
+            "前人的",
+            "过往的",
+            "此前的"
+          ],
+          "context_clues": [
+            "prior work",
+            "prior to",
+            "prior experience",
+            "prior research",
+            "literature"
+          ],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "priors"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": ""
+    },
+    "agency": {
+      "term": "agency",
+      "category": "polysemous",
+      "senses": [
+        {
+          "sense_id": "rationality_phil",
+          "domain": "理性主义 / 哲学心理学",
+          "zh": "能动性",
+          "when_to_use": "不可数名词，指个体主动设定目标、克服阻力、对世界施加因果影响的能力（如 human agency, high agency, Robust Agency）。",
+          "allowed_variants": [
+            "主体性",
+            "自主行动能力",
+            "行动力"
+          ],
+          "context_clues": [
+            "human",
+            "personal",
+            "high agency",
+            "robust agency",
+            "will",
+            "choice",
+            "motivation"
+          ],
+          "example_en": "",
+          "example_zh": ""
+        },
+        {
+          "sense_id": "gov_institution",
+          "domain": "政治 / 公共治理",
+          "zh": "机构",
+          "when_to_use": "可数名词，指政府行政机关、监管部门或情报机构（如 executive branch agencies, intelligence agencies）。",
+          "allowed_variants": [
+            "行政部门",
+            "机关",
+            "局",
+            "署"
+          ],
+          "context_clues": [
+            "government",
+            "executive",
+            "federal",
+            "congress",
+            "cia",
+            "ntia",
+            "regulatory",
+            "oversight"
+          ],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "agencies"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": ""
+    },
+    "ai-alignment": {
+      "term": "alignment",
+      "category": "polysemous",
+      "senses": [
+        {
+          "sense_id": "ai_safety",
+          "domain": "AI 安全与对齐",
+          "zh": "对齐",
+          "when_to_use": "指使人工智能系统的目标、行为与人类价值观或意图相一致（如 AI alignment, outer/inner alignment）。",
+          "allowed_variants": [
+            "价值对齐",
+            "对齐问题",
+            "对齐研究"
+          ],
+          "context_clues": [
+            "ai",
+            "agi",
+            "value",
+            "outer",
+            "inner",
+            "safety",
+            "eliezer",
+            "mesa"
+          ],
+          "example_en": "",
+          "example_zh": ""
+        },
+        {
+          "sense_id": "seq_geometry",
+          "domain": "机器学习表征 / 序列几何",
+          "zh": "位置对齐",
+          "when_to_use": "指神经网络词元位置、残差流序列、矩阵行列或几何方向上的对应与排列（如 Residual stream alignment for prompt）。",
+          "allowed_variants": [
+            "序列对齐",
+            "词元对齐",
+            "对齐关系",
+            "对准"
+          ],
+          "context_clues": [
+            "position",
+            "token",
+            "residual",
+            "stream",
+            "layer",
+            "column"
+          ],
+          "example_en": "",
+          "example_zh": ""
+        },
+        {
+          "sense_id": "social_politics",
+          "domain": "政治与组织协作",
+          "zh": "立场一致",
+          "when_to_use": "指人与人、机构或政治派别之间的利益协同、联盟或目标契合。",
+          "allowed_variants": [
+            "结盟",
+            "阵营",
+            "利益一致",
+            "步调一致"
+          ],
+          "context_clues": [
+            "coalition",
+            "congress",
+            "party",
+            "political",
+            "incentive"
+          ],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "aligned",
+        "aligning"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": ""
+    }
+  }
+}

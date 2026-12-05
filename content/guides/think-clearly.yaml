@@ -1,0 +1,14 @@
+title: 思维工具入门
+motivation: 我想更清晰地思考
+summary: 从几个最常用的思维习惯开始：察觉困惑、寻找反例、检验自己的信心。
+order: 1
+drill: noticing-1          # 前测 before the first piece, 后测 after the last
+items:
+  - ref: library/noticing-confusion
+    note: 从"哪里不对劲"的感觉开始。
+  - ref: library/look-for-the-disconfirming-case
+    note: 只找"会符合"的例子，学不到真正的规则。
+  - ref: podcasts/thinking-out-loud/001-calibration
+    note: 一个五分钟就能开始的练习。
+  - ref: fiction/lighthouse
+    note: 用一个小故事把上面三件事串起来。

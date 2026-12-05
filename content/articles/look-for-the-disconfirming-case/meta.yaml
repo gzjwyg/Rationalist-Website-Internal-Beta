@@ -1,0 +1,20 @@
+title: 寻找能证明你错了的例子
+title_en: Look for the Case That Would Prove You Wrong
+author: Rat-webs 示例
+source_url: https://example.com/look-for-the-case
+source_published: 2026-09-10
+rights: example-original
+status: polished
+translators: [示例译者]
+reviewers: [示例校对, 示例编辑]
+model: glm-4
+topics: [思维工具, 认知偏误]
+summary: 2-4-6 实验告诉我们：只找"会符合"的例子，永远学不到真正的规则。
+published: 2026-10-05
+# Demo of a piece that came from a translation request (docs/CONTENT_FORMAT.md, credits).
+credits:
+  request: r-example
+  proposed_by: 支持者老陈
+  translated_by: 译者阿林
+  backers: 2
+  points: 300

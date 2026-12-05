@@ -1,0 +1,140 @@
+---
+// /lab/comms/ — 深空通讯 DEEP-SPACE COMMS: the Signal Tunnel, an experimental podcast entrance.
+// Interactive code lives in src/lab/comms/; this page provides markup and build-time data only.
+import '../../lab/comms/comms.css';
+import WarpArriveHead from '../../lab/WarpArriveHead.astro';
+import { SITE } from '../../config.ts';
+import { getSiteData } from '../../lib/content/load/index.ts';
+import { formatTime } from '../../lib/content/blocks.ts';
+import { buildCommsData } from '../../lab/comms/data.ts';
+
+const data = buildCommsData(getSiteData().shows);
+const ep = data.episode;
+// Only the channel list is embedded; the page renders channels[0] and ?ep= can swap in another.
+const json = JSON.stringify({ channels: data.channels }).replace(/</g, '\\u003c');
+const pad = (n: number) => String(n).padStart(2, '0');
+const sectionUrl = ep?.showUrl ?? '/podcasts/';
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>深空通讯 · {SITE.name}</title>
+    <meta name="description" content="理性文库实验入口：深空通讯，播客栏目的信号隧道。" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#030507" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <WarpArriveHead />
+  </head>
+  <body class="cm" data-speaker="0" data-playing="0">
+    <script type="application/json" id="cm-data" set:html={json} />
+
+    <!-- The tunnel (WebGL2) or the static waveform fills this layer. -->
+    <div class="cm-world" id="cm-world">
+      <div class="cm-labels" id="cm-labels" aria-hidden="true"></div>
+      <div class="cm-static" id="cm-static" hidden></div>
+
+      <!-- Tuning dial framing the tunnel mouth. -->
+      <svg class="cm-dial" id="cm-dial" viewBox="-200 -200 400 400" aria-hidden="true">
+        <circle class="d-outer" r="196" />
+        <circle class="d-inner" r="150" />
+        <g class="d-scale" id="cm-dial-scale"></g>
+        <circle class="d-prog-bg" r="172" />
+        <circle class="d-prog" id="cm-dial-prog" r="172" pathLength="1000" />
+        <g class="d-needle" id="cm-dial-needle"><path d="M0 -200v38" /><circle cy="-172" r="3.2" /></g>
+        <path class="d-cross" d="M-12 0h-8M12 0h8M0 -12v-8M0 12v8" />
+        <text class="d-freq" id="cm-dial-freq" y="-120" text-anchor="middle">CH 01 · 00.0</text>
+      </svg>
+      <div class="cm-burst" id="cm-burst" aria-hidden="true"><i></i><span id="cm-burst-text">PKT RECEIVED</span></div>
+      <!-- "Acquiring signal": the lock-on reticle and the button that starts reception. -->
+      <div class="cm-lock" id="cm-lock" aria-hidden="true"><i></i><i></i><i></i><i></i><span>SIGNAL LOCKED · 已锁定</span></div>
+      {ep && <button type="button" class="cm-receive" id="cm-receive" title="开始播放这一集" hidden><b>接收</b><span>RECEIVE</span></button>}
+    </div>
+
+    <!-- Waterfall spectrogram along the left edge. -->
+    <div class="cm-fall" aria-hidden="true">
+      <canvas id="cm-fall"></canvas>
+      <span>WATERFALL · 0–7.6 kHz</span>
+    </div>
+
+    <header class="cm-top">
+      <nav class="cm-nav" aria-label="导航">
+        <a class="ui-btn" href="/lab/">← 实验室</a>
+        <a class="ui-btn" href={sectionUrl}>播客 <span class="ui-en">PODCASTS</span> →</a>
+      </nav>
+      <p class="cm-mark"><b>{SITE.name}</b> / 深空通讯 <span>DEEP-SPACE COMMS</span></p>
+      {ep ? (
+        <div class="cm-title">
+          <p class="cm-kicker">INCOMING · {ep.showEn.toUpperCase()} · {ep.show}</p>
+          <h1 id="cm-title" data-text={ep.title}>{ep.title}</h1>
+          <p class="cm-title-en" id="cm-title-en" data-text={ep.titleEn}>{ep.titleEn}</p>
+        </div>
+      ) : (
+        <div class="cm-title"><h1>暂无可接收的节目</h1></div>
+      )}
+    </header>
+
+    <aside class="cm-meters" aria-hidden="true">
+      <div class="cm-bars" id="cm-bars">{Array.from({ length: 12 }, () => <i />)}</div>
+      <p><span>SIGNAL</span><b id="cm-sig">-- dB</b></p>
+      <p><span>SPEAKER</span><b id="cm-spk">--</b></p>
+      <p><span>PACKETS</span><b id="cm-pk">0/{ep?.blocks.length ?? 0}</b></p>
+      <p><span>MODE</span><b id="cm-mode">STANDBY</b></p>
+    </aside>
+
+    <div class="cm-tools">
+      <button type="button" class="ui-btn" id="cm-sound" aria-pressed="false">音效 <b>开</b></button>
+      <a class="ui-btn" href="?static=1" id="cm-static-link">切换 2D</a>
+    </div>
+    <nav class="cm-freqs" id="cm-freqs" aria-label="其他节目" hidden></nav>
+
+    {ep && (
+      <section class="cm-panel" id="cm-panel" aria-label="接收记录">
+        <header class="cm-panel-head">
+          <p>RECEIVER LOG / 接收记录</p>
+          <a class="ui-link" href={ep.url}>查看完整文稿 →</a>
+        </header>
+        <ol class="cm-log" id="cm-log">
+          {ep.blocks.map((b, i) => (
+            <li class="cm-row is-pending" data-i={i} data-spk={b.speaker}>
+              <button type="button" class="cm-row-btn" data-seek={b.start} aria-label={`跳到 ${formatTime(b.start)}`} title={`跳到 ${formatTime(b.start)}`}>
+                <span class="cm-row-meta">PKT {pad(i + 1)} · {formatTime(b.start)} · {b.speaker || '—'}</span>
+                <span class="cm-zh" data-text={b.zh}>{b.zh}</span>
+                <span class="cm-en">{b.en}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )}
+
+    {ep && (
+      <footer class="cm-deck">
+        <button type="button" class="cm-play" id="cm-play" aria-label="播放">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><circle r="18" cx="20" cy="20" /><path class="i-play" d="M16 12.5v15l12-7.5z" /><path class="i-pause" d="M14.5 13h4v14h-4zM21.5 13h4v14h-4z" /></svg>
+        </button>
+        <div class="cm-clock" aria-live="off"><span id="cm-time" class="cm-roll"></span><small id="cm-dur">/ 00:00</small></div>
+        <div class="cm-scrub" id="cm-scrub" role="slider" tabindex="0" aria-label="进度" aria-valuemin="0" aria-valuenow="0">
+          <canvas class="cm-scrub-wave" id="cm-scrub-wave" aria-hidden="true"></canvas>
+          <div class="cm-scrub-track"><i id="cm-scrub-fill"></i></div>
+          {ep.blocks.map((b, i) => (
+            <button type="button" class="cm-marker" data-seek={b.start} data-spk={b.speaker} aria-label={`第 ${i + 1} 段 ${formatTime(b.start)}`} title={`跳到第 ${i + 1} 段 · ${formatTime(b.start)}`}><span>{pad(i + 1)}</span></button>
+          ))}
+          <i class="cm-head" id="cm-head"></i>
+        </div>
+        <audio id="cm-audio" src={ep.audio} preload="metadata"></audio>
+      </footer>
+    )}
+
+    {ep && <p class="ui-hint cm-hint" id="cm-hint"></p>}
+
+    <div class="cm-stats" id="cm-stats" hidden></div>
+    <noscript><p class="cm-noscript">这个实验页面需要 JavaScript。<a href={sectionUrl}>前往播客栏目</a></p></noscript>
+
+    <script>
+      import '../../lab/comms/main.ts';
+    </script>
+  </body>
+</html>

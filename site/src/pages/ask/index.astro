@@ -1,0 +1,151 @@
+---
+import Base from '../../layouts/Base.astro';
+import { ASK } from '../../config.ts';
+import { getSiteData } from '../../lib/content/load/index.ts';
+
+const data = getSiteData();
+const work = ASK.works[0];
+const faqData = data.faqs.map((f) => ({
+  question: f.question,
+  url: f.url,
+  work: f.work,
+  max_chapter: f.max_chapter,
+  scope: f.scope,
+}));
+---
+
+<Base title="问答" description="用中文提问，AI 从英文原著、讨论和文库中查找资料并回答，附带出处。">
+  <div class="narrow ask">
+    <header class="page-head">
+      <h1>问答</h1>
+      <p>用中文提问。AI 会在英文原著、读者讨论和本站文库里查找资料，用中文回答并注明出处。</p>
+    </header>
+
+    <div class="ask-controls">
+      <div class="seg" data-scope role="group" aria-label="提问范围">
+        {ASK.scopes.map((s) => <button type="button" data-value={s.key}>{s.label}</button>)}
+      </div>
+      {
+        work && (
+          <label class="spoiler" data-spoiler>
+            <span>防剧透：我读到了</span>
+            <select class="input" data-spoiler-select>
+              <option value="0">还没开始读</option>
+              {Array.from({ length: work.chapters }, (_, i) => (
+                <option value={i + 1}>第 {i + 1} 章</option>
+              ))}
+              <option value="done">已读完</option>
+            </select>
+          </label>
+        )
+      }
+    </div>
+    <p class="service" data-service hidden></p>
+
+    <div class="ctx-chip" data-context hidden>
+      <span data-context-text></span>
+      <button type="button" class="icon-btn" data-context-clear aria-label="不再针对这段提问">×</button>
+    </div>
+
+    <div class="thread" data-thread aria-live="polite"></div>
+
+    <div class="chips" data-suggest></div>
+
+    <form class="ask-form" data-ask-form>
+      <label class="sr-only" for="q">你的问题</label>
+      <textarea id="q" class="input" data-question rows="2" maxlength="1000" placeholder="例如：哈利为什么不相信魔法？（回车发送，Shift+回车换行）"></textarea>
+      <button class="btn primary" data-send type="submit">提问</button>
+    </form>
+    <p class="ask-note">
+      回答由 AI 生成，可能出错，请以引用的原文为准。引文的中文是 AI 翻译时会标注「AI 译」。
+      <button type="button" class="linklike" data-clear hidden>清空对话</button>
+    </p>
+
+    <section class="section" data-faq-wrap hidden>
+      <h2>常见问题 <a href="/ask/faq/">全部</a></h2>
+      <ul class="faq-list" data-faq></ul>
+    </section>
+  </div>
+
+  <dialog id="rate-dlg">
+    <form method="dialog">
+      <h2>这个回答有什么问题？</h2>
+      <div style="display:grid;gap:0.35rem">
+        <label style="display:flex;gap:0.4rem"><input type="checkbox" name="reason" value="wrong" /> 内容有误</label>
+        <label style="display:flex;gap:0.4rem"><input type="checkbox" name="reason" value="spoiler" /> 剧透了</label>
+        <label style="display:flex;gap:0.4rem"><input type="checkbox" name="reason" value="bad_translation" /> 翻译不准</label>
+        <label style="display:flex;gap:0.4rem"><input type="checkbox" name="reason" value="not_helpful" /> 没回答我的问题</label>
+        <label style="display:flex;gap:0.4rem"><input type="checkbox" name="reason" value="other" /> 其他</label>
+      </div>
+      <label>补充说明（可选）<textarea class="input" name="comment" maxlength="1000"></textarea></label>
+      <div class="actions">
+        <button class="btn" value="cancel" formnovalidate>取消</button>
+        <button class="btn primary" value="send">提交</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="application/json" id="faq-data" set:html={JSON.stringify(faqData).replace(/</g, '\\u003c')} />
+</Base>
+
+<style is:global>
+  .ask .ask-controls { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-bottom: 0.5rem; }
+  .ask .spoiler { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--text-2); }
+  .ask .spoiler[hidden] { display: none; }
+  .ask .spoiler select { width: auto; padding: 0.3rem 0.5rem; }
+  .ask .service { font-size: 0.875rem; color: var(--warn); background: var(--warn-bg); padding: 0.5rem 0.75rem; border-radius: 8px; }
+  .ask .ctx-chip { display: flex; align-items: center; gap: 0.5rem; background: var(--accent-soft); color: var(--accent); border-radius: 8px; padding: 0.35rem 0.4rem 0.35rem 0.75rem; font-size: 0.875rem; margin: 0.75rem 0; }
+  .ask .ctx-chip[hidden] { display: none; }
+  .ask .ctx-chip span { flex: 1; min-width: 0; }
+  .ask .thread { display: grid; gap: 0.75rem; margin: 1rem 0; }
+  .ask .turn { border-radius: 12px; padding: 0.75rem 1rem; line-height: 1.75; }
+  .ask .turn.q { justify-self: end; max-width: 85%; background: var(--accent); color: var(--bg); white-space: pre-wrap; }
+  .ask .turn.q .q-ctx { font-size: 0.75rem; opacity: 0.8; margin-bottom: 0.15rem; }
+  .ask .turn.a { background: var(--bg-elev); border: 1px solid var(--border); }
+  .ask .turn.a.error { border-color: var(--danger); color: var(--danger); }
+  .ask .turn.a.error p { margin: 0 0 0.5rem; }
+  .ask .turn.a.pending { color: var(--text-3); font-size: 0.9rem; }
+  .ask .a-body > :first-child { margin-top: 0; }
+  .ask .a-body > :last-child { margin-bottom: 0; }
+  .ask .a-body p { margin: 0 0 0.6em; }
+  .ask .a-body blockquote { margin: 0.5em 0; padding-left: 0.8em; border-left: 3px solid var(--border); color: var(--text-2); }
+  .ask .not-covered { margin: 0 0 0.6rem; font-size: 0.8125rem; color: var(--warn); background: var(--warn-bg); padding: 0.35rem 0.6rem; border-radius: 6px; }
+  .ask .cite-ref { font-size: 0.75em; vertical-align: super; text-decoration: none; margin: 0 0.1em; }
+  .ask .cites { list-style: none; padding: 0; margin: 0.9rem 0 0; display: grid; gap: 0.5rem; border-top: 1px dashed var(--border); padding-top: 0.75rem; }
+  .ask .cite { font-size: 0.875rem; background: var(--bg-soft); border-radius: 8px; padding: 0.55rem 0.75rem; }
+  .ask .cite.flash { box-shadow: 0 0 0 2px var(--accent); }
+  .ask .c-head { display: flex; gap: 0.5rem; align-items: center; color: var(--text-3); font-size: 0.75rem; }
+  .ask .c-n { display: inline-grid; place-items: center; min-width: 1.3rem; height: 1.3rem; border-radius: 999px; background: var(--accent); color: var(--bg); font-weight: 700; }
+  .ask .c-title { font-weight: 600; margin: 0.2rem 0; }
+  .ask .cite blockquote { margin: 0.35rem 0; padding-left: 0.65rem; border-left: 3px solid var(--border); }
+  .ask .cite blockquote p { margin: 0.2rem 0; }
+  .ask .c-en { color: var(--text-3); font-family: Georgia, serif; }
+  .ask .c-tag { font-size: 0.6875rem; color: var(--ai); background: var(--ai-bg); border-radius: 4px; padding: 0 0.3rem; white-space: nowrap; }
+  .ask .c-links { display: flex; gap: 1rem; font-size: 0.8125rem; }
+  .ask .a-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.75rem; font-size: 0.75rem; color: var(--text-3); }
+  .ask .a-foot .spacer { flex: 1; }
+  .ask .a-actions { display: inline-flex; gap: 0.15rem; margin-left: auto; }
+  .ask .a-foot .icon-btn { height: 1.9rem; min-width: 1.9rem; font-size: 0.8125rem; }
+  .ask .a-foot .icon-btn[aria-pressed='true'] { background: var(--accent-soft); }
+  .ask .caret { display: inline-block; width: 0.5em; height: 1em; background: var(--text-3); vertical-align: text-bottom; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .ask .dots i { display: inline-block; width: 0.35rem; height: 0.35rem; margin-right: 0.15rem; border-radius: 50%; background: var(--text-3); animation: pulse 1.2s infinite ease-in-out; }
+  .ask .dots i:nth-child(2) { animation-delay: 0.2s; }
+  .ask .dots i:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+  /* Pinned to the bottom edge with its own backdrop, so the answer scrolling underneath never shows
+     through around it; the soft top edge marks where the conversation passes under. */
+  .ask .ask-form { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 0.5rem; align-items: flex-end; background: var(--bg); padding: 0.6rem 0 calc(0.75rem + env(safe-area-inset-bottom)); box-shadow: 0 -14px 14px -4px var(--bg); }
+  .ask .ask-form textarea { min-height: 2.75rem; resize: vertical; }
+  .ask .ask-note { font-size: 0.8125rem; color: var(--text-3); }
+  .ask .linklike { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; font-size: inherit; margin-left: 0.5rem; }
+  .ask .faq-list { padding-left: 1.2rem; }
+  .ask .faq-list li { margin: 0.35rem 0; }
+  .ask .faq-list .muted { list-style: none; margin-left: -1.2rem; color: var(--text-3); font-size: 0.875rem; }
+  @media (prefers-reduced-motion: reduce) { .ask .caret, .ask .dots i { animation: none; } }
+</style>
+
+<script>
+  import { initAsk } from '../../scripts/ask.ts';
+  initAsk();
+</script>

@@ -1,0 +1,16 @@
+- block: 2
+  kind: concept
+  title: 察觉困惑
+  body: 这个习惯在小说里也经常出现。试着在《守塔人的假设》第 1 章里找找主人公是在哪一刻"察觉困惑"的。
+  links:
+    - title: 守塔人的假设 · 第 1 章
+      href: /fiction/lighthouse/001/
+- block: 4
+  kind: translator
+  body: 原文的引号内是口语，译文用了更口语化的"对不上"，而不是直译"不吻合"。
+- block: 6
+  kind: concept
+  body: 证据"有多大分量"可以用似然比来衡量。相关的例子见《寻找能证明你错了的例子》。
+  links:
+    - title: 寻找能证明你错了的例子
+      href: /library/look-for-the-disconfirming-case/

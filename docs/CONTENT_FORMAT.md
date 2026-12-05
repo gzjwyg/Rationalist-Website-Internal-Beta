@@ -1,0 +1,19 @@
+# 内容格式
+
+原生阅读器在构建时读取 UTF-8 Markdown 和 YAML。文件夹名作为稳定 URL 的一部分，中文标题存在元数据中。
+
+| 类型 | 目录和文件 | 样本 |
+| --- | --- | --- |
+| 文章 | `content/articles/<slug>/meta.yaml`、`zh.md`，可加 `en.md`、`notes.yaml` 和本地图 | [富文本样张](../content/articles/rich-content-sample) |
+| 小说 | `content/fiction/<作品>/work.yaml` 是整书，子目录 `001/` 等各有章节元数据与正文 | [三章小说](../content/fiction/lighthouse) |
+| 播客 | `content/podcasts/<栏目>/show.yaml`，每期独立目录含元数据与按时间标记的正文 | [示例单集](../content/podcasts/thinking-out-loud/001-calibration) |
+| 术语 | `glossary/terms.yaml` 记录稳定 ID、译名和关联，`gemini-senses.json` 按同一 ID 补充义项 | [词形](../glossary/terms.yaml) · [义项](../glossary/gemini-senses.json) |
+| 其他入口 | `content/guides/`、`directory/`、`faq/`、`drills/`、`exams/` | [阅读指南](../content/guides) |
+
+**标题和校订状态。** 文章与章节使用 `title`、`title_en`、`rights`、`status` 等字段。状态支持 `machine_draft`、`reviewed`、`polished` 和 `unverified`。每份授权用 `rights/registry.yaml` 里的 ID 关联。示例权利登记仅适用于列明的项目原创内容。
+
+**段落与富文本。** 中英文空行对应阅读块。保持段落顺序以便双语切换和 `#p-…` 引用。概念注与译注通过 `notes.yaml` 的 `block` 关联正文。公式、表格、脚注、带图注图片、折叠块的写法在样张中可直接对照。[中文样张](../content/articles/rich-content-sample/zh.md) · [段落备注](../content/articles/noticing-confusion/notes.yaml)
+
+**时间轴。** 播客段落以 `[00:09]` 或时分秒开头，之后可写说话人。元数据的 `duration` 是整期时长，`audio_url` 指到本地小样或 HTTPS 音频。公开播放器从已经生成的阅读块提取开始时间，以下一段开头或节目结尾确定高亮区间。
+
+**归档译稿。** 独立的筛选包使用 `lw-trans.completed-bodies-export/1` 格式。`source + post_id` 关联同一原文，`collection + post_id` 区分译稿。浏览器在隔离的正文框内加载文件，服务启动时按清单校验其字节摘要。样本保留消费端需要的字段，完整采集库还可以保存来源修订、提示词哈希与结构校验报告。[可用的清单](../samples/archive/manifest.json)

@@ -1,0 +1,79 @@
+{
+  "schema_version": 2,
+  "items": [
+    {
+      "id": "source",
+      "kind": "library",
+      "title": {
+        "zh": "source",
+        "en": "source"
+      },
+      "url": "https://example.com/source",
+      "about": [
+        "bayes-theorem"
+      ],
+      "uses": [
+        "conditional-probability"
+      ],
+      "updated": "2026-11-03T00:00:00Z"
+    },
+    {
+      "id": "discuss",
+      "kind": "cocoon",
+      "title": {
+        "zh": "discuss",
+        "en": "discuss"
+      },
+      "url": "https://example.com/discuss",
+      "about": [
+        "bayes-theorem"
+      ],
+      "uses": [],
+      "updated": "2026-11-03T00:00:00Z"
+    },
+    {
+      "id": "noise",
+      "kind": "cocoon",
+      "title": {
+        "zh": "noise",
+        "en": "noise"
+      },
+      "url": "https://example.com/noise",
+      "about": [
+        "housing-prices"
+      ],
+      "uses": [
+        "conditional-probability"
+      ],
+      "updated": "2026-11-03T00:00:00Z"
+    },
+    {
+      "id": "primer",
+      "kind": "library",
+      "title": {
+        "zh": "primer",
+        "en": "primer"
+      },
+      "url": "https://example.com/primer",
+      "about": [
+        "conditional-probability"
+      ],
+      "uses": [],
+      "updated": "2026-11-03T00:00:00Z"
+    },
+    {
+      "id": "none",
+      "kind": "arena",
+      "title": {
+        "zh": "none",
+        "en": "none"
+      },
+      "url": "https://example.com/none",
+      "about": [
+        "supply-and-demand"
+      ],
+      "uses": [],
+      "updated": "2026-11-03T00:00:00Z"
+    }
+  ]
+}

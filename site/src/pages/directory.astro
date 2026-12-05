@@ -1,0 +1,112 @@
+---
+import Base from '../layouts/Base.astro';
+import Empty from '../components/Empty.astro';
+import { getSiteData } from '../lib/content/load/index.ts';
+import { DIR_KIND_LABEL, DIR_STATUS_LABEL, hostOf } from '../lib/ui.ts';
+
+const data = getSiteData();
+const entries = [...data.directory].sort((a, b) => (b.added ?? '').localeCompare(a.added ?? ''));
+const platforms = [...new Set(entries.map((e) => e.platform))].sort((a, b) => a.localeCompare(b, 'zh'));
+const kinds = [...new Set(entries.map((e) => e.kind))];
+---
+
+<Base title="译文索引" description="各平台上理性主义作品中文译本的索引">
+  <div class="wrap" data-pagefind-body data-pagefind-filter="类型:译文索引">
+    <header class="page-head">
+      <h1 data-pagefind-meta="title">译文索引</h1>
+      <p>其他平台上理性主义作品的中文译本。我们只做链接，版权与内容归各译者所有。知道遗漏的译本？欢迎<a href="/about/#contact">告诉我们</a>。</p>
+    </header>
+
+    {
+      entries.length === 0 ? (
+        <Empty what="索引条目" />
+      ) : (
+        <>
+          <div class="dir-filters" data-pagefind-ignore>
+            <input class="input dir-q" type="search" placeholder="按标题、作者、译者筛选" aria-label="按标题、作者、译者筛选" data-q />
+            <select class="input" data-kind aria-label="类型">
+              <option value="">所有类型</option>
+              {kinds.map((k) => <option value={k}>{DIR_KIND_LABEL[k]}</option>)}
+            </select>
+            <select class="input" data-platform aria-label="平台">
+              <option value="">所有平台</option>
+              {platforms.map((p) => <option value={p}>{p}</option>)}
+            </select>
+          </div>
+          <ul class="list" data-entries>
+            {entries.map((e) => (
+              <li
+                data-kind={e.kind}
+                data-platform={e.platform}
+                data-text={[e.title, e.title_en, e.author, e.translator].filter(Boolean).join(' ').toLowerCase()}
+              >
+                <div class="list-row dir-row">
+                  <span class="t">
+                    <a href={e.url} rel="noopener" target="_blank">{e.title}</a> ↗
+                    {e.title_en && <small lang="en">{e.title_en}</small>}
+                    <small>
+                      {[
+                        DIR_KIND_LABEL[e.kind],
+                        e.author && `作者 ${e.author}`,
+                        e.translator && `译者 ${e.translator}`,
+                        e.coverage,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </small>
+                    {e.note && <span class="dir-note">{e.note}</span>}
+                  </span>
+                  <span class="dir-badges">
+                    <span class="badge">{e.platform}</span>
+                    <span class="badge">{DIR_STATUS_LABEL[e.status]}</span>
+                    {e.example && <span class="badge example">示例</span>}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p class="empty" data-none hidden>没有符合条件的条目。</p>
+          <p class="dir-hosts">链接域名：{[...new Set(entries.map((e) => hostOf(e.url)))].join('、')}</p>
+        </>
+      )
+    }
+  </div>
+</Base>
+
+<style>
+  .dir-filters { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1rem; }
+  .dir-q { flex: 1 1 14rem; max-width: 20rem; }
+  .dir-filters select { flex: 0 1 11rem; }
+  .dir-row { align-items: flex-start; }
+  .dir-note { display: block; font-size: 0.875rem; color: var(--text-2); }
+  .dir-badges { flex: none; display: grid; gap: 0.25rem; justify-items: end; }
+  .dir-hosts { font-size: 0.8125rem; color: var(--text-3); }
+  /* Phones: search on its own line, the two menus side by side; badges in one row under the text. */
+  @media (max-width: 480px) {
+    .dir-q { flex-basis: 100%; max-width: none; }
+    .dir-filters select { flex: 1 1 0; min-width: 0; }
+    .dir-badges { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  }
+</style>
+
+<script>
+  const q = document.querySelector<HTMLInputElement>('[data-q]');
+  const kind = document.querySelector<HTMLSelectElement>('[data-kind]');
+  const platform = document.querySelector<HTMLSelectElement>('[data-platform]');
+  const rows = [...document.querySelectorAll<HTMLElement>('[data-entries] > li')];
+  const none = document.querySelector<HTMLElement>('[data-none]');
+  const apply = () => {
+    const text = (q?.value ?? '').trim().toLowerCase();
+    let shown = 0;
+    for (const r of rows) {
+      const ok =
+        (!text || r.dataset.text!.includes(text)) &&
+        (!kind?.value || r.dataset.kind === kind.value) &&
+        (!platform?.value || r.dataset.platform === platform.value);
+      r.hidden = !ok;
+      if (ok) shown++;
+    }
+    if (none) none.hidden = shown > 0;
+  };
+  [q, kind, platform].forEach((el) => el?.addEventListener('input', apply));
+</script>

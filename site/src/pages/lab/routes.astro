@@ -1,0 +1,97 @@
+---
+// /lab/routes/ — 航线 ROUTES: the reading guides as an orbital transit network (future /guides/ entrance).
+// Interactive code lives in src/lab/routes/; this page provides markup and build-time data only.
+import '../../lab/routes/routes.css';
+import WarpArriveHead from '../../lab/WarpArriveHead.astro';
+import { SITE } from '../../config.ts';
+import { getSiteData } from '../../lib/content/load/index.ts';
+import { buildRoutesData } from '../../lab/routes/data.ts';
+
+const data = buildRoutesData(getSiteData());
+const json = JSON.stringify(data).replace(/</g, '\\u003c');
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>航线 · {SITE.name}</title>
+    <meta name="description" content="理性文库实验入口：航线，阅读指南的轨道交通网络。" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#020407" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <WarpArriveHead />
+  </head>
+  <body class="rt" data-mode="boot">
+    <script type="application/json" id="rt-data" set:html={json} />
+
+    <div class="rt-world" id="rt-world">
+      <div class="rt-labels" id="rt-labels"></div>
+      <div class="rt-static" id="rt-static" hidden></div>
+    </div>
+    <div class="rt-vignette" aria-hidden="true"></div>
+
+    <header class="rt-top">
+      <nav class="rt-nav" aria-label="导航">
+        <a class="ui-btn" href="/lab/">← 实验室</a>
+        <a class="ui-btn" href="/guides/">阅读指南 <span class="ui-en">GUIDES</span> →</a>
+      </nav>
+      <p class="rt-mark"><b>{SITE.name}</b> / 航线 <span>ROUTES · ORBITAL TRANSIT</span></p>
+    </header>
+
+    <section class="rt-hall" id="rt-hall" aria-labelledby="rt-ask">
+      <h1 id="rt-ask">你从哪里来？<span>WHERE ARE YOU DEPARTING FROM</span></h1>
+      <ul class="rt-gates" id="rt-gates">
+        {data.lines.map((l, i) => (
+          <li>
+            <button type="button" class="rt-gate" data-li={i} style={`--c:${l.color}`} aria-controls="rt-board">
+              <span class="g-no">GATE {pad(l.order)}</span>
+              <b>{l.motivation}</b>
+              <small>{l.title} · {l.stops.length} 站</small>
+              <span class="g-go" aria-hidden="true">查看路线 ›</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="rt-board" id="rt-board" aria-label="发车信息" aria-live="polite">
+      <button type="button" class="rt-sheet-x ui-btn" id="rt-sheet-x" aria-label="收起">×</button>
+      <div class="rt-board-in" id="rt-board-in"></div>
+    </section>
+
+    <section class="rt-platform" id="rt-platform" aria-live="polite" hidden></section>
+    <div class="rt-transfer" id="rt-transfer" aria-hidden="true" hidden></div>
+    <div class="rt-next" id="rt-next" aria-live="polite" hidden></div>
+
+    <footer class="rt-hud" aria-label="网络状态">
+      <p><span>NETWORK TIME</span><b id="rt-clock">--:--:--</b></p>
+      <p><span>LINES 线路</span><b>{pad(data.lines.length)}</b></p>
+      <p><span>STATIONS 车站</span><b>{pad(data.stations.length)}</b></p>
+      <p><span>VISITED 已达</span><b id="rt-visited">0 / {data.stations.length}</b></p>
+    </footer>
+
+    <div class="rt-tools">
+      <button type="button" class="ui-btn" id="rt-sound" aria-pressed="false">声音 <b>关</b></button>
+      <a class="ui-btn" href="?static=1" id="rt-2d">切换 2D</a>
+    </div>
+    <button type="button" class="rt-skip ui-btn" id="rt-skip" hidden>跳过开场 <span class="ui-en">SKIP</span> →</button>
+    <p class="ui-hint rt-hint" id="rt-hint"></p>
+    <pre class="rt-stats" id="rt-stats" hidden></pre>
+
+    <noscript>
+      <div class="rt-noscript">
+        <p>这个实验页面需要 JavaScript。以下是全部阅读路线：</p>
+        {data.lines.map((l) => (
+          <p><a href={l.url}>{l.title}</a> — {l.motivation}</p>
+        ))}
+      </div>
+    </noscript>
+
+    <script>
+      import '../../lab/routes/main.ts';
+    </script>
+  </body>
+</html>

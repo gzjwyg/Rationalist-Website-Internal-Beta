@@ -1,0 +1,42 @@
+:root { color-scheme: light dark; --paper: #faf9f5; --ink: #242721; --muted: #5b625c; --edge: #d8dcd3; --accent: #245878; --tint: #e7f2f4; font-family: "Source Sans 3", "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--ink); background: var(--paper); }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #171c1c; --ink: #ebede7; --muted: #b5beb8; --edge: #3c4643; --accent: #9acde4; --tint: #203538; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-size: 1.02rem; line-height: 1.75; overflow-wrap: anywhere; }
+a, .cue button { color: var(--accent); }
+a { text-underline-offset: .22em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.site-head { border-bottom: 1px solid var(--edge); }
+.site-head div, main { max-width: 52rem; margin: auto; padding-inline: clamp(.875rem, 4vw, 2rem); }
+.site-head div { display: flex; align-items: baseline; gap: 1.5rem; padding-block: .7rem; }
+.site-head a { text-decoration: none; }
+.brand { color: var(--ink); font-weight: 700; font-size: 1.2rem; }
+main { padding-block: 1.3rem 4rem; }
+h1, h2, h3 { line-height: 1.35; }
+h1 { font-size: clamp(1.75rem, 5.3vw, 2.45rem); margin: .35rem 0 .7rem; }
+h2 { margin: 1.6rem 0 .45rem; }
+h3 { font-size: 1.2rem; margin: 1.6rem 0 .5rem; }
+.crumb, .meta, .player-options, .end { color: var(--muted); font-size: .92rem; }
+.crumb { margin: 0; }
+.episode-card { padding-block: .3rem 1.4rem; border-bottom: 1px solid var(--edge); max-width: 42rem; }
+.episode-card h2 a { text-decoration: none; }
+.listen { display: inline-block; padding: .44rem .95rem; background: var(--accent); color: var(--paper); font-weight: 650; border-radius: .45rem; text-decoration: none; }
+.player { position: sticky; top: 0; z-index: 1; background: var(--paper); padding: .6rem 0 .35rem; border-bottom: 1px solid var(--edge); }
+audio { display: block; width: 100%; height: 42px; }
+.player-options { display: flex; gap: 1rem; justify-content: space-between; align-items: center; margin-top: .2rem; }
+.player-options label { cursor: pointer; padding-block: .2rem; }
+.player-options input { accent-color: var(--accent); }
+#audio-status { margin: .15rem 0; }
+.chapters { border-block: 1px solid var(--edge); margin-block: 1.5rem; }
+.chapters summary { padding-block: .65rem; font-weight: 650; cursor: pointer; }
+.chapters ol { list-style: none; margin: 0 0 .9rem; padding: 0; }
+.chapters li a { display: block; padding: .28rem 0; }
+time, .cue button { font-variant-numeric: tabular-nums; }
+.chapters time { display: inline-block; min-width: 4.3rem; }
+#transcript, .cue { scroll-margin-top: 7rem; }
+.cue { border-left: 3px solid transparent; border-radius: .2rem; margin: .25rem 0; padding: .55rem .6rem; }
+.cue[aria-current="true"] { background: var(--tint); border-left-color: var(--accent); }
+.cue button { font: inherit; font-size: .88rem; cursor: pointer; border: 0; border-radius: .25rem; background: transparent; padding: .24rem .3rem .24rem 0; text-decoration: underline; text-underline-offset: .2em; }
+.end { margin-top: 2rem; border-top: 1px solid var(--edge); padding-top: 1rem; }
+@media (max-width: 36rem) { .cue { margin-inline: -.35rem; padding-inline: .4rem; } }

@@ -1,0 +1,35 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Reader from '../../../components/Reader.astro';
+import { getSiteData } from '../../../lib/content/load/index.ts';
+
+export function getStaticPaths() {
+  return getSiteData().works.flatMap((w) =>
+    w.chapters.map((c) => ({ params: { work: w.slug, chapter: c.key.split('/')[2] }, props: { key: c.key } })),
+  );
+}
+
+const data = getSiteData();
+const piece = data.pieces.get(Astro.props.key as string)!;
+const work = data.works.find((w) => w.slug === Astro.params.work)!;
+const i = work.chapters.indexOf(piece);
+const prev = work.chapters[i - 1];
+const next = work.chapters[i + 1];
+const label = (c: typeof piece) => `第 ${c.meta.number} 章 ${c.meta.title}`;
+---
+
+<Base title={`${label(piece)} · ${work.meta.title}`} description={piece.meta.summary ?? `${work.meta.title} ${label(piece)}`}>
+  <Reader
+    piece={piece}
+    data={data}
+    searchType="小说"
+    work={{ slug: work.slug, spoilerKey: work.meta.spoiler_key ?? work.slug }}
+    crumbs={[
+      { href: '/fiction/', label: '小说' },
+      { href: work.url, label: work.meta.title },
+      { href: piece.url, label: `第 ${piece.meta.number} 章` },
+    ]}
+    prev={prev && { href: prev.url, label: label(prev) }}
+    next={next && { href: next.url, label: label(next) }}
+  />
+</Base>

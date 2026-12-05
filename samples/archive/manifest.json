@@ -1,0 +1,141 @@
+{
+  "schema": "lw-trans.completed-bodies-export/1",
+  "scope": "项目自写的 CC0 结构样本",
+  "counts": {
+    "unique_articles": 4,
+    "versions": 5
+  },
+  "articles": [
+    {
+      "post_id": "sample-noticing-confusion",
+      "slug": "sample-noticing-confusion",
+      "source": "sample",
+      "source_type": "body",
+      "collection": "completed_lw",
+      "title_zh": "察觉你的困惑",
+      "title_en": "Notice Your Confusion",
+      "author": "Rat-webs 示例",
+      "page_url": "https://example.com/notice-your-confusion",
+      "tags_en": [],
+      "booklist_selection": {
+        "topic_tags": [
+          "思维工具"
+        ]
+      },
+      "review_status": "reviewed",
+      "rights": "example-original",
+      "files": {
+        "reader": {
+          "path": "posts/sample-noticing-confusion/reader.html",
+          "sha256": "8bd6c30da9cdb670f515825e769c626d715c5b1988290bb02bdd85c3f4d61cf1",
+          "bytes": 7179
+        }
+      }
+    },
+    {
+      "post_id": "sample-noticing-confusion",
+      "slug": "sample-noticing-confusion",
+      "source": "sample",
+      "source_type": "body",
+      "collection": "trial_001",
+      "title_zh": "察觉你的困惑",
+      "title_en": "Notice Your Confusion",
+      "author": "Rat-webs 示例",
+      "page_url": "https://example.com/notice-your-confusion",
+      "tags_en": [],
+      "booklist_selection": {
+        "topic_tags": [
+          "思维工具"
+        ]
+      },
+      "review_status": "unreviewed",
+      "rights": "example-original",
+      "files": {
+        "reader": {
+          "path": "trials/trial_001/sample-noticing-confusion/reader.html",
+          "sha256": "92766d06c163ddac42b693190e0fb08764260f1b76f11fd41bba91a4810023ee",
+          "bytes": 7095
+        }
+      }
+    },
+    {
+      "post_id": "sample-look-for-the-disconfirming-case",
+      "slug": "sample-look-for-the-disconfirming-case",
+      "source": "sample",
+      "source_type": "body",
+      "collection": "completed_lw",
+      "title_zh": "寻找能证明你错了的例子",
+      "title_en": "Look for the Case That Would Prove You Wrong",
+      "author": "Rat-webs 示例",
+      "page_url": "https://example.com/look-for-the-case",
+      "tags_en": [],
+      "booklist_selection": {
+        "topic_tags": [
+          "思维工具",
+          "认知偏误"
+        ]
+      },
+      "review_status": "polished",
+      "rights": "example-original",
+      "files": {
+        "reader": {
+          "path": "posts/sample-look-for-the-disconfirming-case/reader.html",
+          "sha256": "146ccdd4eadc9dffcd0a8b7b9a8e291cc88fa229c08e3a988dc92e4028804154",
+          "bytes": 4708
+        }
+      }
+    },
+    {
+      "post_id": "sample-rich-content-sample",
+      "slug": "sample-rich-content-sample",
+      "source": "sample",
+      "source_type": "body",
+      "collection": "completed_lw",
+      "title_zh": "示例：富文本格式样张",
+      "title_en": "Sample: Rich Formatting",
+      "author": "Rat-webs 示例",
+      "page_url": "https://example.com/rich-formatting-sample",
+      "tags_en": [],
+      "booklist_selection": {
+        "topic_tags": [
+          "思维工具"
+        ]
+      },
+      "review_status": "reviewed",
+      "rights": "example-original",
+      "files": {
+        "reader": {
+          "path": "posts/sample-rich-content-sample/reader.html",
+          "sha256": "d6df88ffb13bce41ffdb72355a2d56fa1f56bb767c5a835f326bb3ce1567aad4",
+          "bytes": 30568
+        }
+      }
+    },
+    {
+      "post_id": "sample-ai-alignment-in-five-minutes",
+      "slug": "sample-ai-alignment-in-five-minutes",
+      "source": "sample",
+      "source_type": "body",
+      "collection": "completed_lw",
+      "title_zh": "五分钟了解 AI 对齐",
+      "title_en": "AI Alignment in Five Minutes",
+      "author": "Rat-webs 示例",
+      "page_url": "https://example.com/alignment-in-five-minutes",
+      "tags_en": [],
+      "booklist_selection": {
+        "topic_tags": [
+          "AI 安全"
+        ]
+      },
+      "review_status": "ai_draft_awaiting_human_review",
+      "rights": "example-original",
+      "files": {
+        "reader": {
+          "path": "posts/sample-ai-alignment-in-five-minutes/reader.html",
+          "sha256": "0e33b18d23fc4652baa9ec85772df606add05e20be58b49dcf7ce692eb656ddb",
+          "bytes": 4902
+        }
+      }
+    }
+  ]
+}

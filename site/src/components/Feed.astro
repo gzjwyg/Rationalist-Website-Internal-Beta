@@ -1,0 +1,32 @@
+---
+// The endless card feed (src/scripts/feed/index.ts). `list` is the home page column; `snap` is /feed/,
+// one card per screen. Without JavaScript the noscript links lead to the section pages.
+import '../styles/feed.css';
+import { getSiteData } from '../lib/content/load/index.ts';
+import { buildFeed, feedIndex } from '../lib/feed.ts';
+
+interface Props {
+  mode?: 'list' | 'snap';
+}
+const { mode = 'list' } = Astro.props;
+// Page counts per card type, inlined so the first cards need no extra request.
+const index = JSON.stringify(feedIndex(buildFeed(getSiteData())));
+---
+
+<section class="feed" data-feed data-mode={mode} data-index={index} aria-labelledby="feed-h">
+  <h2 class="sr-only" id="feed-h">推荐信息流</h2>
+  <div class="feed-tabs" data-feed-tabs></div>
+  <div class="feed-list" data-feed-list aria-busy="false"></div>
+  <div class="feed-more" data-feed-more aria-hidden="true"></div>
+  <noscript>
+    <p class="fc-empty">信息流需要 JavaScript。也可以直接去 <a href="/library/">文库</a>、<a href="/fiction/">小说</a>、<a href="/podcasts/">播客</a> 或 <a href="/guides/">阅读指南</a>。</p>
+  </noscript>
+  <button type="button" class="feed-top" data-feed-top hidden aria-label="回到信息流顶部" title="回到顶部">↑</button>
+</section>
+
+<script>
+  import { initFeed } from '../scripts/feed/index.ts';
+
+  const root = document.querySelector<HTMLElement>('[data-feed]');
+  if (root) initFeed(root);
+</script>

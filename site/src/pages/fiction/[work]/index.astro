@@ -1,0 +1,77 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { getSiteData } from '../../../lib/content/load/index.ts';
+import { STATUS_LABEL, names } from '../../../lib/ui.ts';
+import Difficulty from '../../../components/Difficulty.astro';
+
+export function getStaticPaths() {
+  return getSiteData().works.map((w) => ({ params: { work: w.slug } }));
+}
+
+const data = getSiteData();
+const work = data.works.find((w) => w.slug === Astro.params.work)!;
+const { meta } = work;
+const translators = [...new Map(work.chapters.flatMap((c) => c.meta.translators).map((p) => [p.name, p])).values()];
+---
+
+<Base title={meta.title} description={meta.description ?? `${meta.title} 中文译本`}>
+  <div class="narrow">
+    <header class="page-head" data-pagefind-body data-pagefind-filter="类型:小说">
+      <nav class="crumbs" data-pagefind-ignore><a href="/">首页</a> / <a href="/fiction/">小说</a></nav>
+      <h1 data-pagefind-meta="title">{meta.title}</h1>
+      {meta.title_en && <p lang="en" style="color:var(--text-3)">{meta.title_en}</p>}
+      <p style="margin-top:0.75rem">
+        {meta.author && <>作者：{meta.author}　</>}
+        {translators.length > 0 && <>翻译：{names(translators)}</>}
+      </p>
+      {meta.description && <p style="margin-top:0.75rem">{meta.description}</p>}
+      <p style="margin-top:1rem;display:flex;gap:0.5rem;flex-wrap:wrap" data-pagefind-ignore>
+        {work.chapters[0] && <a class="btn primary" href={work.chapters[0].url} data-continue>从第一章开始</a>}
+        <a class="btn" href={`/ask/?work=${meta.spoiler_key ?? work.slug}`}>边读边问</a>
+      </p>
+    </header>
+
+    <section class="section">
+      <h2>目录 <span style="font-size:0.875rem;font-weight:400;color:var(--text-3)">已译 {work.chapters.length} 章 · {meta.status === 'complete' ? '原作已完结' : '原作连载中'}</span></h2>
+      <ol class="list" data-chapters={work.slug}>
+        {
+          work.chapters.map((c) => (
+            <li>
+              <a class="list-row" href={c.url} data-ch={c.meta.number}>
+                <span class="num">{c.meta.number}</span>
+                <span class="t">
+                  {c.meta.title}
+                  {c.meta.title_en && <small lang="en">{c.meta.title_en}</small>}
+                </span>
+                <Difficulty piece={c} compact />
+                <span class={`badge ${c.meta.status}`}>{STATUS_LABEL[c.meta.status]}</span>
+                <span class="done" data-done hidden>✓ 已读</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { getProgress, readChapters } from '../../../scripts/store.ts';
+  const list = document.querySelector<HTMLElement>('[data-chapters]');
+  if (list) {
+    const read = readChapters(list.dataset.chapters!);
+    const rows = [...list.querySelectorAll<HTMLAnchorElement>('[data-ch]')];
+    rows.forEach((a) => {
+      if (read.has(Number(a.dataset.ch))) a.querySelector<HTMLElement>('[data-done]')!.hidden = false;
+    });
+    // "Continue": the first chapter that is started but unfinished, else the first unread one.
+    const btn = document.querySelector<HTMLAnchorElement>('[data-continue]');
+    const started = rows.find((a) => !read.has(Number(a.dataset.ch)) && getProgress(new URL(a.href).pathname));
+    const unread = rows.find((a) => !read.has(Number(a.dataset.ch)));
+    const target = started ?? (read.size ? unread : undefined);
+    if (btn && target) {
+      btn.href = target.href;
+      btn.textContent = `继续阅读：第 ${target.dataset.ch} 章`;
+    }
+  }
+</script>

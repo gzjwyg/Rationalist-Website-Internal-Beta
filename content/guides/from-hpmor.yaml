@@ -1,0 +1,11 @@
+title: 读完 HPMOR 之后
+motivation: 我是读了 HPMOR 来的
+summary: 哈利在书里用到的思维方法，大多在文库里有更完整的解释。
+order: 2
+items:
+  - ref: library/look-for-the-disconfirming-case
+    note: HPMOR 第 8 章 2-4-6 测试背后的原理。
+  - ref: library/noticing-confusion
+    note: 哈利常说的"我感到困惑"是什么意思。
+  - ref: directory/hpmor-lofter
+    note: 其他平台上的 HPMOR 中文译本。

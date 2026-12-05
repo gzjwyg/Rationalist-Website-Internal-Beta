@@ -1,0 +1,14 @@
+services:
+  beta:
+    build:
+      context: .
+      args:
+        SITE_URL: ${BETA_ORIGIN:-http://localhost:18961}
+    environment:
+      REVIEW_ORIGIN: ${BETA_ORIGIN:-http://localhost:18961}
+    ports:
+      - "127.0.0.1:18961:18961"
+    volumes:
+      - beta-state:/state
+volumes:
+  beta-state:

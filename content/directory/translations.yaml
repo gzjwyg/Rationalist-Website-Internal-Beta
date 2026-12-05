@@ -1,0 +1,27 @@
+- id: hpmor-lofter
+  title: 哈利·波特与理性之道（LOFTER 译本）
+  title_en: Harry Potter and the Methods of Rationality
+  author: Eliezer Yudkowsky
+  translator: WangPo、Xingxing、FuShi 等
+  platform: LOFTER
+  url: http://hpmor.lofter.com/
+  kind: fiction
+  coverage: 第 1–26 章
+  status: partial
+  note: 据 hpmor.com 的译本列表收录，当前状态待核实。
+  added: 2026-10-11
+- id: sample-zhihu-column
+  title: 示例条目：知乎专栏中的序列译文
+  platform: 知乎
+  url: https://example.com/zhihu-column
+  kind: article
+  status: ongoing
+  note: 示例条目，请在 content/directory/ 中替换为真实链接。
+  added: 2026-10-10
+- id: sample-bilibili
+  title: 示例条目：哔哩哔哩上的 AI 安全科普视频（中文字幕）
+  platform: 哔哩哔哩
+  url: https://example.com/bilibili
+  kind: video
+  status: ongoing
+  added: 2026-10-09

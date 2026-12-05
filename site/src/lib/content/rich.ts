@@ -1,0 +1,259 @@
+// Rich content inside blocks: math, local images as figures, links (external or mapped to our own
+// translation), footnote references, and whole-block callouts (spoiler / details / embed).
+// The syntax is documented in docs/CONTENT_FORMAT.md#rich-content; the importer (docs/IMPORT.md)
+// produces exactly this.
+
+import path from 'node:path';
+import katex from 'katex';
+import { visitParents } from 'unist-util-visit-parents';
+import { imageInfo, IMAGE_WARN_BYTES } from './media.ts';
+
+export interface HNode {
+  type: string;
+  tagName?: string;
+  value?: string;
+  properties?: Record<string, unknown>;
+  children?: HNode[];
+}
+
+/** Per-piece rendering context, filled by the loader. Everything is optional, so notes and FAQ
+ *  answers can render without it. */
+export interface RichContext {
+  /** Public URL prefix of this piece's images, e.g. "/media/library/slug/". */
+  mediaBase?: string;
+  /** The piece folder, to read image sizes. */
+  dir?: string;
+  /** Normalized source URL → the URL of our translation (see normalizeUrl). */
+  links?: Map<string, string>;
+  /** Footnote label → display number. */
+  footnotes?: Map<string, number>;
+  /** Footnote labels referenced so far. */
+  footnotesUsed?: Set<string>;
+  /** Problems found while rendering; the loader reports them as errors or warnings. */
+  problems?: { level: 'error' | 'warning'; message: string }[];
+  /** Set when a block rendered math, so the page loads the KaTeX stylesheet. */
+  math?: { used: boolean };
+}
+
+/**
+ * Normalizes a URL for matching links in an original article against `source_url` of the pieces
+ * we host. Host without www, path without trailing slash, no query or hash. LessWrong / GreaterWrong
+ * post URLs reduce to the post id, so a link with a different slug still matches.
+ */
+export function normalizeUrl(href: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(href);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+  let host = u.hostname.toLowerCase().replace(/^www\./, '');
+  let p = u.pathname.replace(/\/+$/, '');
+  if (host === 'greaterwrong.com') host = 'lesswrong.com';
+  if (host === 'lesswrong.com' || host === 'alignmentforum.org') {
+    const m = p.match(/^\/(?:s\/[^/]+\/)?p(?:osts)?\/([A-Za-z0-9]+)/);
+    if (m) p = `/posts/${m[1]}`;
+  }
+  return host + p.toLowerCase();
+}
+
+function cls(node: HNode): string[] {
+  const c = node.properties?.className;
+  return Array.isArray(c) ? (c as string[]) : typeof c === 'string' ? c.split(' ') : [];
+}
+
+function textOf(node: HNode): string {
+  if (node.type === 'text') return node.value ?? '';
+  return (node.children ?? []).map(textOf).join('');
+}
+
+function renderTex(tex: string, display: boolean, ctx: RichContext): HNode {
+  try {
+    const html = katex.renderToString(tex, { displayMode: display, throwOnError: true, output: 'htmlAndMathml', strict: 'ignore' });
+    if (ctx.math) ctx.math.used = true;
+    return { type: 'raw', value: display ? `<div class="math-display">${html}</div>` : html };
+  } catch (e) {
+    ctx.problems?.push({ level: 'error', message: `公式无法解析 / invalid TeX: ${tex.slice(0, 80)} (${(e as Error).message})` });
+    return { type: 'element', tagName: 'code', properties: { className: ['math-error'] }, children: [{ type: 'text', value: tex }] };
+  }
+}
+
+function resolveImage(img: HNode, ctx: RichContext) {
+  const props = img.properties ?? (img.properties = {});
+  const src = String(props.src ?? '');
+  props.loading = 'lazy';
+  props.decoding = 'async';
+  if (/^https?:\/\//i.test(src)) {
+    ctx.problems?.push({ level: 'error', message: `图片应保存到本地 img/ 目录（境外图片在国内常加载失败）/ remote image: ${src}` });
+    return;
+  }
+  if (src.startsWith('/') || src.startsWith('data:') || !ctx.mediaBase || !ctx.dir) return;
+  const rel = src.replace(/^\.\//, '');
+  const info = imageInfo(path.join(ctx.dir, rel));
+  if (!info) {
+    ctx.problems?.push({ level: 'error', message: `找不到图片或格式不支持 / missing image: ${rel}` });
+    return;
+  }
+  props.src = ctx.mediaBase + rel;
+  if (info.width && info.height) {
+    props.width = info.width;
+    props.height = info.height;
+  }
+  if (info.bytes > IMAGE_WARN_BYTES)
+    ctx.problems?.push({ level: 'warning', message: `图片过大（${Math.round(info.bytes / 1024)} KB），建议压缩到 600 KB 以下 / large image: ${rel}` });
+}
+
+const CLOSING_PUNCT = /^[。，、；：！？）」』》〉”’…]+/;
+const FN_REF = /\[\^([^\]\s]+)\]/g;
+const HAS_FN_REF = /\[\^[^\]\s]+\]/;
+
+/** rehype plugin: everything in this file except callouts, which are handled per block. */
+export function rehypeRich(options: { ctx: RichContext }) {
+  const { ctx } = options;
+  return (tree: HNode) => {
+    const replace: { parent: HNode; node: HNode; with: HNode[] }[] = [];
+    visitParents(tree as never, (node: HNode, ancestors: HNode[]) => {
+      const parent = ancestors[ancestors.length - 1];
+      if (!parent) return;
+      if (node.type === 'element') {
+        const c = cls(node);
+        // remark-math → <code class="math-inline"> and <pre><code class="math-display">.
+        if (node.tagName === 'code' && c.includes('math-inline')) {
+          const math = renderTex(textOf(node), false, ctx);
+          // Keep closing CJK punctuation on the formula's line, so "。" never wraps alone.
+          const next = parent.children?.[parent.children.indexOf(node) + 1];
+          const punct = next?.type === 'text' ? next.value?.match(CLOSING_PUNCT)?.[0] : undefined;
+          if (next && punct) {
+            next.value = next.value!.slice(punct.length);
+            replace.push({ parent, node, with: [{ type: 'element', tagName: 'span', properties: { className: ['nobr'] }, children: [math, { type: 'text', value: punct }] }] });
+          } else replace.push({ parent, node, with: [math] });
+          return 'skip';
+        }
+        if (node.tagName === 'pre' && node.children?.some((k) => k.tagName === 'code' && cls(k).includes('math-display'))) {
+          replace.push({ parent, node, with: [renderTex(textOf(node), true, ctx)] });
+          return 'skip';
+        }
+        if (node.tagName === 'img') resolveImage(node, ctx);
+        if (node.tagName === 'a') linkify(node, ctx);
+        // A paragraph that is only an image becomes a figure; the image title is the caption.
+        if (node.tagName === 'p') {
+          const kids = (node.children ?? []).filter((k) => !(k.type === 'text' && !k.value?.trim()));
+          if (kids.length === 1 && kids[0].tagName === 'img') {
+            const img = kids[0];
+            resolveImage(img, ctx);
+            const caption = img.properties?.title;
+            delete img.properties!.title;
+            node.tagName = 'figure';
+            node.properties = { className: ['fig'] };
+            node.children = [img];
+            if (caption) node.children.push({ type: 'element', tagName: 'figcaption', properties: {}, children: [{ type: 'text', value: String(caption) }] });
+            return 'skip';
+          }
+        }
+      }
+      if (node.type === 'text' && node.value && HAS_FN_REF.test(node.value)) {
+        if (ancestors.some((a) => a.tagName === 'code' || a.tagName === 'pre' || a.tagName === 'a')) return;
+        replace.push({ parent, node, with: footnoteRefs(node.value, ctx) });
+      }
+    });
+    for (const r of replace) {
+      const kids = r.parent.children!;
+      const i = kids.indexOf(r.node);
+      if (i >= 0) kids.splice(i, 1, ...r.with);
+    }
+  };
+}
+
+function linkify(a: HNode, ctx: RichContext) {
+  const props = a.properties ?? (a.properties = {});
+  const href = String(props.href ?? '');
+  if (!/^https?:\/\//i.test(href)) return;
+  const norm = normalizeUrl(href);
+  const local = norm ? ctx.links?.get(norm) : undefined;
+  if (local) {
+    props.href = local;
+    props.dataSrc = href;
+    props.title = '本站译文';
+    props.className = ['local'];
+    return;
+  }
+  props.target = '_blank';
+  props.rel = 'noopener';
+  props.className = ['ext'];
+}
+
+function footnoteRefs(text: string, ctx: RichContext): HNode[] {
+  const out: HNode[] = [];
+  let last = 0;
+  FN_REF.lastIndex = 0;
+  for (let m = FN_REF.exec(text); m; m = FN_REF.exec(text)) {
+    const label = m[1];
+    const n = ctx.footnotes?.get(label);
+    if (n === undefined) {
+      ctx.problems?.push({ level: 'error', message: `脚注 [^${label}] 没有对应的定义 / footnote without definition` });
+      continue;
+    }
+    ctx.footnotesUsed?.add(label);
+    if (m.index > last) out.push({ type: 'text', value: text.slice(last, m.index) });
+    out.push({
+      type: 'element',
+      tagName: 'sup',
+      properties: { className: ['fnref'] },
+      children: [{ type: 'element', tagName: 'a', properties: { href: `#fn-${label}`, dataFn: label, ariaLabel: `注释 ${n}` }, children: [{ type: 'text', value: String(n) }] }],
+    });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push({ type: 'text', value: text.slice(last) });
+  return out;
+}
+
+// ---- Whole-block syntax -------------------------------------------------------------------------
+
+/** `[^label]: text` as a whole block. */
+const FN_DEF = /^\[\^([^\]\s]+)\]:[ \t]*/;
+
+export function footnoteDefinition(block: string): { label: string; body: string } | null {
+  const m = block.match(FN_DEF);
+  return m ? { label: m[1], body: block.slice(m[0].length).replace(/\n[ \t]+/g, '\n') } : null;
+}
+
+export type CalloutKind = 'spoiler' | 'details' | 'embed';
+
+const CALLOUT = /^>[ \t]?\[!(spoiler|details|embed)\][ \t]*(.*)$/i;
+
+/**
+ * A block that is a blockquote starting with `[!spoiler]`, `[!details] 标题` or `[!embed] URL`,
+ * or a LessWrong-style spoiler (every line starts with `>!`).
+ */
+export function callout(block: string): { kind: CalloutKind; title: string; body: string } | null {
+  const lines = block.split('\n');
+  if (lines.every((l) => /^>!/.test(l))) return { kind: 'spoiler', title: '', body: lines.map((l) => l.replace(/^>![ \t]?/, '')).join('\n') };
+  const m = lines[0].match(CALLOUT);
+  if (!m) return null;
+  if (!lines.slice(1).every((l) => l.startsWith('>'))) return null;
+  return {
+    kind: m[1].toLowerCase() as CalloutKind,
+    title: m[2].trim(),
+    body: lines
+      .slice(1)
+      .map((l) => l.replace(/^>[ \t]?/, ''))
+      .join('\n'),
+  };
+}
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+export function wrapCallout(kind: CalloutKind, title: string, innerHtml: string, ctx: RichContext): string {
+  if (kind === 'spoiler')
+    return `<details class="spoiler"><summary><span>${esc(title || '剧透')}</span><small>点击显示</small></summary><div class="callout-body">${innerHtml}</div></details>`;
+  if (kind === 'details') return `<details class="more"><summary>${esc(title || '展开')}</summary><div class="callout-body">${innerHtml}</div></details>`;
+  let host = '';
+  try {
+    host = new URL(title).hostname.replace(/^www\./, '');
+  } catch {
+    ctx.problems?.push({ level: 'error', message: `[!embed] 后应是原链接 / embed needs a URL: ${title}` });
+  }
+  const link = host ? `<a class="embed-src" href="${esc(title)}" target="_blank" rel="noopener">${esc(host)} ↗</a>` : '';
+  return `<div class="embed">${link}<div class="callout-body">${innerHtml}</div></div>`;
+}

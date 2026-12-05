@@ -1,0 +1,91 @@
+---
+// /lab/stars/ — 星空 STARFIELD: an experimental entrance for the fiction section.
+// Everything interactive lives in src/lab/stars/; this page provides markup and build-time data.
+import '../../lab/stars/stars.css';
+import { SITE } from '../../config.ts';
+import { getSiteData } from '../../lib/content/load/index.ts';
+import { buildStarsData } from '../../lab/stars/data.ts';
+
+const data = buildStarsData(getSiteData().works);
+const json = JSON.stringify(data).replace(/</g, '\\u003c');
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>星空 · {SITE.name}</title>
+    <meta name="description" content="理性文库实验入口：章节星图。" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#020308" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="st" data-phase="intro">
+    <script type="application/json" id="st-data" set:html={json} />
+
+    <div class="st-world" id="st-world">
+      <div class="st-static" id="st-static" hidden></div>
+    </div>
+    <div class="st-labels" aria-hidden="true">
+      <p class="st-next" id="st-next" hidden></p>
+    </div>
+    <p class="st-line" id="st-line" aria-live="polite"></p>
+    <div class="st-load" id="st-load" aria-hidden="true"><i></i></div>
+
+    <header class="st-hud st-hud-top">
+      <nav class="st-nav" id="st-nav" aria-label="页面">
+        <a class="ui-btn" href="/lab/">← 实验室</a>
+        <a class="ui-btn" href="/fiction/" id="st-fiction">小说 →</a>
+        <button type="button" class="ui-btn" id="st-sound" aria-pressed="false">声音 关</button>
+      </nav>
+      <div class="st-work">
+        <p class="st-kicker">星空 · STARFIELD / 小说 FICTION</p>
+        <h1 id="hud-work"></h1>
+        <p class="st-en" id="hud-work-en"></p>
+      </div>
+    </header>
+
+    <footer class="st-hud st-hud-bottom">
+      <div class="st-read">
+        <p><span>已读 READ</span><b id="hud-read">0 / 0</b></p>
+        <p><span>下一站 NEXT</span><b id="hud-next">—</b></p>
+      </div>
+      <p class="st-hint ui-hint" id="st-hint"></p>
+      <div class="st-right">
+        <div class="st-coord">
+          <p><span>RA</span><b id="hud-ra">--h --m --s</b></p>
+          <p><span>DEC</span><b id="hud-dec">+--° --′</b></p>
+        </div>
+        <button type="button" class="ui-btn" id="st-replay">重播开场</button>
+      </div>
+    </footer>
+
+    <aside class="st-card" id="st-card" hidden aria-label="章节">
+      <button class="st-close ui-btn" id="card-close" type="button" aria-label="关闭">×</button>
+      <p class="st-kicker" id="card-work"></p>
+      <p class="st-ch"><b id="card-ch"></b><span id="card-of"></span></p>
+      <h2 id="card-title"></h2>
+      <p class="st-status" id="card-status"></p>
+      <div class="st-card-row">
+        <button type="button" class="ui-btn" id="card-prev" aria-label="上一章">‹</button>
+        <a class="st-go ui-btn is-primary" id="card-go" href="/fiction/">开始阅读 <span>→</span></a>
+        <button type="button" class="ui-btn" id="card-next" aria-label="下一章">›</button>
+      </div>
+    </aside>
+
+    <button class="st-skip ui-btn" id="st-skip" type="button">跳过 <span class="ui-en">SKIP</span></button>
+    <pre class="st-stats" id="st-stats" hidden></pre>
+
+    <nav class="st-sr" aria-label="章节列表">
+      <ul>
+        {data.works.map((w) => w.chapters.map((c) => <li><a href={c.url}>{w.title} 第 {c.n} 章 {c.title}</a></li>))}
+      </ul>
+    </nav>
+    <noscript><p class="st-noscript">这个实验页面需要 JavaScript。<a href="/fiction/">前往小说栏目</a></p></noscript>
+
+    <script>
+      import '../../lab/stars/main.ts';
+    </script>
+  </body>
+</html>

@@ -1,0 +1,41 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Empty from '../../../components/Empty.astro';
+import { getSiteData } from '../../../lib/content/load/index.ts';
+
+const data = getSiteData();
+const faqs = [...data.faqs].sort((a, b) => (a.max_chapter ?? 0) - (b.max_chapter ?? 0));
+---
+
+<Base title="常见问题" description="经人工审核的常见问题与回答">
+  <div class="narrow">
+    <header class="page-head">
+      <nav class="crumbs"><a href="/">首页</a> / <a href="/ask/">问答</a></nav>
+      <h1>常见问题</h1>
+      <p>从问答中挑出的常见问题，回答经过人工审核。标有章节的问题含该章之前的剧情。</p>
+    </header>
+    {
+      faqs.length === 0 ? (
+        <Empty what="常见问题" />
+      ) : (
+        <ul class="list">
+          {faqs.map((f) => (
+            <li>
+              <a class="list-row" href={f.url}>
+                <span class="t">
+                  {f.question}
+                  <small>
+                    {[f.max_chapter !== undefined ? `含第 ${f.max_chapter} 章及之前剧情` : '无剧透', f.reviewed_by.length ? `审核：${f.reviewed_by.join('、')}` : '']
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </small>
+                </span>
+                {f.example && <span class="badge example">示例</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</Base>

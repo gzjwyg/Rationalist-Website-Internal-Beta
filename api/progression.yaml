@@ -1,0 +1,150 @@
+# Progression rules: experience (经验), clearance levels, exams, unlocks and card materials.
+#
+# One file, read by both sides, so the rules cannot drift apart:
+#   - the site computes local XP from these numbers for readers without an account
+#   - the backend applies the same numbers and is authoritative once a reader logs in
+# Design and rationale: docs/PROGRESSION.md. Change the numbers here only.
+
+version: 1
+# "A day" for check-ins, streaks and daily caps.
+timezone: Asia/Shanghai
+
+xp:
+  checkin: 5                # first visit of a day
+  streak_bonus: 1           # extra per consecutive day after the first …
+  streak_bonus_max: 5       # … up to this much (so at most 10 a day from check-ins)
+  read:
+    base: 10                # finishing a piece: ≥ 90% of its blocks reached …
+    min_active_ratio: 0.4   # … with active reading time ≥ this share of the estimated time
+    per_chars: 300          # +1 per this many Chinese characters
+    max: 40                 # cap on base + length, per piece, once …
+    difficulty_bonus: [0, 0, 4, 8, 14, 20]   # … plus this by difficulty (index = difficulty 1–5)
+  listen_per_minute: 1      # podcast episodes count minutes played instead, same max
+  calibration: 3            # each calibration answer on /lab/
+  calibration_good: 2       # extra when that answer's Brier score is below 0.25
+  drill: 5                  # each finished drill on /train/ …
+  drill_best: 5             # … plus this when it beats your best score on that drill …
+  drill_daily_max: 30       # … at most this much a day from drills
+  comment: 2                # backend only: a comment that stays visible
+  comment_daily_max: 10
+  upvote_received: 1        # backend only
+  upvote_daily_max: 20
+  report_accepted: 15       # backend only: a problem report the team accepted
+  exam_pass: 50             # backend only
+
+# Difficulty (难度) of a piece, 1–5. Editors may set `difficulty:` in meta.yaml or work.yaml;
+# otherwise the site estimates it from length, concept density, maths and links to other pieces
+# (docs/PROGRESSION.md#difficulty). Published per piece in /data/pieces.json for the backend.
+difficulty:
+  - { d: 1, zh: 入门, en: INTRO }
+  - { d: 2, zh: 基础, en: BASIC }
+  - { d: 3, zh: 进阶, en: INTERMEDIATE }
+  - { d: 4, zh: 挑战, en: ADVANCED }
+  - { d: 5, zh: 硬核, en: EXPERT }
+
+# Skills (能力) are the reader's attributes. A piece trains the skills listed in its meta.yaml
+# (`skills:`), or else those whose `topics` it shares. Two numbers per skill:
+#   - 熟练 (reading): skill points from finished pieces, more for harder ones
+#   - 实测 (tested): scores from real tests — calibration answers, drills, exams
+# The gap between them is the point: having read about a skill is not the same as having it.
+# This list is a first draft, to be revised by the team (e.g. after studying CFAR's curriculum).
+skill_points: [0, 1, 2, 3, 5, 8]     # per finished piece, by its difficulty (index = 1–5)
+skill_ranks:                          # points needed for each rank
+  - { points: 0, zh: 未接触 }
+  - { points: 3, zh: 入门 }
+  - { points: 10, zh: 熟悉 }
+  - { points: 25, zh: 熟练 }
+  - { points: 50, zh: 精通 }
+  - { points: 100, zh: 大师 }
+skills:
+  - id: noticing
+    zh: 察觉
+    en: NOTICING
+    about: 注意到困惑、惊讶和“哪里不对”的微弱信号，而不是把它抹平。
+    topics: [思维工具, 认知偏误]
+  - id: calibration
+    zh: 校准
+    en: CALIBRATION
+    about: 你说“七成把握”的事，大约七成会成真。
+    topics: [概率, 校准]
+  - id: updating
+    zh: 更新
+    en: UPDATING
+    about: 让证据改变想法：似然比、寻找反例、不把结论当身份。
+    topics: [贝叶斯, 科学方法, 思维工具]
+  - id: deciding
+    zh: 决策
+    en: DECIDING
+    about: 在不确定中做选择：期望值、机会成本、可逆与不可逆。
+    topics: [决策, 经济学]
+  - id: introspection
+    zh: 内省
+    en: INTROSPECTION
+    about: 听懂自己的感受和动机，处理内心的分歧。
+    topics: [心理学, 情绪]
+  - id: acting
+    zh: 行动
+    en: ACTING
+    about: 把想法变成做法：计划、习惯、提前预演失败。
+    topics: [行动, 习惯, 效率]
+  - id: alignment
+    zh: 对齐
+    en: ALIGNMENT
+    about: 理解让 AI 系统做我们真正想要之事的难题。
+    topics: [AI 安全]
+
+# Reading is never gated: every page is free to read at level 0. Levels unlock participation.
+# Level 2 and above need an account and a passed exam (graded by the backend).
+levels:
+  - level: 0
+    zh: 访客
+    en: VISITOR
+    xp: 0
+    material: paper
+    unlocks: []
+  - level: 1
+    zh: 见习研究员
+    en: JUNIOR RESEARCHER
+    xp: 30
+    material: frosted
+    unlocks: [comment, vote]
+  - level: 2
+    zh: 研究员
+    en: RESEARCHER
+    xp: 200
+    exam: tools-1
+    material: aluminium
+    unlocks: [suggest_translation, ask_plus, lab_themes]
+  - level: 3
+    zh: 资深研究员
+    en: SENIOR RESEARCHER
+    xp: 800
+    exam: bayes-1
+    material: holo
+    unlocks: [preview_drafts, glossary_vote]
+  - level: 4
+    zh: 首席研究员
+    en: PRINCIPAL RESEARCHER
+    xp: 2500
+    exam: principal-1
+    material: obsidian
+    unlocks: [glossary_propose, card_engraving]
+
+unlocks:
+  comment: { zh: 发表段落评论和章节评论, needs_login: true }
+  vote: { zh: 为评论点赞, needs_login: true }
+  suggest_translation: { zh: 提交更好的译法，直接进入校对队列, needs_login: true, planned: true }
+  ask_plus: { zh: AI 问答每日额度提高, needs_login: true, planned: true }
+  lab_themes: { zh: 实验室配色主题, planned: true }
+  preview_drafts: { zh: 抢先阅读还在机翻阶段的章节, needs_login: true, planned: true }
+  glossary_vote: { zh: 参与术语译法投票, needs_login: true, planned: true }
+  glossary_propose: { zh: 提出新的术语和译法, needs_login: true, planned: true }
+  card_engraving: { zh: 在通行证上刻字, planned: true }
+
+# The clearance pass (/lab/pass/ and /me/) is made of a different material at each level.
+materials:
+  paper: { zh: 再生纸, en: RECYCLED PAPER }
+  frosted: { zh: 磨砂聚合物, en: FROSTED POLYMER }
+  aluminium: { zh: 拉丝铝, en: BRUSHED ALUMINIUM }
+  holo: { zh: 全息玻璃, en: HOLOGRAPHIC GLASS }
+  obsidian: { zh: 黑曜石与金, en: OBSIDIAN AND GOLD }

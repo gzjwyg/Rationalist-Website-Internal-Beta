@@ -1,0 +1,38 @@
+# Sample drill for the demo (examples/ only). Format: docs/PROGRESSION.md#drills.
+# Placeholder content: the team will write the real drills.
+title: 察觉与反例 · 示例
+summary: 读完《察觉你的困惑》和《寻找能证明你错了的例子》之后，看看自己能不能用上。
+skills: [noticing, updating]
+difficulty: 2
+questions:
+  - id: confusion-is-info
+    kind: single
+    q: 你听一个故事时感到“哪里不对劲”。按《察觉你的困惑》的说法，最好怎么理解这种感觉？
+    options: [我没听懂，是我的问题, 我的模型和世界对不上，这是信息, 只是情绪，过一会儿就好, 说明对方在撒谎]
+    answer: 1
+    explain: 困惑是信号：你的模型预言了一件事，世界却做了另一件事。
+    ref: library/noticing-confusion#p-2
+  - id: mysterious
+    kind: truefalse
+    q: 一个能解释任何结果的说法，是一个特别有力的解释。
+    answer: false
+    explain: 什么结果都能解释，就等于什么也没预言，这是“神秘的答案”。
+    ref: library/noticing-confusion#p-5
+  - id: good-tests
+    kind: multi
+    q: 你猜 2、4、6 的规则是“每次加 2”。下面哪些序列是好的检验（如果你错了，它们可能暴露出来）？
+    options: [8、10、12, 1、2、3, 20、22、24, 6、4、2]
+    answer: [1, 3]
+    explain: 好的检验让你的假设和其他可能的假设给出不同答案。只加 2 的序列，对“递增”“偶数”等假设也成立。
+    ref: library/look-for-the-disconfirming-case#p-4
+  - id: wrong-would-see
+    kind: single
+    q: 想检验自己的商业计划，下面哪种做法最可能让你发现自己错了？
+    options: [问几位喜欢你的朋友, 只读支持这个方向的文章, 先写下“如果我错了，会看到什么”，再去找那样的迹象, 等做完再看结果]
+    answer: 2
+    explain: “如果我错了，我应该会看到什么？我去找过吗？”
+    ref: library/look-for-the-disconfirming-case#p-6
+  - id: reflect-noticing
+    kind: reflect
+    q: 回想这周的一次“哪里不对劲”。当时你是怎么处理的？如果重来一次，你会说出哪句话？
+    rubric: [描述了具体的情境和那个微弱的信号, 说出了当时用什么解释把它“抹平”了, 写下了下次可以说的一句话，比如“等等，这对不上”]

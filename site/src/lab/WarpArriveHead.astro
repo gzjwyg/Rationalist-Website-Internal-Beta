@@ -1,0 +1,20 @@
+---
+// Head snippet for pages that can be warped to (`?arrive=warp`, see warp-arrive.ts): until the
+// page module takes over, show the departure's hyperspace tone (black with reduced motion) instead of
+// the page's own loading screen. startArrival() removes the class in the same frame it draws.
+---
+
+<script is:inline>
+  if (/[?&]arrive=warp/.test(location.search) && !/[?&]shot=/.test(location.search)) {
+    document.documentElement.classList.add('warp-arriving');
+    // Never leave the page hidden if the module fails to start.
+    setTimeout(() => document.documentElement.classList.remove('warp-arriving'), 5000);
+  }
+</script>
+<style is:global>
+  html.warp-arriving { background: #070d1c; }
+  html.warp-arriving body { visibility: hidden; }
+  @media (prefers-reduced-motion: reduce) {
+    html.warp-arriving { background: #030405; }
+  }
+</style>

@@ -1,0 +1,42 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="找不到页面" noindex>
+  <div class="narrow nf">
+    <p class="nf-code" aria-hidden="true">404</p>
+    <h1>找不到这个页面</h1>
+    <p>它可能被移动或改了名字。搜一下，或者从下面的入口找起。</p>
+    <form class="nf-search" action="/search/" method="get" role="search">
+      <label class="sr-only" for="nf-q">搜索本站</label>
+      <input id="nf-q" class="input" type="search" name="q" placeholder="标题、术语或英文原名" />
+      <button class="btn primary" type="submit">搜索</button>
+    </form>
+    <nav class="nf-links" aria-label="常用入口">
+      <a href="/">首页</a>
+      <a href="/library/">文库</a>
+      <a href="/fiction/">小说</a>
+      <a href="/podcasts/">播客</a>
+      <a href="/guides/">阅读指南</a>
+      <a href="/glossary/">术语表</a>
+    </nav>
+  </div>
+</Base>
+
+<style>
+  .nf { padding-block: 4rem 2rem; text-align: center; }
+  .nf-code { margin: 0; font: 600 0.875rem var(--font-mono); letter-spacing: 0.2em; color: var(--text-3); }
+  .nf h1 { margin: 0.25rem 0 0.4rem; font-size: 1.75rem; }
+  .nf > p:not(.nf-code) { margin: 0; color: var(--text-2); }
+  .nf-search { display: flex; gap: 0.5rem; max-width: 26rem; margin: 1.5rem auto 1.25rem; }
+  .nf-search .input { flex: 1; min-width: 0; }
+  .nf-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.1rem; font-size: 0.9375rem; }
+</style>
+
+<script>
+  // The missing address's last part is the likeliest search: /library/noticing-confusion/ → "noticing confusion".
+  const last = location.pathname.split('/').filter(Boolean).pop() ?? '';
+  const guess = last.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim();
+  const input = document.querySelector<HTMLInputElement>('#nf-q');
+  if (input && /^[\w ]{2,60}$/.test(guess)) input.value = guess;
+</script>

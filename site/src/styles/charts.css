@@ -1,0 +1,33 @@
+/* Charts (scripts/charts.ts): hairline solid grids, text in text colours, series in --s-read and
+ * --s-test, a 2px surface ring on dots, hover targets larger than the marks. */
+
+.ch { position: relative; }
+.ch svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ch-grid { fill: none; stroke: var(--border); stroke-width: 1; }
+.ch-axis { stroke: color-mix(in srgb, var(--text-3) 60%, transparent); stroke-width: 1; }
+.ch-ref { stroke: var(--text-3); stroke-width: 1; }
+.ch-cross { stroke: var(--text-3); stroke-width: 1; }
+.ch-dot { stroke: var(--bg-elev); stroke-width: 2; }
+.ch-hit { fill: transparent; cursor: default; outline: none; }
+.ch-hit.is-on, .ch-hit:focus-visible { fill: color-mix(in srgb, var(--text) 3%, transparent); }
+.ch-tick { fill: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+.ch-axis-label { fill: var(--text-2); font-size: 13px; font-weight: 600; }
+.ch-axis-title { fill: var(--text-3); font-size: 11px; }
+.ch-ref-label { fill: var(--text-3); font-size: 11px; }
+.ch-zone { fill: var(--text-3); font-size: 11px; opacity: 0.8; }
+.ch-tip { position: absolute; z-index: 5; min-width: 9rem; padding: 0.5rem 0.65rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); box-shadow: var(--shadow); pointer-events: none; font-size: 0.8125rem; }
+.ch-tip p { display: flex; align-items: center; gap: 0.4rem; margin: 0; line-height: 1.6; }
+.ch-tip .ch-tip-h { color: var(--text-3); font-size: 0.75rem; }
+.ch-tip i { flex: none; width: 0.8rem; height: 2px; border-radius: 1px; }
+.ch-tip b { color: var(--text); font-variant-numeric: tabular-nums; }
+.ch-tip span { color: var(--text-2); }
+.ch-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem 1.1rem; margin: 0.25rem 0 0; font-size: 0.8125rem; color: var(--text-2); }
+.ch-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.ch-legend i { width: 0.9rem; height: 2px; border-radius: 1px; }
+.ch-table { margin-top: 0.4rem; font-size: 0.8125rem; color: var(--text-2); }
+.ch-table summary { cursor: pointer; color: var(--text-3); width: fit-content; }
+.ch-table table { width: 100%; margin-top: 0.4rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ch-table caption { text-align: left; color: var(--text-3); padding-bottom: 0.25rem; }
+.ch-table th, .ch-table td { padding: 0.25rem 0.4rem; border-bottom: 1px solid var(--border); text-align: left; }
+.ch-table th { color: var(--text-3); font-weight: 600; }
+.ch-empty { margin: 2rem 0; text-align: center; color: var(--text-3); font-size: 0.875rem; }

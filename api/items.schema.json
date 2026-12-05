@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lixingzhuyi.com/contracts/items.schema.json",
+  "title": "Public content paths, version 2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "items"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "$ref": "#/$defs/item"
+      }
+    }
+  },
+  "$defs": {
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "title",
+        "url",
+        "about",
+        "uses",
+        "updated"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "kind": {
+          "enum": [
+            "library",
+            "cocoon",
+            "arena"
+          ]
+        },
+        "title": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "zh",
+            "en"
+          ],
+          "properties": {
+            "zh": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "en": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "maxLength": 2048
+        },
+        "updated": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "about": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 120
+          },
+          "uniqueItems": true,
+          "maxItems": 3
+        },
+        "uses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 120
+          },
+          "uniqueItems": true,
+          "maxItems": 20
+        }
+      },
+      "if": {
+        "properties": {
+          "uses": {
+            "minItems": 1
+          }
+        },
+        "required": [
+          "uses"
+        ]
+      },
+      "then": {
+        "properties": {
+          "about": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  }
+}

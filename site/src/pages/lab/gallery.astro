@@ -1,0 +1,147 @@
+---
+// Index of the /lab/ experiments: entrance concepts for each section of the site.
+import { SITE } from '../../config.ts';
+import { EXPERIMENTS } from '../../lib/experiments.ts';
+import '../../lab/ui/ui.css';
+
+const experiments = EXPERIMENTS;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>实验室 · {SITE.name}</title>
+    <meta name="description" content="理性文库各栏目入口的实验原型" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="/">{SITE.name}</a>
+      <span class="sep">/</span>
+      <span class="here">实验室 LAB</span>
+      <a class="back ui-btn" href="/">返回主站 →</a>
+    </header>
+
+    <main>
+      <section class="intro">
+        <p class="kicker">ENTRANCE EXPERIMENTS · 入口实验</p>
+        <h1>实验室</h1>
+        <p class="lede">
+          每个栏目一个入口实验。它们是原型：所有画面都由代码实时生成，不使用任何外部素材。
+          在手机上会自动降低画质，减少动态效果时会显示静态版本。
+        </p>
+        <p class="howto">点卡片上的「进入实验」打开；每个实验右上角的 ? 都有操作说明。</p>
+      </section>
+
+      <ol class="grid">
+        {
+          experiments.map((x) => (
+            <li class="card">
+              <a class="shot" href={x.href} aria-label={`进入实验 ${x.zh}`}>
+                <img src={x.preview} alt={x.alt} width="960" height="600" loading="lazy" decoding="async" />
+                <span class="code">{x.code}</span>
+                <span class="play" aria-hidden="true">▸ 进入实验</span>
+              </a>
+              <div class="body">
+                <p class="for">
+                  用于栏目 <a class="ui-link" href={x.section.href}>{x.section.label}</a>
+                </p>
+                <h2>
+                  {x.zh} <small>{x.en}</small>
+                </h2>
+                <p class="pitch">{x.pitch}</p>
+                <ul class="facts">
+                  {x.facts.map((f) => (
+                    <li>{f}</li>
+                  ))}
+                </ul>
+                <p class="links">
+                  <a class="go ui-btn is-primary" href={x.href}>进入实验 →</a>
+                  <a class="ui-btn" href={x.section.href}>查看{x.section.label} →</a>
+                  <a class="ui-link" href={`${x.href}?static=1`}>静态版</a>
+                  <a class="ui-link" href={`${x.href}?stats=1`}>显示帧率</a>
+                </p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+
+      <p class="note">
+        这些页面目前只在无显卡的云端环境里用软件渲染测试过。真实显卡和手机上的帧率、观感有待实测，测试方法见仓库中的
+        <code>docs/LOCAL_TESTING.md</code>。
+      </p>
+    </main>
+
+    <style>
+      :root { color-scheme: dark; }
+      body {
+        margin: 0;
+        background: radial-gradient(1200px 600px at 70% -10%, #13202a 0%, transparent 60%), #06070a;
+        color: #e8e6e1;
+        font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+        line-height: 1.7;
+      }
+      a { color: inherit; }
+      .top {
+        display: flex; align-items: baseline; gap: 0.6rem;
+        padding: 1.1rem clamp(16px, 4vw, 48px);
+        border-bottom: 1px solid #1d232b;
+        font-size: 0.875rem; letter-spacing: 0.08em;
+      }
+      .brand { text-decoration: none; font-weight: 700; }
+      .sep { color: #4a525c; }
+      .here { color: #8a919a; }
+      :root { --ui-act: #f5b400; --ui-act-ink: #120d02; --ui-fg: #e8e6e1; --ui-panel: rgba(12, 14, 18, 0.8); }
+      .back { margin-left: auto; }
+      /* Facts are readouts: no frame, so they never look like buttons. */
+      .howto { margin: 0.75rem 0 0; font-size: 0.9375rem; color: #f5b400; }
+      .play {
+        position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: 0.6rem 1.1rem;
+        border: 1px solid #f5b400; background: rgba(6, 7, 10, 0.78); color: #f5b400; font-weight: 600;
+        letter-spacing: 0.08em; opacity: 0; transition: opacity 0.2s;
+      }
+      .card:hover .play, .shot:focus-visible .play { opacity: 1; }
+      @media (hover: none) { .play { opacity: 1; top: auto; bottom: 0.75rem; left: auto; right: 0.75rem; translate: none; } }
+      main { max-width: 76rem; margin: 0 auto; padding: 0 clamp(16px, 4vw, 48px) 4rem; }
+      .intro { padding: 3.5rem 0 2rem; max-width: 46rem; }
+      .kicker { margin: 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.75rem; letter-spacing: 0.3em; color: #2bb7d0; }
+      h1 { margin: 0.4rem 0 0.8rem; font-family: 'Songti SC', 'Noto Serif CJK SC', serif; font-size: clamp(2.2rem, 6vw, 3.4rem); letter-spacing: 0.08em; }
+      .lede { margin: 0; color: #b4b9bf; }
+      .grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
+      .card {
+        background: linear-gradient(180deg, #0e1217, #0a0d11);
+        border: 1px solid #1d232b;
+        clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+        transition: border-color 0.2s, transform 0.2s;
+      }
+      .card:hover { border-color: #f5b40066; transform: translateY(-2px); }
+      .shot { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; background: #000; }
+      .shot img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.6s; }
+      .card:hover .shot img { transform: scale(1.03); }
+      .code {
+        position: absolute; left: 0.75rem; top: 0.6rem;
+        font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.7rem; letter-spacing: 0.2em;
+        color: #06070a; background: #f5b400; padding: 0.1rem 0.45rem;
+      }
+      .body { padding: 1rem 1.2rem 1.3rem; }
+      .for { margin: 0; font-size: 0.75rem; letter-spacing: 0.12em; color: #8a919a; }
+      .for a { color: #2bb7d0; }
+      h2 { margin: 0.2rem 0 0.5rem; font-family: 'Songti SC', 'Noto Serif CJK SC', serif; font-size: 1.5rem; }
+      h2 small { display: block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.65rem; letter-spacing: 0.25em; color: #8a919a; margin-top: 0.1rem; }
+      .pitch { margin: 0; color: #c7cbd0; font-size: 0.9375rem; }
+      .facts { list-style: none; padding: 0; margin: 0.8rem 0 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+      /* Facts are readouts: no frame, so they never look like buttons. */
+      .facts li { font-size: 0.75rem; color: #9aa1a9; }
+      .facts li + li::before { content: "· "; margin-right: 0.5rem; color: #4a5058; }
+      .links { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: center; margin: 1.1rem 0 0; font-size: 0.875rem; }
+      .links .ui-link { color: #8a919a; font-size: 0.8125rem; }
+      .links .ui-link:hover { color: #e8e6e1; }
+      .note { margin-top: 2.5rem; font-size: 0.8125rem; color: #6c737c; max-width: 46rem; }
+      .note code { color: #9aa1a9; }
+      @media (prefers-reduced-motion: reduce) { .card, .shot img { transition: none; } }
+    </style>
+  </body>
+</html>

@@ -1,0 +1,228 @@
+---
+// /lab/ — an experimental cinematic entrance: 地图不是疆域 (the map is not the territory).
+// Everything interactive lives in src/lab/; this page only provides markup and build-time data.
+import '../lab/lab.css';
+import { NAV, SITE } from '../config.ts';
+import { getSiteData } from '../lib/content/load/index.ts';
+import { buildLabData } from '../lab/data.ts';
+
+const site = getSiteData();
+// How many pages use each glossary term: important concepts get their labels first.
+const uses = new Map<string, number>();
+for (const piece of site.pieces.values()) for (const id of new Set(piece.terms)) uses.set(id, (uses.get(id) ?? 0) + 1);
+const data = buildLabData(site.glossary, uses);
+const json = JSON.stringify(data).replace(/</g, '\\u003c');
+
+const MODULE_EN: Record<string, string> = {
+  '/library/': 'ARCHIVE',
+  '/fiction/': 'RECORDS',
+  '/podcasts/': 'COMMS',
+  '/ask/': 'TERMINAL',
+  '/guides/': 'ROUTES',
+  '/directory/': 'INDEX',
+  '/glossary/': 'LEXICON',
+};
+// Sections with their own lab entrance: the module warps there instead of to the real page.
+const LAB_ROUTE: Record<string, string> = {
+  '/library/': '/lab/archive/',
+  '/fiction/': '/lab/stars/',
+  '/podcasts/': '/lab/comms/',
+  '/ask/': '/lab/core/',
+  '/guides/': '/lab/routes/',
+  '/glossary/': '/lab/lexicon/',
+};
+const modules = [
+  ...NAV.map((n) => ({ href: LAB_ROUTE[n.href] ?? n.href, label: n.label, en: MODULE_EN[n.href] ?? '', exp: !!LAB_ROUTE[n.href], arrive: !!LAB_ROUTE[n.href] })),
+  { href: '/lab/galaxy/', label: '星图', en: 'GALAXY', exp: true, arrive: true },
+  { href: '/lab/gallery/', label: '实验室', en: 'GALLERY', exp: true, arrive: false },
+];
+const terms = data.nodes.filter((n) => n.kind === 'term').length;
+const buildId = data.nodes.length.toString(16).toUpperCase().padStart(4, '0');
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>地图不是疆域 · {SITE.name}</title>
+    <meta name="description" content="理性文库实验入口：概念星图。" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#030405" />
+    <meta name="color-scheme" content="dark" />
+    <!-- First paint, before any stylesheet or script: the void. lab.css draws the horizon line. -->
+    <style is:inline>html,body{margin:0;height:100%;overflow:hidden;background:#030405;color:#ece9e1}</style>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="lab" data-phase="void">
+    <script type="application/json" id="lab-data" set:html={json} />
+
+    <!-- The world: WebGL canvas (or the 2D fallback). Dark from the first frame. -->
+    <div class="lab-world" id="lab-world">
+      <div class="lab-static" id="lab-static" hidden></div>
+      <div class="lab-labels" id="lab-labels" aria-hidden="true"></div>
+    </div>
+
+    <!-- Void: the boot. A light line, a boot log, particles condensing into the emblem. -->
+    <section class="lab-void" id="lab-void" aria-live="polite">
+      <i class="lab-line" aria-hidden="true"></i>
+      <div class="lab-void-corner" aria-hidden="true">
+        <b>理性文库</b>
+        <span>RW · ARCHIVE TERMINAL · BUILD {buildId}</span>
+      </div>
+      <!-- Only shown without particles (2D mode or no float render targets). -->
+      <svg class="lab-emblem" viewBox="0 0 120 120" role="img" aria-label="地图与疆域">
+        <circle class="t" cx="57" cy="63" r="35" pathLength="1" />
+        <rect class="m" x="31" y="27" width="60" height="60" pathLength="1" />
+        <g class="x">
+          <circle cx="88.5" cy="31" r="4.5" pathLength="1" />
+          <path d="M88.5 22v18M79.5 31h18" pathLength="1" />
+        </g>
+      </svg>
+      <pre class="lab-log" id="lab-log"></pre>
+      <p class="lab-load"><span id="lab-progress-text">000%</span><i><b id="lab-progress"></b></i><span id="lab-progress-stage">INITIALISING</span></p>
+      <button class="lab-pill" id="lab-enter" type="button" hidden>点击进入 <span>/ ENTER</span></button>
+    </section>
+
+    <!-- Calibration: a holographic HUD panel. -->
+    <section class="lab-calib holo" id="lab-calib" hidden>
+      <header class="lab-calib-head">
+        <p class="lab-kicker">STEP 02 · 访客校准 / VISITOR CALIBRATION</p>
+        <span>PROTOCOL C-01</span>
+      </header>
+      <p class="lab-calib-progress"><b id="calib-n">第 1 / 12 题</b><i id="calib-segs" aria-hidden="true"></i></p>
+      <h2 class="lab-q">「从太空中能用肉眼看到长城。」</h2>
+      <div class="lab-calib-body">
+        <div class="lab-choice" role="group" aria-label="判断">
+          <p class="lab-step"><i>1</i>这句话是真是假？</p>
+          <button type="button" class="ui-btn" data-answer="true" aria-pressed="false"><b>真</b> <small>TRUE</small></button>
+          <button type="button" class="ui-btn" data-answer="false" aria-pressed="false"><b>假</b> <small>FALSE</small></button>
+        </div>
+        <div class="lab-dial-wrap">
+          <p class="lab-step"><i>2</i>你有几成把握？</p>
+          <div class="lab-dial" id="lab-dial" role="slider" tabindex="0" aria-label="置信度 / CONFIDENCE" aria-valuemin="55" aria-valuemax="99" aria-valuenow="70">
+          <svg viewBox="-112 -112 224 224" aria-hidden="true"></svg>
+          <div class="lab-dial-read"><b id="dial-val">70</b><span>%</span><small>把握 / CONFIDENCE</small></div>
+          </div>
+          <p class="lab-dial-hint">拖动表盘 或点 55 / 70 / 85 / 99</p>
+        </div>
+      </div>
+      <div class="lab-submit">
+        <p class="lab-submit-why" id="lab-submit-why">先选 真 或 假</p>
+        <button type="button" class="ui-btn is-primary" id="lab-submit" disabled title="先选 真 或 假">提交判断 <span class="ui-en">SUBMIT</span></button>
+      </div>
+      <div class="lab-result" id="lab-result" hidden>
+        <div class="lab-belief">
+          <svg viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">
+            <path class="b-grid" d="M0 114H300M75 6V114M150 6V114M225 6V114" />
+            <line id="belief-mark" class="b-mark" x1="0" x2="0" y1="6" y2="114" />
+            <path id="belief-prior" class="b-prior" d="" />
+            <path id="belief-post" class="b-post" d="" />
+            <path id="belief-line" class="b-line" d="" />
+          </svg>
+          <p class="lab-belief-cap"><span>0</span><span>P(答对 | 你说的把握) · BETA PRIOR → POSTERIOR</span><span>1</span></p>
+        </div>
+        <dl class="lab-readout">
+          <div><dt>CONFIDENCE</dt><dd id="ro-conf">0%</dd></div>
+          <div><dt>OUTCOME</dt><dd id="ro-out">—</dd></div>
+          <div><dt>BRIER</dt><dd id="ro-brier">0.000</dd></div>
+          <div><dt>POSTERIOR μ</dt><dd id="ro-mean">0.000</dd></div>
+        </dl>
+        <p class="lab-verdict" id="lab-verdict"></p>
+        <p class="lab-feedback" id="lab-feedback"></p>
+        <div class="lab-result-foot">
+          <p class="lab-code">VISITOR CODE <b id="lab-code"></b></p>
+          <a class="ui-btn lab-calib-log" href="/lab/pass/">查看校准记录 <span>→</span></a>
+          <button class="ui-btn is-primary" id="lab-calib-next" type="button">继续 <span class="ui-en">CONTINUE</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Authorisation rings: the 3D orbit rings projected each frame by scene.ts, so they hand off exactly. -->
+    <svg class="lab-rings" id="lab-rings" aria-hidden="true"></svg>
+
+    <!-- Authorisation: text under the particle wordmark. -->
+    <div class="lab-auth" id="lab-auth" hidden>
+      <p class="lab-auth-word" aria-hidden="true">理性文库</p>
+      <p class="lab-auth-line" id="lab-auth-line" data-text="CALIBRATION RECORDED · PERMISSION AUTHORIZED"></p>
+      <p class="lab-auth-sub" id="lab-auth-sub">欢迎进入 地图不是疆域 · WELCOME TO THE MAP</p>
+    </div>
+    <div class="lab-flash" id="lab-flash" aria-hidden="true"></div>
+    <div class="lab-warp" id="lab-warp" aria-hidden="true"></div>
+
+    <!-- HUD: fixed corners over the scene. -->
+    <div class="lab-hud" id="lab-hud" hidden>
+      <i class="lab-ruler is-top" aria-hidden="true"></i>
+      <i class="lab-ruler is-side" aria-hidden="true"></i>
+      <i class="lab-brackets" aria-hidden="true"><i></i><i></i><i></i><i></i></i>
+      <div class="lab-radar" aria-hidden="true"><canvas id="lab-radar"></canvas><span>RADAR · TOP-DOWN</span></div>
+      <div class="lab-wordmark">
+        <b>{SITE.name}</b>
+        <span>RATIONALITY ARCHIVE</span>
+        <a class="ui-btn lab-home" href="/">← 返回主站</a>
+      </div>
+      <div class="lab-readouts" aria-hidden="true">
+        <p><span>TIME</span><b id="hud-clock">--:--:--</b></p>
+        <p><span>VISITOR</span><b id="hud-code">----</b></p>
+        <p><span>COORD</span><b id="hud-coord">+000.0 +000.0</b></p>
+        <p><span>NODES</span><b id="hud-nodes">{terms}</b></p>
+      </div>
+      <nav class="lab-modules" aria-labelledby="lab-modules-head">
+        <p class="lab-modules-head" id="lab-modules-head">进入栏目 <span>EXP = 实验版入口</span></p>
+        {modules.map((n, i) => (
+          <a href={n.href} class:list={['ui-btn', { 'is-exp': n.exp }]} data-warp={n.exp ? (n.arrive ? 'arrive' : 'jump') : undefined} title={n.exp ? `进入${n.label}（实验版）` : `进入${n.label}`}>
+            <i>{String(i + 1).padStart(2, '0')}</i>
+            <b>{n.label}{n.exp && <em>EXP</em>}</b>
+            <span>{n.en}</span>
+            <s aria-hidden="true">→</s>
+          </a>
+        ))}
+      </nav>
+      <form class="lab-search" id="lab-search" role="search" autocomplete="off">
+        <label for="lab-q">搜索概念 <kbd>/</kbd></label>
+        <input id="lab-q" type="search" placeholder="贝叶斯 / bayes" spellcheck="false" />
+        <ul id="lab-hits" hidden></ul>
+      </form>
+      <div class="lab-tools">
+        <button type="button" class="ui-btn" id="lab-sound" aria-pressed="false">声音 <b>关</b></button>
+        <button type="button" class="ui-btn" id="lab-settings-btn" aria-expanded="false" aria-controls="lab-settings">画质设置</button>
+        <div class="lab-settings holo" id="lab-settings" hidden>
+          <p>画质 / QUALITY</p>
+          <div class="lab-seg" id="lab-tier">
+            <button type="button" class="ui-btn" data-tier="auto">AUTO</button>
+            <button type="button" class="ui-btn" data-tier="medium">MED</button>
+            <button type="button" class="ui-btn" data-tier="low">LOW</button>
+          </div>
+          <p>动效 / MOTION</p>
+          <div class="lab-seg">
+            <a class="ui-btn" href="?static=1">切换静态版</a>
+            <button type="button" class="ui-btn" id="lab-replay">重播开场</button>
+          </div>
+          <p class="lab-tier-now" id="lab-tier-now"></p>
+        </div>
+      </div>
+      <p class="lab-hint ui-hint" id="lab-hint"></p>
+    </div>
+
+    <!-- Glass panel for the selected concept (side panel; bottom sheet on phones). -->
+    <aside class="lab-panel holo" id="lab-panel" aria-label="概念" hidden>
+      <button class="ui-btn lab-close" id="lab-close" type="button" aria-label="关闭">×</button>
+      <p class="lab-kicker" id="panel-domain"></p>
+      <h2 id="panel-zh"></h2>
+      <p class="lab-en" id="panel-en"></p>
+      <p class="lab-note" id="panel-note"></p>
+      <p class="lab-kicker">关联概念 / LINKED</p>
+      <ul class="lab-links" id="panel-links"></ul>
+      <a class="ui-btn is-primary lab-go" id="panel-go" href="/glossary/">在术语表中查看 <span>→</span></a>
+    </aside>
+
+    <button class="ui-btn lab-skip" id="lab-skip" type="button">跳过开场 <span class="ui-en">SKIP</span></button>
+    <div class="lab-wipe" id="lab-wipe" aria-hidden="true"><span>DECRYPTING…</span></div>
+
+    <noscript><p class="lab-noscript">这个实验页面需要 JavaScript。<a href="/glossary/">前往术语表</a></p></noscript>
+
+    <script>
+      import '../lab/main.ts';
+    </script>
+  </body>
+</html>

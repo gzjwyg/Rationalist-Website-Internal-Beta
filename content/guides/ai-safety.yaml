@@ -1,0 +1,10 @@
+title: AI 安全第一步
+motivation: 我关心 AI 安全
+summary: 不需要技术背景，先弄清楚"对齐"问题为什么难。
+order: 3
+items:
+  - ref: library/ai-alignment-in-five-minutes
+    note: 三个核心原因：目标难写、正交性、工具性趋同。
+  - ref: https://www.lesswrong.com/
+    title: LessWrong（英文原站）
+    note: 想读原文，可以从这里开始。

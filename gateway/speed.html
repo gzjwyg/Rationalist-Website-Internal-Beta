@@ -1,0 +1,21 @@
+<section class="wrap rw-screen rw-speed" id="rw-speed" data-sizes="__SIZES__">
+  <nav class="rw-reader-nav" aria-label="文库导航"><a href="/library/" data-return>← 返回译稿目录</a></nav>
+  <header class="page-head">
+    <h1>网络测速</h1>
+    <p>测量这台设备与文库服务器之间的 HTTPS 往返延迟、下载速度和上传速度。</p>
+    <p class="rw-meta">目标服务器 <bdi>lixingzhuyi.com</bdi> · 单次最多约 8.2 MiB 测试数据</p>
+  </header>
+  <dl class="rw-speed-results">
+    <div><dt>往返延迟</dt><dd><span id="speed-latency">—</span> <small>ms</small></dd><dd class="rw-speed-detail" id="speed-latency-detail">5 次往返的中位数</dd></div>
+    <div><dt>下载速度</dt><dd><span id="speed-download">—</span> <small>Mbps</small></dd><dd class="rw-speed-detail" id="speed-download-detail">服务器 → 当前设备</dd></div>
+    <div><dt>上传速度</dt><dd><span id="speed-upload">—</span> <small>Mbps</small></dd><dd class="rw-speed-detail" id="speed-upload-detail">当前设备 → 服务器</dd></div>
+  </dl>
+  <div class="rw-speed-controls">
+    <button type="button" class="btn primary" id="speed-start" disabled>开始测速</button>
+    <button type="button" class="btn" id="speed-stop" hidden>停止</button>
+    <span role="status" id="speed-status">正在载入测速工具…</span>
+  </div>
+  <p class="rw-meta">速度按浏览器收齐数据或收到上传回执所用的时间计算。上传使用随机数据，测速结果仅在当前页面显示。</p>
+  <noscript><p>请在浏览器中启用 JavaScript 后测速。</p></noscript>
+</section>
+<script src="/review/assets/speed.js" defer></script>

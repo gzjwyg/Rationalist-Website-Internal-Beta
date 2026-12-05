@@ -1,0 +1,469 @@
+---
+// The reader's own page: clearance pass, experience, what the next level needs, unlocks, exams
+// and the account. Static markup from the rules; the numbers are filled in by the script.
+import { SIGN_IN } from '../config.ts';
+import Base from '../layouts/Base.astro';
+import { getSiteData } from '../lib/content/load/index.ts';
+import { LEVELS, RULES } from '../lib/progression.ts';
+import { DOMAIN_LABEL } from '../lib/ui.ts';
+import '../styles/charts.css';
+
+const data = getSiteData();
+const examById = new Map(data.exams.map((e) => [e.id, e]));
+const x = RULES.xp;
+// 概念图鉴: every concept in the glossary, for the collection (lib/concepts.ts).
+const concepts = data.glossary
+  .filter((t) => t.kind === 'term')
+  .map((t) => ({ id: t.id, zh: t.zh, en: t.en, domain: t.domain ? (DOMAIN_LABEL[t.domain] ?? t.domain) : '其他', note: t.note ?? '' }));
+const conceptJson = JSON.stringify(concepts).replace(/</g, '\\u003c');
+---
+
+<Base title="我的进度" description={SIGN_IN ? '经验、等级、考核与研究员通行证' : '本机的阅读进度、练习与研究员通行证'} noindex>
+  <div class="wrap me" data-me>
+    <section class="me-top">
+      <div class="me-card mat-paper" data-card>
+        <div class="me-card-head"><span>理性文库 · 研究员通行证</span><span data-card-code>VISITOR</span></div>
+        <div class="me-card-level"><b data-card-level>L0</b><span data-card-title>访客</span></div>
+        <div class="me-card-foot"><span data-card-name>本机记录</span><span data-card-material>再生纸</span></div>
+      </div>
+      <div class="me-stats">
+        <h1>我的进度</h1>
+        <p class="me-xp"><b data-xp>0</b> 经验 <span data-next></span></p>
+        <div class="me-bar" aria-hidden="true"><i data-bar></i></div>
+        <ul class="me-facts">
+          <li>连续访问 <b data-streak>0</b> 天</li>
+          <li>读完 <b data-read>0</b> 篇</li>
+          <li data-source>记录保存在这个浏览器里</li>
+        </ul>
+        {SIGN_IN && <div class="me-account" data-account>
+          <button class="btn primary" type="button" data-login>登录，把进度保存到账号</button>
+        </div>}
+        <p class="me-links"><a href="/lab/pass/">打开 3D 通行证 →</a></p>
+        <div class="me-missions ms-strip" data-missions></div>
+      </div>
+    </section>
+
+    <section class="section me-sheet">
+      <h2>能力与成长 <a href="/train/">去训练场</a></h2>
+      <p class="me-note">两种进度一起看：<b>熟练</b>来自你读过的内容和它们的难度，<b>实测</b>来自训练和校准题的真实成绩。</p>
+      <h3 class="wk-h">本周 <small>周一至今，和上周全周比</small> <small class="local-tag" data-local hidden>本机记录</small></h3>
+      <div class="wk" data-week></div>
+      <div class="sheet">
+        <figure class="sheet-card">
+          <figcaption>能力图 <small class="local-tag" data-local hidden>本机记录</small></figcaption>
+          <div class="ch" data-radar></div>
+        </figure>
+        <figure class="sheet-card">
+          <figcaption>校准曲线 <small data-cal-sum></small></figcaption>
+          <div class="ch" data-cal></div>
+        </figure>
+      </div>
+      <figure class="sheet-card">
+        <figcaption>成长曲线 <small>本机记录</small></figcaption>
+        <div class="ch" data-growth></div>
+      </figure>
+    </section>
+
+    {SIGN_IN && <section class="section" id="points">
+      <h2>社区积分 <a href="/requests/">翻译请求</a></h2>
+      <p class="me-note">登录后，在文库阅读和练习得到经验时，会同时为你在 Nobody 的当季社区积分记入积分（每天有上限）；被采纳的纠错另有积分。积分用来支持翻译请求等社区项目，每季清零；经验和等级只在这里，不受影响。<a data-nobody="/season">在 Nobody 查看我的积分 ↗</a></p>
+      <p class="me-note" data-trust hidden></p>
+    </section>}
+
+    <section class="section" id="concepts">
+      <h2>概念图鉴 <small data-concepts-count></small> <small class="local-tag" data-local hidden>本机记录</small></h2>
+      <p class="me-note">阅读时点开一个术语，或在信息流里翻开一张术语卡，就把这个概念收进图鉴。</p>
+      <div class="rc" data-recall></div>
+      <div class="cx" data-concepts></div>
+      <script type="application/json" id="concept-data" set:html={conceptJson} />
+    </section>
+
+    <section class="section me-activity">
+      <div>
+        <h2>来访日历 <small class="local-tag" data-local hidden>本机记录</small></h2>
+        <div class="ac" data-calendar></div>
+      </div>
+      <div>
+        <h2>徽章 <small class="local-tag" data-local hidden>本机记录</small></h2>
+        <div data-badges></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>怎样获得经验</h2>
+      <ul class="me-earn">
+        <li><b>+{x.checkin}</b> 每天第一次来访，连续访问每天再多 {x.streak_bonus}，最多多 {x.streak_bonus_max}</li>
+        <li><b>+{x.read.base}～{x.read.max}</b> 读完一篇文章、一章小说（按篇幅；需要真的读过，每篇一次）</li>
+        <li><b>+{x.listen_per_minute}/分钟</b> 收听播客，每期最多 {x.read.max}</li>
+        <li><b>+{Math.min(...x.read.difficulty_bonus.filter((n) => n > 0))}～{Math.max(...x.read.difficulty_bonus)}</b> 难度加成：{'★'.repeat(x.read.difficulty_bonus.findIndex((n) => n > 0))} 及以上的文章、章节和播客另加</li>
+        <li><b>+{x.drill}</b> 在<a href="/train/">训练场</a>完成一次训练，刷新自己的最好成绩再 +{x.drill_best}（每天最多 {x.drill_daily_max}）</li>
+        <li><b>+{x.calibration}</b> 在<a href="/lab/?calibrate=1">实验室</a>做一道校准题，校准得好再 +{x.calibration_good}</li>
+        {SIGN_IN && <li><b>+{x.comment}</b> 发表评论（每天最多 {x.comment_daily_max}），<b>+{x.upvote_received}</b> 评论被点赞，<b>+{x.report_accepted}</b> 报告的翻译问题被采纳 · 需要登录</li>}
+        {SIGN_IN && <li><b>+{x.exam_pass}</b> 通过考核</li>}
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>等级与解锁</h2>
+      <p class="me-note">所有文章、小说和播客对任何人都免费开放。{SIGN_IN ? '等级解锁的是参与方式和通行证材质。L2 起需要登录并通过考核。' : '积累经验可以升级通行证材质。'}</p>
+      <ol class="me-levels">
+        {
+          LEVELS.map((l) => {
+            const exam = l.exam ? examById.get(l.exam) : undefined;
+            return (
+              <li class="me-level" data-level={l.level}>
+                <div class:list={['me-swatch', `mat-${l.material}`]}>L{l.level}</div>
+                <div>
+                  <h3>
+                    {l.zh} <small>{l.en}</small>
+                  </h3>
+                  <p class="me-req">
+                    {l.xp} 经验
+                    {l.exam && (exam ? <> · 通过考核 <a href={exam.url}>《{exam.title}》</a></> : ' · 考核筹备中')}
+                    {' · '}通行证：{RULES.materials[l.material].zh}
+                  </p>
+                  {l.unlocks.length > 0 && (
+                    <ul class="me-unlocks">
+                      {l.unlocks.map((u) => (
+                        <li>
+                          {RULES.unlocks[u]?.zh ?? u}
+                          {RULES.unlocks[u]?.planned && <small>即将开放</small>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <span class="me-state" data-state></span>
+              </li>
+            );
+          })
+        }
+      </ol>
+    </section>
+
+    <section class="section" data-saves hidden>
+      <h2>我的收藏 <a href="/">回到信息流</a></h2>
+      <ul class="list" data-saves-list></ul>
+    </section>
+
+    {
+      SIGN_IN && data.exams.length > 0 && (
+        <section class="section">
+          <h2>考核</h2>
+          <ul class="list">
+            {data.exams.map((e) => (
+              <li>
+                <a class="list-row" href={e.url}>
+                  <span class="t">
+                    {e.title}
+                    <small>
+                      通过后升到 L{e.level} · 共 {e.draw} 题 · {Math.round(e.pass * 100)}% 及格
+                    </small>
+                  </span>
+                  {e.example && <span class="badge example">示例</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </div>
+</Base>
+
+<style>
+  .me-top { display: grid; grid-template-columns: minmax(16rem, 22rem) 1fr; gap: 2rem; align-items: center; padding: 2rem 0 1rem; }
+  @media (max-width: 720px) { .me-top { grid-template-columns: 1fr; } }
+  .me-card { aspect-ratio: 1.586; border-radius: 16px; padding: 1rem 1.2rem; display: grid; align-content: space-between; box-shadow: 0 14px 40px rgb(0 0 0 / 0.18); }
+  .me-card-head, .me-card-foot { display: flex; justify-content: space-between; font-size: 0.75rem; letter-spacing: 0.08em; opacity: 0.85; }
+  .me-card-level b { display: block; font: 700 2.6rem/1 var(--font-mono); }
+  .me-card-level span { font-size: 1.05rem; font-weight: 600; letter-spacing: 0.1em; }
+  .me-stats h1 { margin: 0 0 0.5rem; font-size: 1.6rem; }
+  .me-xp { margin: 0; color: var(--text-2); }
+  .me-xp b { font-size: 1.6rem; color: var(--text); font-family: var(--font-mono); }
+  .me-bar { height: 6px; border-radius: 3px; background: var(--bg-soft); margin: 0.6rem 0 0.8rem; overflow: hidden; }
+  .me-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.8s ease; }
+  .me-facts { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; font-size: 0.9rem; color: var(--text-2); }
+  .local-tag { margin-left: 0.35rem; padding: 0 0.4rem; border: 1px solid var(--border); border-radius: 999px; font-size: 0.6875rem; font-weight: 400; color: var(--text-3); vertical-align: middle; }
+  .me-account { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .me-account :global(.me-rename) { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; flex-basis: 100%; }
+  .me-account :global(.me-rename .input) { max-width: 14rem; }
+  .me-account :global(.me-rename-status) { flex-basis: 100%; color: var(--text-3); }
+  .me-account :global(.is-error) { color: var(--danger); }
+  .me-account :global(.me-offline) { color: var(--warn); font-size: 0.875rem; }
+  .me-links { margin: 0.75rem 0 0; font-size: 0.9rem; }
+  .me-missions { margin-top: 1rem; padding: 0.75rem 0.9rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elev); }
+  .me-earn { padding-left: 1.2rem; display: grid; gap: 0.35rem; color: var(--text-2); }
+  .me-earn b { font-family: var(--font-mono); color: var(--accent); margin-right: 0.35rem; }
+  .me-note { color: var(--text-3); font-size: 0.9rem; }
+  .me-levels { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
+  .me-level { display: grid; grid-template-columns: 3.4rem 1fr auto; gap: 1rem; align-items: start; padding: 0.85rem 1rem; border: 1px solid var(--border); border-radius: 12px; }
+  .me-level.is-current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  /* Locked: a dashed outline and quieter (still readable) text, not faded below contrast. */
+  .me-level.is-locked { border-style: dashed; }
+  .me-level.is-locked h3, .me-level.is-locked .me-unlocks { color: var(--text-3); }
+  .me-swatch { width: 3.4rem; aspect-ratio: 1.586; border-radius: 6px; display: grid; place-items: center; font: 700 0.85rem var(--font-mono); }
+  .me-level h3 { margin: 0; font-size: 1rem; }
+  .me-level h3 small { color: var(--text-3); font-weight: 400; font-size: 0.72rem; letter-spacing: 0.12em; margin-left: 0.3rem; }
+  .me-req { margin: 0.2rem 0 0.3rem; font-size: 0.85rem; color: var(--text-3); }
+  .me-unlocks { margin: 0; padding-left: 1.1rem; font-size: 0.88rem; color: var(--text-2); }
+  .me-unlocks small { margin-left: 0.4rem; color: var(--text-3); }
+  .me-state { font-size: 0.8rem; color: var(--text-3); white-space: nowrap; }
+  .me-level.is-done .me-state { color: var(--accent); }
+  .me-sheet > h2 { display: flex; align-items: baseline; gap: 0.75rem; }
+  .me-sheet > h2 a { font-size: 0.875rem; font-weight: 400; margin-left: auto; }
+  .me-note b { color: var(--text); }
+  .wk-h { margin: 0.5rem 0 0.5rem; font-size: 0.9375rem; }
+  .wk-h small { font-weight: 400; color: var(--text-3); margin-left: 0.3rem; }
+  .wk { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.6rem; margin-bottom: 0.9rem; }
+  .wk :global(.wk-tile) { padding: 0.7rem 0.85rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elev); }
+  .wk :global(.wk-label) { margin: 0; font-size: 0.8125rem; color: var(--text-2); }
+  .wk :global(.wk-value) { margin: 0.15rem 0; font-size: 1.75rem; font-weight: 700; line-height: 1.2; }
+  .wk :global(.wk-value small) { margin-left: 0.2rem; font-size: 0.8125rem; font-weight: 400; color: var(--text-3); }
+  .wk :global(.wk-delta) { margin: 0; font-size: 0.75rem; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .wk :global(.wk-delta.up) { color: var(--ok); }
+  .wk :global(.wk-delta.down) { color: var(--text-2); }
+  .sheet { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0.9rem; margin-bottom: 0.9rem; }
+  .sheet-card { display: flex; flex-direction: column; margin: 0; padding: 0.9rem 1rem; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-elev); }
+  /* A chart with no data yet: its note sits in the middle of the card, not at the top of a tall box. */
+  .sheet-card > .ch:has(> :global(.ch-empty)) { flex: 1; display: grid; align-content: center; }
+  .sheet-card figcaption { margin-bottom: 0.5rem; font-weight: 600; font-size: 0.9375rem; }
+  .sheet-card figcaption small { margin-left: 0.4rem; font-weight: 400; color: var(--text-3); font-size: 0.8125rem; }
+  .sheet-card [data-radar] { max-width: 24rem; margin: 0 auto; }
+  #concepts h2 small { font-size: 0.875rem; font-weight: 400; color: var(--text-3); margin-left: 0.4rem; font-variant-numeric: tabular-nums; }
+  .cx :global(.cx-domain) { margin-bottom: 1rem; }
+  .cx :global(.cx-head) { display: grid; grid-template-columns: auto auto 1fr; gap: 0.6rem; align-items: center; margin: 0 0 0.4rem; font-size: 0.875rem; }
+  .cx :global(.cx-head span) { color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .cx :global(.cx-bar) { height: 4px; border-radius: 2px; background: var(--bg-soft); overflow: hidden; max-width: 12rem; }
+  .cx :global(.cx-bar i) { display: block; height: 100%; background: #d9a441; }
+  .cx :global(.cx-grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.4rem; }
+  .cx :global(.cx-tile) { display: grid; align-content: center; justify-items: center; min-height: 3.6rem; padding: 0.35rem; border: 1px dashed var(--border); border-radius: 10px; text-decoration: none; color: var(--text-3); text-align: center; }
+  .cx :global(.cx-tile b) { font-size: 0.875rem; line-height: 1.3; }
+  .cx :global(.cx-tile small) { font-size: 0.6875rem; color: var(--text-3); line-height: 1.3; overflow-wrap: anywhere; }
+  .cx :global(.cx-tile.is-have) { border-style: solid; border-color: color-mix(in srgb, #d9a441 55%, var(--border)); background: color-mix(in srgb, #f3d78b 14%, var(--bg-elev)); color: var(--text); }
+  .cx :global(.cx-tile:hover) { border-color: var(--accent); }
+  .me-activity { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1.5rem 2.5rem; align-items: start; }
+  .me-activity h2 { font-size: 1.25rem; margin: 0 0 1rem; }
+  @media (max-width: 880px) { .me-activity { grid-template-columns: minmax(0, 1fr); } }
+  .ac :global(.ac-scroll) { overflow-x: auto; scrollbar-width: none; }
+  .ac :global(.ac-months) { display: grid; gap: 3px; min-width: 22rem; height: 1.1rem; font-size: 0.6875rem; color: var(--text-3); white-space: nowrap; }
+  .ac :global(.ac-grid) { display: grid; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; gap: 3px; min-width: 22rem; }
+  .ac :global(i) { display: block; aspect-ratio: 1; border-radius: 3px; background: var(--bg-soft); }
+  .ac :global(.ac-1) { background: color-mix(in srgb, var(--accent) 28%, var(--bg-soft)); }
+  .ac :global(.ac-2) { background: color-mix(in srgb, var(--accent) 52%, var(--bg-soft)); }
+  .ac :global(.ac-3) { background: color-mix(in srgb, var(--accent) 76%, var(--bg-soft)); }
+  .ac :global(.ac-4) { background: var(--accent); }
+  .ac :global(.ac-future) { background: none; }
+  .ac :global(.ac-today) { box-shadow: 0 0 0 1.5px var(--text); }
+  .ac :global(.ac-legend) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin: 0.6rem 0 0; font-size: 0.8125rem; color: var(--text-3); }
+  .ac :global(.ac-legend b) { color: var(--text); font-family: var(--font-mono); }
+  .ac :global(.ac-legend i) { display: inline-block; width: 0.7rem; vertical-align: -0.05rem; }
+  [data-badges] :global(.bd-count) { margin: 0 0 0.75rem; font-size: 0.8125rem; color: var(--text-3); }
+  [data-badges] :global(.bd-count b) { color: var(--text); font-family: var(--font-mono); }
+  [data-badges] :global(.bd-list) { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr)); gap: 0.5rem; }
+  [data-badges] :global(.bd) { display: flex; gap: 0.65rem; align-items: center; padding: 0.45rem 0.6rem; border: 1px dashed var(--border); border-radius: 10px; color: var(--text-3); }
+  [data-badges] :global(.bd.is-got) { border-style: solid; color: var(--text); background: var(--bg-elev); }
+  [data-badges] :global(.bd-medal) { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: conic-gradient(var(--accent) var(--p), var(--bg-soft) 0); }
+  [data-badges] :global(.bd-medal span) { display: grid; place-items: center; width: 1.95rem; height: 1.95rem; border-radius: 50%; background: var(--bg); font-weight: 700; font-size: 0.875rem; }
+  [data-badges] :global(.bd.is-got .bd-medal) { background: conic-gradient(from 210deg, #d9a441, #f6e2a6, #b9822a, #f3d78b, #d9a441); }
+  [data-badges] :global(.bd.is-got .bd-medal span) { background: #fff8e6; color: #7a5212; }
+  [data-badges] :global(.bd-text) { display: grid; min-width: 0; }
+  [data-badges] :global(.bd-text b) { font-size: 0.9rem; }
+  [data-badges] :global(.bd-text small) { font-size: 0.75rem; color: var(--text-3); line-height: 1.4; }
+  [data-badges] :global(.bd-lv) { margin-left: 0.3rem; font-size: 0.6875rem; font-weight: 400; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  #points h2 { display: flex; align-items: baseline; gap: 0.75rem; }
+  #points h2 a { font-size: 0.875rem; font-weight: 400; margin-left: auto; }
+  .rc { margin: 0 0 1.25rem; padding: 0.85rem 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elev); max-width: 34rem; }
+  .rc :global(.rc-head) { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 0.5rem; font-size: 0.9rem; }
+  .rc :global(.rc-head span) { color: var(--text-3); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+  .rc :global(.rc-note) { margin: 0; color: var(--text-2); font-size: 0.875rem; }
+  .rc :global(.rc-q) { margin: 0 0 0.5rem; padding: 0.5rem 0.75rem; border-left: 3px solid #d9a441; background: var(--bg-soft); border-radius: 0 8px 8px 0; line-height: 1.7; }
+  .rc :global(.rc-ask) { margin: 0 0 0.45rem; font-size: 0.85rem; color: var(--text-3); }
+  .rc :global(.rc-opts) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: 0.4rem; }
+  .rc :global(.rc-opt) { min-height: 2.6rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; cursor: pointer; }
+  .rc :global(.rc-opt:hover:not(:disabled)) { border-color: var(--accent); }
+  .rc :global(.rc-opt:disabled) { cursor: default; opacity: 0.6; }
+  .rc :global(.rc-opt.is-right) { opacity: 1; border-color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, var(--bg)); }
+  .rc :global(.rc-opt.is-wrong) { opacity: 1; border-color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, var(--bg)); }
+  .rc :global(.rc-fb) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; margin: 0.6rem 0 0; font-size: 0.875rem; }
+  .rc :global(.rc-fb:empty) { display: none; }
+  .rc :global(.rc-fb .btn) { margin-left: auto; }
+  .rc :global(.rc-done) { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; margin: 0.5rem 0 0; padding: 0; font-size: 0.875rem; }
+  .rc :global(.rc-done .is-right span) { color: var(--ok); }
+  .rc :global(.rc-done .is-wrong span) { color: var(--danger); }
+  .rc :global(.rc-done span) { margin-right: 0.2rem; }
+  [data-saves-list] :global(li) { display: flex; align-items: center; }
+  [data-saves-list] :global(.list-row) { flex: 1; min-width: 0; }
+  [data-saves-list] :global(.me-unsave) { flex: none; width: 2.5rem; height: 2.5rem; border: 0; background: none; color: var(--text-3); cursor: pointer; border-radius: 8px; }
+  [data-saves-list] :global(.me-unsave:hover) { background: var(--bg-soft); color: var(--danger); }
+</style>
+
+<script>
+  import { status, localStatus } from '../scripts/progress.ts';
+  import { accountUnreachable, getMe, login, logout } from '../scripts/account.ts';
+  import { api } from '../scripts/http.ts';
+  import { escapeHtml, toast } from '../scripts/store.ts';
+  import type { Me } from '../lib/api.ts';
+  import { savedCards, unsave } from '../scripts/feed/state.ts';
+  import { renderBadges, renderCalendar } from '../scripts/activity.ts';
+  import { paintSheet, paintWeek } from '../scripts/sheet.ts';
+  import { renderMissionCard } from '../scripts/missions.ts';
+  import { renderRecall, type ConceptInfo } from '../scripts/recall.ts';
+  import { SIGN_IN, nobodyUrl } from '../config.ts';
+  import { collected } from '../lib/concepts.ts';
+  import { LEVELS, RULES, levelProgress, levelRule, nextStep } from '../lib/progression.ts';
+
+  const root = document.querySelector<HTMLElement>('[data-me]')!;
+  const $ = (sel: string) => root.querySelector<HTMLElement>(sel)!;
+
+  async function paint() {
+    const st = await status();
+    const me = SIGN_IN ? await getMe() : null;
+    const rule = levelRule(st.level);
+    const card = $('[data-card]');
+    card.className = `me-card mat-${rule.material}`;
+    $('[data-card-level]').textContent = `L${st.level}`;
+    $('[data-card-title]').textContent = rule.zh;
+    $('[data-card-code]').textContent = rule.en;
+    $('[data-card-material]').textContent = RULES.materials[rule.material].zh;
+    $('[data-card-name]').textContent = me?.name ?? '本机记录';
+    // Verification is shared with Nobody: a person on the team decides (gzjwyg/shared-account docs/PHASE1.md A).
+    if (SIGN_IN) {
+      const trust = $('[data-trust]');
+      trust.hidden = !me;
+      if (me) trust.innerHTML = (me.trust ?? 1) >= 2
+        ? '你已通过认证：可以在 Nobody 认捐项目、提供服务、参与擂台的完整讨论。'
+        : `还没有认证。认证由团队里的人根据你在这里被采纳的贡献（例如一次纠错）决定，用来保证一人一票。<a href="${escapeHtml(nobodyUrl('/arena'))}">去 Nobody 申请 ↗</a>`;
+    }
+    $('[data-xp]').textContent = String(st.xp);
+    const next = nextStep(st.xp, st.level);
+    $('[data-next]').textContent = !next
+      ? '· 已是最高等级'
+      : next.xpMissing > 0
+        ? `· 距 L${next.rule.level} ${next.rule.zh} 还差 ${next.xpMissing} 经验${SIGN_IN && next.exam ? '，并需通过考核' : ''}`
+        : SIGN_IN && next.exam
+          ? `· 经验已够 L${next.rule.level}，${me ? '去通过考核吧' : '登录后参加考核即可升级'}`
+          : '';
+    $('[data-bar]').style.width = `${Math.round(levelProgress(st.xp, st.level) * 100)}%`;
+    $('[data-streak]').textContent = String(st.streak);
+    $('[data-read]').textContent = String(st.read);
+    // Logged in, the totals above come from the account; these sections are this browser's own.
+    root.querySelectorAll<HTMLElement>('[data-local]').forEach((t) => (t.hidden = st.source !== 'server'));
+    if (SIGN_IN) {
+      $('[data-source]').textContent = st.source === 'server' ? '记录保存在你的账号里'
+        : accountUnreachable() ? '账号服务暂时连接不上，这里是这个浏览器里的记录' : '记录保存在这个浏览器里';
+    }
+    for (const li of root.querySelectorAll<HTMLElement>('.me-level')) {
+      const l = Number(li.dataset.level);
+      li.classList.toggle('is-current', l === st.level);
+      li.classList.toggle('is-done', l <= st.level);
+      li.classList.toggle('is-locked', l > st.level);
+      li.querySelector('[data-state]')!.textContent = l < st.level ? '已达成' : l === st.level ? '当前等级' : '';
+    }
+    if (!SIGN_IN) return;
+    const acc = $('[data-account]');
+    if (me) {
+      // Staff review everything (both sites' reports, verification requests) on Nobody's desk.
+      const staff = me.trust === 3 || (me.roles ?? []).length > 0;
+      acc.innerHTML = `<span>已登录：<b>${escapeHtml(me.name)}</b> <button class="link-btn" type="button" data-rename>改名</button></span>${staff ? `<a class="btn" href="${escapeHtml(nobodyUrl('/desk'))}">审核台 ↗</a>` : ''}<button class="btn" type="button" data-logout>退出登录</button>
+        <form class="me-rename" data-rename-form hidden>
+          <input class="input" name="name" minlength="2" maxlength="20" required value="${escapeHtml(me.name)}" aria-label="新的显示名" />
+          <button class="btn primary">保存</button><button class="btn" type="button" data-rename-cancel>取消</button>
+          <small class="me-rename-status" data-rename-status>2–20 个字，评论区显示这个名字。</small>
+        </form>`;
+      acc.querySelector('[data-logout]')!.addEventListener('click', () => void logout().then(paint).catch((error: Error) => toast(error.message)));
+      const form = acc.querySelector<HTMLFormElement>('[data-rename-form]')!;
+      const input = form.querySelector<HTMLInputElement>('input')!;
+      const say = acc.querySelector<HTMLElement>('[data-rename-status]')!;
+      acc.querySelector('[data-rename]')!.addEventListener('click', () => {
+        form.hidden = false;
+        input.select();
+      });
+      acc.querySelector('[data-rename-cancel]')!.addEventListener('click', () => (form.hidden = true));
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = input.value.trim();
+        if (name.length < 2 || name.length > 20) return void ((say.textContent = '名字需要 2–20 个字。'), say.classList.add('is-error'));
+        try {
+          await api<Me>('/me', { method: 'PATCH', body: { name } });
+          toast('已改名');
+          await getMe(true);
+          void paint();
+        } catch (err) {
+          say.textContent = (err as Error).message;
+          say.classList.add('is-error');
+        }
+      });
+    } else if (accountUnreachable()) {
+      acc.innerHTML = `<span class="me-offline">账号服务暂时连接不上，下面显示的是这个浏览器里的记录。</span><button class="btn" type="button" data-retry>重试</button>`;
+      acc.querySelector('[data-retry]')!.addEventListener('click', () => void getMe(true).then(paint));
+    } else {
+      const local = localStatus();
+      acc.innerHTML = `<button class="btn primary" type="button" data-login>登录，把进度保存到账号</button>${local.xp >= (LEVELS.find((l) => l.exam)?.xp ?? Infinity) ? '<small>经验已够参加考核，登录后即可开始。</small>' : ''}`;
+      acc.querySelector('[data-login]')!.addEventListener('click', () => void login('登录后，本机的进度会合并到账号，换设备也不会丢。').then(paint));
+    }
+  }
+  void paint();
+  if (SIGN_IN) document.addEventListener('rw:account', () => void paint());
+
+  // Cards saved in the feed (this browser only).
+  const TYPE: Record<string, string> = { piece: '作品', quote: '摘录', term: '术语', calib: '小测验', guide: '阅读指南', faq: '问答', dir: '其他译本', lab: '实验室' };
+  function paintSaves() {
+    const saves = savedCards();
+    const box = $('[data-saves]');
+    box.hidden = !saves.length;
+    $('[data-saves-list]').innerHTML = saves
+      .map(
+        (s) => `<li><a class="list-row" href="${escapeHtml(s.url)}"><span class="t">${escapeHtml(s.title)}<small>${TYPE[s.t] ?? ''} · 收藏于 ${new Date(s.at).toLocaleDateString('zh-CN')}</small></span></a>
+          <button type="button" class="me-unsave" data-unsave="${escapeHtml(s.id)}" title="取消收藏" aria-label="取消收藏">✕</button></li>`,
+      )
+      .join('');
+  }
+  $('[data-saves-list]').addEventListener('click', (e) => {
+    const id = (e.target as HTMLElement).closest<HTMLElement>('[data-unsave]')?.dataset.unsave;
+    if (!id) return;
+    unsave(id);
+    paintSaves();
+  });
+  paintSaves();
+
+  const cal = $('[data-calendar]');
+  const weeks = () => (innerWidth < 560 ? 17 : 26);
+  renderCalendar(cal, weeks());
+  renderBadges($('[data-badges]'));
+  paintSheet(root);
+  paintWeek($('[data-week]'));
+  renderMissionCard($('[data-missions]'));
+
+  // 概念图鉴: collected concepts by domain; the rest as unknown tiles that link to the glossary.
+  const allConcepts = JSON.parse(document.getElementById('concept-data')!.textContent!) as ConceptInfo[];
+  function paintConcepts() {
+    const all = allConcepts;
+    const have = collected();
+    const n = all.filter((c) => have[c.id]).length;
+    $('[data-concepts-count]').textContent = `${n} / ${all.length}`;
+    const domains = [...new Set(all.map((c) => c.domain))];
+    $('[data-concepts]').innerHTML = domains
+      .map((d) => {
+        const list = all.filter((c) => c.domain === d);
+        const got = list.filter((c) => have[c.id]).length;
+        return `<div class="cx-domain"><p class="cx-head"><b>${escapeHtml(d)}</b><span>${got}/${list.length}</span><span class="cx-bar"><i style="width:${Math.round((got / list.length) * 100)}%"></i></span></p>
+          <div class="cx-grid">${list
+            .sort((a, b) => Number(!!have[b.id]) - Number(!!have[a.id]))
+            .map((c) =>
+              have[c.id]
+                ? `<a class="cx-tile is-have" href="/glossary/#${escapeHtml(c.id)}"><b>${escapeHtml(c.zh)}</b><small lang="en">${escapeHtml(c.en)}</small></a>`
+                : `<a class="cx-tile" href="/glossary/#${escapeHtml(c.id)}" title="还没收集：去术语表看看"><b aria-hidden="true">？</b><small class="sr-only">还没收集</small></a>`,
+            )
+            .join('')}</div></div>`;
+      })
+      .join('');
+  }
+  paintConcepts();
+  // 每日回忆: finishing a round can raise the 温故 badge.
+  renderRecall($('[data-recall]'), allConcepts, () => renderBadges($('[data-badges]')));
+  if (SIGN_IN) {
+    for (const a of root.querySelectorAll<HTMLAnchorElement>('a[data-nobody]')) a.href = nobodyUrl(a.dataset.nobody);
+  }
+  matchMedia('(max-width: 559px)').addEventListener('change', () => renderCalendar(cal, weeks()));
+</script>

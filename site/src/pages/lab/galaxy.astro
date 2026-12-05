@@ -1,0 +1,115 @@
+---
+// /lab/galaxy/ — 星图 GALAXY: the whole site as a galaxy map; every translated piece is a colonised
+// system. Everything interactive lives in src/lab/galaxy/; this page provides markup and build-time data.
+import '../../lab/galaxy/galaxy.css';
+import { SITE } from '../../config.ts';
+import { getSiteData } from '../../lib/content/load/index.ts';
+import { buildGalaxyData } from '../../lab/galaxy/data.ts';
+import WarpArriveHead from '../../lab/WarpArriveHead.astro';
+
+const data = buildGalaxyData(getSiteData());
+const json = JSON.stringify(data).replace(/</g, '\\u003c');
+const linked = data.systems.filter((s) => s.u && s.f >= 0);
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>星图 · {SITE.name}</title>
+    <meta name="description" content="理性文库实验入口：全站星图。每一篇译文都是一个已殖民的星系。" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#010205" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <WarpArriveHead />
+  </head>
+  <body class="gx" data-phase="intro" data-level="galaxy">
+    <script type="application/json" id="gx-data" set:html={json} />
+
+    <canvas class="gx-canvas" id="gx-canvas"></canvas>
+    <div class="gx-static" id="gx-static" hidden></div>
+    <div class="gx-labels" id="gx-labels" aria-hidden="true"></div>
+    <div class="gx-captions" id="gx-captions" aria-hidden="true"></div>
+    <div class="gx-vignette" aria-hidden="true"></div>
+
+    <header class="gx-top gx-hud">
+      <nav class="gx-nav" aria-label="导航">
+        <a class="ui-btn" href="/lab/">← 实验室</a>
+        <a class="ui-btn" href="/">首页 →</a>
+      </nav>
+      <div class="gx-brand">
+        <b>星图</b><span>GALAXY · 理性文库</span>
+      </div>
+      <ul class="gx-res ui-readout" aria-label="资源">
+        <li><span>已译篇目</span><b id="r-pieces">0</b></li>
+        <li><span>章节</span><b id="r-chapters">0</b></li>
+        <li><span id="r-pod-label">播客分钟</span><b id="r-pod">0</b></li>
+        <li><span>术语</span><b id="r-terms">0</b></li>
+        <li><span>外部译本</span><b id="r-ext">0</b></li>
+      </ul>
+      <nav class="gx-tools" id="gx-tools" aria-label="页面">
+        <div class="gx-search">
+          <input id="gx-q" type="search" placeholder="搜索星系…" autocomplete="off" aria-label="搜索星系" />
+          <ul id="gx-results" hidden></ul>
+        </div>
+        <button type="button" class="ui-btn" id="gx-sound" aria-pressed="false">声音 <b>关</b></button>
+      </nav>
+    </header>
+
+    <aside class="gx-outliner gx-hud" id="gx-outliner" aria-label="势力">
+      <h2>势力 <span>FACTIONS</span><button type="button" class="ui-btn gx-fold" id="gx-fold" aria-label="收起势力栏" title="收起势力栏">‹ 收起</button><button type="button" class="ui-btn" id="gx-sheet-close" aria-label="收起">× 收起</button></h2>
+      <p class="gx-out-hint">点一个势力，镜头飞到它的星区</p>
+      <ul id="gx-factions"></ul>
+      <p class="gx-level ui-readout"><span>视图</span><b id="gx-level">星系 GALAXY</b></p>
+    </aside>
+    <button type="button" class="ui-btn gx-sheet-btn gx-hud" id="gx-sheet-btn">查看势力 ▴</button>
+    <button type="button" class="ui-btn gx-tab gx-hud" id="gx-tab" aria-label="展开势力栏"><b>势</b><b>力</b><span>›</span></button>
+
+    <section class="gx-log gx-hud" id="gx-log" aria-label="事件">
+      <h2>事件 · 点击飞往 <span>EVENTS</span></h2>
+      <ol id="gx-log-list"></ol>
+    </section>
+
+    <footer class="gx-time gx-hud" id="gx-time">
+      <button type="button" class="ui-btn is-primary" id="gx-play" aria-label="回放">▶ 回放</button>
+      <div class="gx-speed" role="group" aria-label="速度">
+        <button type="button" class="ui-btn" data-speed="1" aria-pressed="true" title="回放速度">1×</button>
+        <button type="button" class="ui-btn" data-speed="2" aria-pressed="false" title="回放速度">2×</button>
+        <button type="button" class="ui-btn" data-speed="3" aria-pressed="false" title="回放速度">3×</button>
+      </div>
+      <p class="gx-date ui-readout"><span>纪元</span><b id="gx-date">----.--.--</b></p>
+      <input id="gx-scrub" type="range" min="0" max="1000" value="1000" step="1" aria-label="时间轴" />
+    </footer>
+
+    <aside class="gx-panel" id="gx-panel" hidden aria-label="星系">
+      <button class="ui-btn gx-close" id="gx-panel-close" type="button" aria-label="关闭" title="关闭 (Esc)">×</button>
+      <p class="gx-kicker" id="p-kicker"></p>
+      <h2 id="p-title"></h2>
+      <p class="gx-en" id="p-en"></p>
+      <p class="gx-badges"><span class="gx-badge" id="p-badge"></span><span id="p-date"></span></p>
+      <p class="gx-line" id="p-line"></p>
+      <div class="gx-panel-row">
+        <button type="button" class="ui-btn" id="p-fly">飞往 ◎</button>
+        <a class="ui-btn is-primary gx-go" id="p-go" href="/">进入阅读 <span>→</span></a>
+      </div>
+    </aside>
+
+    <p class="gx-hint ui-hint gx-hud" id="gx-hint">
+      <span><b>拖动</b> 平移</span><span><b>右键拖动</b> 旋转</span><span><b>滚轮</b> 缩放</span><span><b>点击</b> 星系 查看</span><span><b>双击</b> 飞往</span>
+    </p>
+    <button class="ui-btn gx-skip" id="gx-skip" type="button">跳过开场 <span class="ui-en">SKIP</span></button>
+    <pre class="gx-stats" id="gx-stats" hidden></pre>
+
+    <nav class="gx-sr" aria-label="全部译文">
+      <ul>
+        {linked.map((s) => <li><a href={s.u}>{data.factions[s.f].name} · {s.t}</a></li>)}
+      </ul>
+    </nav>
+    <noscript><p class="gx-noscript">这个实验页面需要 JavaScript。<a href="/">返回首页</a></p></noscript>
+
+    <script>
+      import '../../lab/galaxy/main.ts';
+    </script>
+  </body>
+</html>

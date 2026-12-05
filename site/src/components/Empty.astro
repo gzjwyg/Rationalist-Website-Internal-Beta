@@ -1,0 +1,11 @@
+---
+interface Props {
+  what: string;
+}
+const { what } = Astro.props;
+---
+
+<div class="empty">
+  <p>还没有{what}。</p>
+  <p style="font-size:0.875rem">内容格式见仓库中的 <code>docs/CONTENT_FORMAT.md</code>；本地预览示例内容请运行 <code>npm run dev</code>。</p>
+</div>

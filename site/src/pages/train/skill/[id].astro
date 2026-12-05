@@ -1,0 +1,117 @@
+---
+import { SIGN_IN } from '../../../config.ts';
+// One skill (docs/PROGRESSION.md#difficulty-and-skills): the difficulty ladder of the pieces that
+// train it, ★1 to ★5, with what you have read and where you are; the rank ladder; its drills and
+// exams; and the history of your tested scores.
+import Base from '../../../layouts/Base.astro';
+import { getSiteData } from '../../../lib/content/load/index.ts';
+import { RULES, SKILLS, skillPoints } from '../../../lib/progression.ts';
+import '../../../styles/train.css';
+
+export function getStaticPaths() {
+  return SKILLS.map((s) => ({ params: { id: s.id } }));
+}
+
+const data = getSiteData();
+const skill = SKILLS.find((s) => s.id === Astro.params.id)!;
+const PER_TIER = 12;
+const tiers = RULES.difficulty.map((r) => {
+  const all = [...data.pieces.values()]
+    .filter((p) => p.skills.includes(skill.id) && p.difficulty.d === r.d)
+    .sort((a, b) => (b.meta.published ?? '').localeCompare(a.meta.published ?? ''));
+  return { rule: r, total: all.length, pieces: all.slice(0, PER_TIER).map((p) => ({ key: p.key, url: p.url, title: p.meta.title })) };
+});
+const drills = data.drills.filter((d) => d.skills.includes(skill.id));
+const exams = SIGN_IN ? data.exams.filter((e) => e.skills.includes(skill.id)) : [];
+---
+
+<Base title={`${skill.zh} · 训练场`} description={skill.about}>
+  <div class="wrap sk" data-skill-page={skill.id}>
+    <nav class="crumbs" aria-label="位置"><a href="/train/">训练场</a> / {skill.zh}</nav>
+    <header class="sk-head">
+      <span class="skill-badge" aria-hidden="true">{skill.zh.slice(0, 1)}</span>
+      <div>
+        <h1>{skill.zh} <small>{skill.en}</small></h1>
+        <p>{skill.about}</p>
+      </div>
+    </header>
+
+    <div class="sk-meters">
+      <div class="meter t-read"><span class="meter-k">熟练</span><span class="meter-bar"><i data-read-bar></i></span><span class="meter-v" data-read-v>未接触</span></div>
+      <div class="meter t-test"><span class="meter-k">实测</span><span class="meter-bar"><i data-test-bar></i><em data-test-first hidden></em></span><span class="meter-v" data-test-v>还没有实测</span></div>
+      <div class="sk-spark" data-spark hidden></div>
+    </div>
+
+    <section class="section">
+      <h2>难度阶梯</h2>
+      <p class="sk-note">每读完一篇，按难度得 {RULES.skill_points.slice(1).join(' / ')} 点熟练（★1–★5）。标着「你在这里」的一层正适合你，往上一层是挑战。</p>
+      <ol class="ladder">
+        {
+          [...tiers].reverse().map((t) => (
+            <li class={`rung d-${t.rule.d}`} data-tier={t.rule.d}>
+              <div class="rung-head">
+                <span class={`diff d-${t.rule.d}`}><span class="diff-stars" aria-hidden="true">{'★'.repeat(t.rule.d)}<i>{'★'.repeat(5 - t.rule.d)}</i></span><span class="diff-label">{t.rule.zh}</span></span>
+                <span class="rung-pts">每篇 +{skillPoints(t.rule.d)} 点</span>
+                <span class="rung-count" data-rung-count>{t.total} 篇</span>
+                <span class="rung-here" data-here hidden>你在这里</span>
+              </div>
+              {t.pieces.length > 0 ? (
+                <ul class="rung-list">
+                  {t.pieces.map((p) => (
+                    <li><a href={p.url} data-key={p.key} data-url={p.url}>{p.title}</a></li>
+                  ))}
+                  {t.total > t.pieces.length && <li class="rung-more"><a href="/library/">还有 {t.total - t.pieces.length} 篇 →</a></li>}
+                </ul>
+              ) : (
+                <p class="rung-empty">这一层还没有内容</p>
+              )}
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <section class="section">
+      <h2>等级</h2>
+      <ol class="ranks">
+        {RULES.skill_ranks.map((r, i) => (
+          <li data-rank={i}><b>{r.zh}</b><span>{r.points} 点</span></li>
+        ))}
+      </ol>
+    </section>
+
+    {
+      (drills.length > 0 || exams.length > 0 || skill.id === 'calibration') && (
+        <section class="section">
+          <h2>实测</h2>
+          <div class="skill-do sk-do">
+            {drills.map((d) => (
+              <a class="skill-drill" href={d.url} data-drill-id={d.id}>
+                <b>训练：{d.title}</b>
+                <small data-drill-best>{d.draw} 题 · 未练习</small>
+              </a>
+            ))}
+            {exams.map((e) => (
+              <a class="skill-drill skill-exam" href={e.url} data-exam-id={e.id}>
+                <b>考核：{e.title}</b>
+                <small data-exam-best>通过可升到 L{e.level} · 需要登录</small>
+              </a>
+            ))}
+            {skill.id === 'calibration' && (
+              <a class="skill-drill" href="/lab/?calibrate=1">
+                <b>校准题（实验室）</b>
+                <small>每题都计入「校准」的实测</small>
+              </a>
+            )}
+          </div>
+        </section>
+      )
+    }
+  </div>
+</Base>
+
+<script>
+  import { initSkillPage } from '../../../scripts/skill-page.ts';
+
+  initSkillPage(document.querySelector<HTMLElement>('[data-skill-page]')!);
+</script>

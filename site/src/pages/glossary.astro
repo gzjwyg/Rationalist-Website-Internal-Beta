@@ -1,0 +1,146 @@
+---
+import Base from '../layouts/Base.astro';
+import { getSiteData } from '../lib/content/load/index.ts';
+import { DOMAIN_LABEL } from '../lib/ui.ts';
+
+const data = getSiteData();
+const usage = new Map<string, number>();
+for (const p of data.pieces.values()) for (const id of p.terms) usage.set(id, (usage.get(id) ?? 0) + 1);
+
+const KIND_LABEL: Record<string, string> = { term: '术语', name: '人名·地名·魔法', title: '书名' };
+const terms = [...data.glossary].sort((a, b) => a.zh.localeCompare(b.zh, 'zh'));
+const kinds = ['term', 'name', 'title'].filter((k) => terms.some((t) => t.kind === k));
+const approved = terms.filter((t) => t.status === 'approved').length;
+---
+
+<Base title="术语表" description="理性主义与 AI 安全术语的中文译法">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>术语表</h1>
+      <p>
+        本站统一使用的译法，共 {terms.length} 条（已确认 {approved} 条，其余为待定译法）。翻译、问答和校对都以这里为准。
+        欢迎其他翻译组直接使用：<a href="/glossary.json" download>JSON</a> · <a href="/glossary.tsv" download>表格（TSV）</a>
+      </p>
+    </header>
+
+    <div class="g-bar follow-hdr" data-pagefind-ignore>
+      <input class="input g-q" type="search" placeholder="搜索中文或英文" aria-label="搜索术语" data-q />
+      <div class="seg" data-kinds role="group" aria-label="类别">
+        {kinds.map((k, i) => (
+          <button type="button" data-value={k} aria-pressed={i === 0 ? 'true' : 'false'}>
+            {KIND_LABEL[k]}<small>{terms.filter((t) => t.kind === k).length}</small>
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <dl class="glossary" data-pagefind-body data-pagefind-filter="类型:术语">
+      {
+        terms.map((t) => (
+          <div class="g-item" id={t.id} data-kind={t.kind} data-text={[t.zh, t.en, ...t.zh_variants, ...t.zh_avoid, ...t.en_variants].join(' ').toLowerCase()} hidden={t.kind !== kinds[0]}>
+            <dt>
+              <span class="gz">{t.zh}</span>
+              <span class="ge" lang="en">{t.en}</span>
+              {t.status === 'proposed' && <span class="badge machine_draft" title="译法尚未经团队确认">待定</span>}
+              {t.domain && DOMAIN_LABEL[t.domain] && <span class="badge">{DOMAIN_LABEL[t.domain]}</span>}
+              <a class="g-anchor" href={`#${t.id}`} aria-label="链接到此条" data-pagefind-ignore>#</a>
+            </dt>
+            <dd>
+              {t.note && <p>{t.note}</p>}
+              {(t.zh_variants.length > 0 || t.zh_avoid.length > 0 || t.en_variants.length > 0) && (
+                <p class="g-forms">
+                  {t.zh_variants.length > 0 && <span>也可作：{t.zh_variants.join('、')}</span>}
+                  {t.zh_avoid.length > 0 && <span>不采用：{t.zh_avoid.join('、')}</span>}
+                  {t.en_variants.length > 0 && <span lang="en">English: {t.en_variants.join(', ')}</span>}
+                </p>
+              )}
+              {t.see_also.length > 0 && (
+                <p class="g-forms">
+                  <span>
+                    参见：
+                    {t.see_also.map((s, i) => {
+                      const o = data.glossaryById.get(s);
+                      return o ? <>{i > 0 && '、'}<a href={`#${o.id}`} data-see={o.kind}>{o.zh}</a></> : null;
+                    })}
+                  </span>
+                </p>
+              )}
+              {(usage.get(t.id) ?? 0) > 0 && <p class="g-forms" data-pagefind-ignore>出现在 {usage.get(t.id)} 篇译文中</p>}
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+    <p class="empty" data-none hidden>没有找到。</p>
+  </div>
+</Base>
+
+<style>
+  /* The search and the categories stay under the header while the long list scrolls. */
+  .g-bar { position: sticky; top: var(--hdr, 3.25rem); z-index: 5; display: flex; flex-wrap: wrap; gap: 0.6rem 0.75rem; align-items: center; margin: 0 calc(-1 * var(--gutter)); padding: 0.6rem var(--gutter); background: var(--bg); border-bottom: 1px solid var(--border); }
+  .g-q { flex: 1 1 14rem; max-width: 20rem; }
+  .g-bar .seg small { margin-left: 0.3rem; font-size: 0.8em; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .g-bar .seg [aria-pressed='true'] small { color: inherit; }
+  /* Wide screens: two columns, read down like a printed glossary. */
+  .glossary { margin: 0; columns: 2 24rem; column-gap: 3rem; }
+  .g-item { break-inside: avoid; padding: 0.9rem 0.25rem; border-bottom: 1px solid var(--border); scroll-margin-top: 8.5rem; }
+  .g-item:target { background: var(--hl); border-radius: 6px; }
+  .g-item dt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
+  .gz { font-size: 1.125rem; font-weight: 700; }
+  .ge { color: var(--text-2); }
+  .g-anchor { margin-left: auto; color: var(--text-3); text-decoration: none; }
+  .g-item dd { margin: 0.35rem 0 0; color: var(--text-2); font-size: 0.9375rem; }
+  .g-item dd p { margin: 0.25rem 0; }
+  .g-forms { font-size: 0.8125rem; color: var(--text-3); display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; }
+</style>
+
+<script>
+  const q = document.querySelector<HTMLInputElement>('[data-q]')!;
+  const seg = document.querySelector<HTMLElement>('[data-kinds]')!;
+  const items = [...document.querySelectorAll<HTMLElement>('.g-item')];
+  const none = document.querySelector<HTMLElement>('[data-none]')!;
+  let kind = seg.querySelector<HTMLButtonElement>('button')?.dataset.value ?? 'term';
+
+  const apply = () => {
+    const text = q.value.trim().toLowerCase();
+    // A search looks across every category, so no category tab is selected meanwhile.
+    seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(!text && b.dataset.value === kind)));
+    let shown = 0;
+    for (const it of items) {
+      // While searching, look across all categories.
+      const ok = text ? it.dataset.text!.includes(text) : it.dataset.kind === kind;
+      it.hidden = !ok;
+      if (ok) shown++;
+    }
+    none.hidden = shown > 0;
+  };
+  const setKind = (k: string) => {
+    kind = k;
+    apply();
+  };
+  seg.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+    if (!b) return;
+    q.value = '';
+    setKind(b.dataset.value!);
+  });
+  q.addEventListener('input', apply);
+  // /glossary/?q=… opens with that search.
+  const initial = new URLSearchParams(location.search).get('q');
+  if (initial && !location.hash) {
+    q.value = initial;
+    apply();
+  }
+
+  // Deep links (#term-id) must show the right category.
+  const reveal = () => {
+    const el = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+    if (el?.classList.contains('g-item')) {
+      q.value = '';
+      setKind(el.dataset.kind!);
+      el.scrollIntoView({ block: 'start' });
+    }
+  };
+  window.addEventListener('hashchange', reveal);
+  reveal();
+</script>

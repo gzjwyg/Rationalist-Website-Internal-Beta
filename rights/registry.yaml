@@ -1,0 +1,6 @@
+# Rights for the sample content in examples/ (demo only).
+- id: example-original
+  holder: Rat-webs 演示
+  license: CC0-1.0
+  scope: [translate, host_full_text, audio]
+  notes: 示例内容由本仓库编写，不是任何已发表作品的译文。

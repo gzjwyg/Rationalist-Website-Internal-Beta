@@ -1,0 +1,67 @@
+// Display helpers shared by pages and components (build time only).
+
+import type { Person, Piece, Status } from './content/types.ts';
+
+export const STATUS_LABEL: Record<Status, string> = {
+  machine_draft: '机翻草稿',
+  reviewed: '已校对',
+  polished: '已精修',
+  unverified: '待核对',
+};
+
+export const STATUS_HELP: Record<Status, string> = {
+  machine_draft: '由 AI 翻译，尚未经人工校对，可能有错误。',
+  reviewed: 'AI 初译后，由人工逐段对照原文校对。',
+  polished: '经人工校对并润色，可作为参考译本。',
+  unverified: '所提供的译本未注明校对情况。',
+};
+
+export const DIR_STATUS_LABEL: Record<string, string> = {
+  complete: '已完结',
+  ongoing: '连载中',
+  partial: '部分完成',
+  stalled: '已停更',
+};
+
+export const DIR_KIND_LABEL: Record<string, string> = {
+  article: '文章',
+  fiction: '小说',
+  podcast: '播客',
+  book: '书籍',
+  video: '视频',
+  other: '其他',
+};
+
+export function names(list: Person[]): string {
+  return list.map((p) => p.name).join('、');
+}
+
+/** Reading time in minutes, assuming ~400 Chinese characters per minute. */
+export function readingMinutes(piece: Piece): number {
+  return Math.max(1, Math.round(piece.zhChars / 400));
+}
+
+export function formatDate(d?: string): string {
+  if (!d) return '';
+  const m = d.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[1]} 年 ${Number(m[2])} 月 ${Number(m[3])} 日` : d;
+}
+
+export function hostOf(url?: string): string {
+  if (!url) return '';
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}
+
+/** Glossary domains (glossary/*.yaml `domain`) as readers see them. */
+export const DOMAIN_LABEL: Record<string, string> = {
+  rationality: '理性',
+  bias: '认知偏误',
+  'ai-safety': 'AI 安全',
+  ea: '有效利他',
+  community: '社群',
+  hpmor: 'HPMOR',
+};

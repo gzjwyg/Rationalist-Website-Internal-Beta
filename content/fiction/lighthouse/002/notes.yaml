@@ -1,0 +1,14 @@
+- block: 3
+  kind: concept
+  title: 证据不是证明
+  body: 一个观察让某个假设"更可能"，并不等于证明它。证据的强弱取决于它在两个假设下出现的可能性之比。
+  links:
+    - title: 寻找能证明你错了的例子
+      href: /library/look-for-the-disconfirming-case/
+- block: 5
+  kind: concept
+  title: 让信念交房租
+  body: 一个信念应当预言某些可以观察到的事；什么也不预言的信念，没有资格"住"在你脑中。
+  links:
+    - title: 术语表：让信念交房租
+      href: /glossary/#making-beliefs-pay-rent

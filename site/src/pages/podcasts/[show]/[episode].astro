@@ -1,0 +1,39 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Reader from '../../../components/Reader.astro';
+import { getSiteData } from '../../../lib/content/load/index.ts';
+
+export function getStaticPaths() {
+  return getSiteData().shows.flatMap((s) =>
+    s.episodes.map((e) => ({ params: { show: s.slug, episode: e.key.split('/')[2] }, props: { key: e.key } })),
+  );
+}
+
+const data = getSiteData();
+const piece = data.pieces.get(Astro.props.key as string)!;
+const show = data.shows.find((s) => s.slug === Astro.params.show)!;
+---
+
+<Base title={`${piece.meta.title} · ${show.meta.title}`} description={piece.meta.summary}>
+  <Reader
+    piece={piece}
+    data={data}
+    searchType="播客"
+    crumbs={[
+      { href: '/podcasts/', label: '播客' },
+      { href: show.url, label: show.meta.title },
+    ]}
+  >
+    {
+      piece.meta.audio_url && (
+        <div slot="end" class="player" data-pagefind-ignore>
+          <audio controls preload="none" src={piece.meta.audio_url} data-player />
+          <label>
+            <input type="checkbox" data-follow checked />
+            跟随播放
+          </label>
+        </div>
+      )
+    }
+  </Reader>
+</Base>

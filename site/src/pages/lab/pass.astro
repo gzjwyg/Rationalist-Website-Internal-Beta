@@ -1,0 +1,89 @@
+---
+// /lab/pass/ — 研究员通行证 RESEARCHER PASS: the reader's clearance pass, made of their level's
+// material and built from their real progression, with an upgrade ceremony and a share image. Interactive code lives in src/lab/pass/; this page provides
+// markup and the build-time content list only.
+import '../../lab/pass/pass.css';
+import { SITE } from '../../config.ts';
+import { getSiteData } from '../../lib/content/load/index.ts';
+import { buildPassContent } from '../../lab/pass/data.ts';
+import WarpArriveHead from '../../lab/WarpArriveHead.astro';
+
+const json = JSON.stringify(buildPassContent(getSiteData())).replace(/</g, '\\u003c');
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>研究员通行证 · {SITE.name}</title>
+    <meta name="description" content="理性文库实验入口：根据你在本站的经验与等级生成的研究员通行证。" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#030507" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <WarpArriveHead />
+  </head>
+  <body class="pf" data-side="front">
+    <script type="application/json" id="pf-data" set:html={json} />
+
+    <canvas class="pf-canvas" id="pf-canvas"></canvas>
+    <div class="pf-static" id="pf-static" hidden></div>
+    <div class="pf-scan" aria-hidden="true"></div>
+
+    <!-- Readouts pinned to card corners (positioned from 3D). -->
+    <div class="pf-callouts" aria-hidden="true">
+      <p class="pf-co pf-co-r" data-anchor="1,0.86"><i></i><span>MATERIAL <b id="pf-mat">—</b></span></p>
+      <p class="pf-co pf-co-l" data-anchor="0,0.2"><span>CLEARANCE <b id="pf-tier">L0</b></span><i></i></p>
+    </div>
+
+    <header class="pf-top">
+      <nav class="pf-nav" aria-label="导航">
+        <a class="ui-btn" href="/lab/">← 实验室</a>
+        <a class="ui-btn" href="/me/">我的主页 →</a>
+      </nav>
+      <p class="pf-acct" id="pf-acct"></p>
+    </header>
+    <p class="pf-mark ui-readout"><b>{SITE.name}</b> / 研究员通行证 <span>CLEARANCE PASS</span></p>
+
+    <div class="pf-tools">
+      <button type="button" class="ui-btn" id="pf-sound" aria-pressed="false">声音 <b>关</b></button>
+      <a class="ui-btn" id="pf-2d" href="?static=1">切换 2D</a>
+    </div>
+
+    <p class="pf-demo ui-readout" id="pf-demo" hidden>DEMO · 示例数据</p>
+
+    <section class="pf-empty" id="pf-empty" hidden aria-label="开始">
+      <p>还没有任何经验。通行证只记录你真实完成的事：</p>
+      <a class="ui-link" href="/library/">读完一篇文章</a>
+      <a class="ui-link" href="/lab/?calibrate=1">完成一次校准</a>
+    </section>
+
+    <div class="pf-stamp" id="pf-stamp" hidden aria-live="polite">
+      <b>权限提升</b><span id="pf-stamp-lv">L0 → L1</span><small id="pf-stamp-mat"></small>
+    </div>
+
+    <footer class="pf-deck">
+      <p class="pf-xp ui-readout" id="pf-xp"></p>
+      <p class="ui-hint" id="pf-hint"></p>
+      <div class="pf-btns">
+        <button type="button" class="ui-btn" id="pf-flip">翻面 <span class="ui-en">看背面</span></button>
+        <button type="button" class="ui-btn is-primary" id="pf-share-btn">生成分享图</button>
+      </div>
+    </footer>
+
+    <dialog class="pf-share" id="pf-share">
+      <img id="pf-share-img" alt="研究员通行证分享图" />
+      <p class="pf-share-tip">手机上长按图片保存 · 图中不含精确时间</p>
+      <div class="pf-btns">
+        <a class="ui-btn is-primary" id="pf-share-dl" href="#" download>下载 PNG</a>
+        <button type="button" class="ui-btn" id="pf-share-close">关闭</button>
+      </div>
+    </dialog>
+
+    <pre class="pf-stats" id="pf-stats" hidden></pre>
+
+    <script>
+      import '../../lab/pass/main.ts';
+    </script>
+  </body>
+</html>

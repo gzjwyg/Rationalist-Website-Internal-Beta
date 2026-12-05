@@ -1,0 +1,20 @@
+---
+import type { Piece } from '../lib/content/types.ts';
+import { STATUS_HELP, STATUS_LABEL } from '../lib/ui.ts';
+
+interface Props {
+  piece: Piece;
+}
+const { piece } = Astro.props;
+const { status, model } = piece.meta;
+---
+
+<span class={`badge ${status}`} title={STATUS_HELP[status]}>{STATUS_LABEL[status]}</span>
+{
+  (status === 'machine_draft' || model) && (
+    <span class="badge ai" title={model ? `AI 翻译模型：${model}` : 'AI 生成内容'}>
+      {status === 'machine_draft' ? 'AI 生成' : 'AI 初译'}
+    </span>
+  )
+}
+{piece.example && <span class="badge example" title="演示用的示例内容，正式构建不会包含">示例</span>}

@@ -1,0 +1,100 @@
+---
+// /lab/core/ — 推理核心 REASONING CORE: an experimental entrance for the Q&A section.
+// Talks to the real POST /api/ask. Everything interactive lives in src/lab/core/.
+import '../../lab/core/core.css';
+import WarpArriveHead from '../../lab/WarpArriveHead.astro';
+import { ASK, SITE } from '../../config.ts';
+import { getSiteData } from '../../lib/content/load/index.ts';
+import { buildCoreData } from '../../lab/core/data.ts';
+
+const data = buildCoreData(getSiteData(), ASK.works[0]?.chapters ?? 0);
+const json = JSON.stringify(data).replace(/</g, '\\u003c');
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>推理核心 · {SITE.name}</title>
+    <meta name="description" content="理性文库实验入口：推理核心，向它提问，看它从哪里找到证据。" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#03050a" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <WarpArriveHead />
+  </head>
+  <body class="cr" data-mode="idle">
+    <script type="application/json" id="cr-data" set:html={json} />
+
+    <div class="cr-world" id="cr-world">
+      <div class="cr-static" id="cr-static" hidden></div>
+    </div>
+    <div class="cr-labels" id="cr-labels"></div>
+
+    <header class="cr-head">
+      <a class="cr-back ui-btn" href="/lab/">← 实验室</a>
+      <div class="cr-title"><b>推理核心</b><span>REASONING CORE · {SITE.nameEn}</span></div>
+      <nav class="cr-tools">
+        <a class="cr-real ui-btn" href="/ask/">问答 <span class="ui-en">ASK</span> →</a>
+        <button type="button" class="ui-btn" id="cr-sound" aria-pressed="false">声音 <b>关</b></button>
+      </nav>
+    </header>
+
+    <div class="cr-readout" aria-hidden="true">
+      <p><span>STATE</span><b id="cr-mode"></b></p>
+      <p><span>FIELD</span><b>本站 {data.counts.site} · HPMOR {data.counts.hpmor} 章 · 术语 {data.counts.terms}</b></p>
+      <p><span>TIER</span><b id="cr-tier">--</b></p>
+      <div class="cr-tier-sel" id="cr-tier-sel" role="group" aria-label="画质">
+        <span>画质</span>
+        <button type="button" class="ui-btn" data-tier="medium" title="切换到中画质">中</button>
+        <button type="button" class="ui-btn" data-tier="low" title="切换到低画质">低</button>
+        <button type="button" class="ui-btn" data-tier="static" title="切换到 2D 静态版">2D</button>
+      </div>
+    </div>
+
+    <aside class="cr-panel" id="cr-panel" aria-live="polite" aria-label="回答" hidden>
+      <div class="cr-panel-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <p class="cr-kicker">QUERY</p>
+      <p class="cr-echo" id="cr-echo"></p>
+      <p class="cr-status" id="cr-status"></p>
+      <div class="cr-answer" id="cr-answer"></div>
+      <div class="cr-err" id="cr-err" hidden>
+        <p id="cr-err-text"></p>
+        <button type="button" class="ui-btn is-primary" id="cr-retry">重试 <span class="ui-en">RETRY</span></button>
+      </div>
+      <ol class="cr-cites" id="cr-cites" hidden></ol>
+      <p class="cr-foot" id="cr-foot" hidden></p>
+    </aside>
+
+    <section class="cr-dock">
+      <div class="cr-suggest" id="cr-suggest"></div>
+      <form class="cr-form" id="cr-form" autocomplete="off">
+        <label for="cr-q">&gt;</label>
+        <input id="cr-q" type="text" placeholder="向推理核心提问" maxlength="1000" spellcheck="false" enterkeyhint="send" />
+        <button type="submit" class="ui-btn is-primary" id="cr-send">发送 <span class="ui-en">⏎</span></button>
+      </form>
+      <div class="cr-controls">
+        <div class="cr-seg" id="cr-scope" role="group" aria-label="范围">
+          <span>范围</span>
+          {ASK.scopes.map((s) => <button type="button" class="ui-btn" data-value={s.key} title={`只在「${s.label}」里找证据`}>{s.label}</button>)}
+        </div>
+        <label class="cr-dial" id="cr-dial">
+          <span>防剧透<i> · 读到</i></span>
+          <input id="cr-dial-input" type="range" min="0" max="123" step="1" aria-label="HPMOR 阅读进度（最右为已读完）" />
+          <output id="cr-dial-out">CH-08</output>
+        </label>
+      </div>
+      <p class="ui-hint cr-hint" id="cr-hint"></p>
+    </section>
+
+    <div class="cr-card" id="cr-card" role="dialog" aria-label="引文" hidden></div>
+    <i class="cr-card-link" id="cr-card-link" hidden></i>
+    <pre class="cr-stats" id="cr-stats" hidden></pre>
+
+    <noscript><p class="cr-noscript">这个实验页面需要 JavaScript。<a href="/ask/">前往问答</a></p></noscript>
+
+    <script>
+      import '../../lab/core/main.ts';
+    </script>
+  </body>
+</html>

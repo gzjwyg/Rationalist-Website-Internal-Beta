@@ -1,0 +1,58 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../config.ts';
+import { STATUS_HELP, STATUS_LABEL } from '../lib/ui.ts';
+import { STATUSES } from '../lib/content/types.ts';
+---
+
+<Base title="关于本站" description={`${SITE.name}：${SITE.tagline}`}>
+  <div class="narrow prose">
+    <header class="page-head">
+      <h1>关于本站</h1>
+      <p>{SITE.tagline}。</p>
+    </header>
+
+    <p>
+      我们翻译理性主义与 AI 安全相关的文章、小说和播客，希望让感兴趣的中文读者能方便地读到准确的原始材料，
+      而不是只听到二手转述。本站是非商业项目，译文版权归原作者所有。
+    </p>
+
+    <h2 id="status">翻译状态说明</h2>
+    <p>每篇译文都标明了它经过了哪些步骤：</p>
+    <ul>
+      {
+        STATUSES.map((s) => (
+          <li>
+            <span class={`badge ${s}`}>{STATUS_LABEL[s]}</span> {STATUS_HELP[s]}
+          </li>
+        ))
+      }
+    </ul>
+    <p>
+      标有 <span class="badge ai">AI 生成</span> 或 <span class="badge ai">AI 初译</span> 的内容由人工智能生成或参与生成。
+      对照阅读模式可以随时核对英文原文；发现问题，请点击段落右侧的 ⋯ →「报告问题」。
+    </p>
+
+    <h2>术语</h2>
+    <p>
+      所有译文和问答使用同一份<a href="/glossary/">术语表</a>。人名、地名、魔法名词沿用人民文学出版社《哈利·波特》中译本。
+      术语表可以下载（<a href="/glossary.json">JSON</a> / <a href="/glossary.tsv">TSV</a>），欢迎其他翻译组使用。
+    </p>
+
+    <h2>问答是怎么工作的</h2>
+    <p>
+      问答服务在英文原著、读者讨论和本站文库中检索相关段落，再由 AI 用中文回答。资料保留英文原文，只翻译回答本身；
+      每个回答都附上引用，引文同时给出英文原文和中文译文。设置「我读到了第几章」后，回答不会涉及之后的剧情。
+    </p>
+
+    <h2>你的数据</h2>
+    <p>阅读进度、设置和对话记录只保存在你自己的浏览器里。只有你主动提交的问题、反馈和问题报告会发送到服务器。</p>
+
+    <h2 id="contact">联系与参与</h2>
+    <p>
+      想参与校对或翻译、发现版权问题、或者知道我们遗漏的译本，欢迎联系
+      {SITE.contactEmail ? <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a> : '（联系方式待补充）'}。
+      收到版权方的要求，我们会尽快处理。
+    </p>
+  </div>
+</Base>

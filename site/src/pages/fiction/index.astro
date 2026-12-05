@@ -1,0 +1,47 @@
+---
+import Base from '../../layouts/Base.astro';
+import Empty from '../../components/Empty.astro';
+import { getSiteData } from '../../lib/content/load/index.ts';
+
+const data = getSiteData();
+---
+
+<Base title="小说" description="理性主义小说的中文译文">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>小说</h1>
+      <p>理性主义小说的中文译本。章节里的「概念」注释会链接到文库中解释相关思维方法的文章。</p>
+    </header>
+    {
+      data.works.length === 0 ? (
+        <Empty what="小说" />
+      ) : (
+        <div class="cards">
+          {data.works.map((w) => (
+            <a class="card" href={w.url} data-work={w.slug} data-total={w.chapters.length}>
+              <h3>{w.meta.title}</h3>
+              {w.meta.title_en && <p class="en" lang="en">{w.meta.title_en}</p>}
+              {w.meta.description && <p>{w.meta.description}</p>}
+              <div class="meta">
+                {w.example && <span class="badge example">示例</span>}
+                {w.meta.author && <span>{w.meta.author}</span>}
+                <span>已译 {w.chapters.length} 章</span>
+                <span>{w.meta.status === 'complete' ? '已完结' : '连载中'}</span>
+                <span data-read-count />
+              </div>
+            </a>
+          ))}
+        </div>
+      )
+    }
+  </div>
+</Base>
+
+<script>
+  import { readChapters } from '../../scripts/store.ts';
+  document.querySelectorAll<HTMLElement>('[data-work]').forEach((card) => {
+    const n = readChapters(card.dataset.work!).size;
+    const out = card.querySelector('[data-read-count]');
+    if (n && out) out.textContent = `已读 ${n} 章`;
+  });
+</script>

@@ -1,0 +1,58 @@
+# Sample drill for the demo (examples/ only). Format: docs/PROGRESSION.md#drills.
+# Placeholder content: the team will write the real drills.
+title: 区间与把握 · 示例
+summary: 给数字一个 90% 区间，给说法一个为真的概率。校准良好的人，90% 的区间大约九成会命中。
+skills: [calibration]
+difficulty: 2
+draw: 8
+questions:
+  - id: everest
+    kind: interval
+    q: 珠穆朗玛峰的海拔（2020 年中尼联合测量）是多少米？
+    answer: 8849
+    unit: 米
+    explain: 2020 年公布的新高程是 8848.86 米。
+  - id: moon
+    kind: interval
+    q: 地球到月球的平均距离是多少千米？
+    answer: 384400
+    unit: 千米
+    explain: 约 38.44 万千米，大约是地球周长的 9.6 倍。
+  - id: bones
+    kind: interval
+    q: 成年人全身一共有多少块骨头？
+    answer: 206
+    unit: 块
+    explain: 成年人通常是 206 块；新生儿更多，有些会在成长中融合。
+  - id: sunlight
+    kind: interval
+    q: 太阳光到达地球大约需要多少秒？
+    answer: 499
+    unit: 秒
+    explain: 约 8 分 19 秒，也就是 499 秒左右。
+  - id: olympics
+    kind: interval
+    q: 第一届现代奥运会是哪一年举办的？
+    answer: 1896
+    unit: 年
+    explain: 1896 年，在雅典。
+  - id: bats
+    kind: probability
+    q: 蝙蝠是瞎子，只能靠回声定位。
+    answer: false
+    explain: 蝙蝠都有视力，很多种类视力还不错；回声定位是补充，不是替代。
+  - id: chimp
+    kind: probability
+    q: 人类和黑猩猩的 DNA 序列有超过 95% 相同。
+    answer: true
+    explain: 按常用的比对方法约为 98% 到 99%。
+  - id: goldfish
+    kind: probability
+    q: 金鱼的记忆只有大约三秒。
+    answer: false
+    explain: 实验显示金鱼能记住训练内容数周到数月。
+  - id: giraffe
+    kind: probability
+    q: 长颈鹿的颈椎骨数量和人类一样，都是 7 节。
+    answer: true
+    explain: 绝大多数哺乳动物都是 7 节颈椎，长颈鹿只是每一节特别长。

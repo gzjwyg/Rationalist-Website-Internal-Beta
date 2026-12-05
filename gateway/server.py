@@ -1,0 +1,779 @@
+"""Archive and internal group review workspace for a built Rat-webs site."""
+import csv
+import hashlib
+import hmac
+import html
+import io
+import json
+import mimetypes
+import os
+import re
+import secrets
+import sqlite3
+import time
+from contextlib import closing, contextmanager
+from http.cookies import CookieError, SimpleCookie
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import BoundedSemaphore
+from urllib.parse import parse_qsl, quote, unquote, urlsplit
+
+from bs4 import BeautifulSoup
+from dashboard import DASHBOARD, PERIODS, dashboard_page, media_catalog
+from panel import Panel, ROLES
+from team_pages import Pages, JOIN, counts, summary_table
+from import_terms import read_canonical
+
+
+ASSETS = Path(__file__).resolve().parent
+STATIC_MIME = {
+    ".js": "application/javascript", ".mjs": "application/javascript", ".css": "text/css",
+    ".json": "application/json", ".wasm": "application/wasm", ".woff2": "font/woff2",
+    ".svg": "image/svg+xml",
+}
+PUBLIC_PODCAST = Path(os.environ.get("REVIEW_PUBLIC_PODCAST", ASSETS / "public_podcast"))
+PODCAST_SHOW = os.environ.get("REVIEW_PODCAST_SHOW", "thinking-out-loud")
+PODCAST_EPISODE = os.environ.get("REVIEW_PODCAST_EPISODE", "001-calibration")
+PODCAST_PAGES = {
+    "/podcasts": "catalog.html",
+    f"/podcasts/{PODCAST_SHOW}": "show.html",
+    f"/podcasts/{PODCAST_SHOW}/{PODCAST_EPISODE}": "episode.html",
+}
+PODCAST_ASSETS = {
+    "/podcasts/assets/sample.mp3": ("sample.mp3", "audio/mpeg"),
+    "/podcasts/assets/player-v1.css": ("player-v1.css", "text/css; charset=utf-8"),
+    "/podcasts/assets/player-v1.js": ("player-v1.js", "text/javascript; charset=utf-8"),
+}
+COOKIE = "__Host-rat-review"
+STATES = {"pending": "待筛", "keep": "入选", "later": "暂缓"}
+RATINGS = {
+    "popularity": ("大众度", "1 分面向小众读者，5 分适合广泛读者。"),
+    "recommendation": ("推荐度", "1 分推荐意愿低，5 分强烈推荐。"),
+}
+EMPTY_DECISION = {"state": "pending", "note": "", "updated": 0, "popularity": None, "recommendation": None}
+SOURCES = {"sample": "本站演示稿", "lesswrong": "LessWrong", "putanumonit": "Putanumonit", "ssc": "Slate Star Codex", "acx": "Astral Codex Ten"}
+REVIEW = {"polished": "已精修", "reviewed": "已校对", "unreviewed": "待审校", "needs_review": "需复核", "ai_draft_awaiting_human_review": "待人工审校"}
+COLLECTIONS = {"completed_lw": "主译稿", "trial_001": "早期试译", "blog_trial_001": "试译"}
+DAYS = 30 * 86400
+SPEED_SIZES = (64 * 1024, 256 * 1024, 1024 * 1024, 4 * 1024 * 1024)
+SPEED_BYTES = memoryview(os.urandom(SPEED_SIZES[-1]))
+SPEED_SLOTS = BoundedSemaphore(2)
+
+
+def esc(text):
+    return html.escape(str(text or ""), quote=True)
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def read_url(version):
+    return "/review/read/" + version + "/"
+
+
+def rating_controls(name, current):
+    title, hint = RATINGS[name]
+    choices = []
+    for score in (None, 1, 2, 3, 4, 5):
+        value = "" if score is None else str(score)
+        label = value or "未评"
+        accessible = f"{score} 分" if score is not None else "未评分"
+        checked = " checked" if score == current else ""
+        choices.append(f'<label><input type="radio" name="{name}" value="{value}" aria-label="{accessible}"{checked}>'
+                       f'<span>{label}</span></label>')
+    return (f'<fieldset class="rw-score" aria-describedby="{name}-hint"><legend>{title}</legend>'
+            f'<p id="{name}-hint">{hint}</p><div class="rw-score-options">{"".join(choices)}</div></fieldset>')
+
+
+def rating_filter(name):
+    options = "".join(f'<option value="{score}">{score} 分</option>' for score in range(1, 6))
+    minimums = "".join(f'<option value="min{score}">至少 {score} 分</option>' for score in range(2, 5))
+    return (f'<label>{RATINGS[name][0]}<select name="{name}"><option value="">不限</option>'
+            f'<option value="unrated">未评分</option><option value="rated">已评分</option>'
+            f'<optgroup label="指定分数">{options}</optgroup><optgroup label="最低分数">{minimums}</optgroup></select></label>')
+
+
+class Archive:
+    def __init__(self, root, expected_manifest):
+        self.root = root.resolve()
+        raw = (root / "manifest.json").read_bytes()
+        if digest(raw) != expected_manifest:
+            raise ValueError("Archive manifest digest mismatch")
+        manifest = json.loads(raw)
+        if manifest["schema"] != "lw-trans.completed-bodies-export/1":
+            raise ValueError("Unsupported archive")
+        self.groups, self.versions, self.aliases, self.files = {}, {}, {}, {}
+        for item in manifest["articles"]:
+            self.add(item)
+        if len(self.groups) != manifest["counts"]["unique_articles"]:
+            raise ValueError("Archive article count mismatch")
+        self.ordered = list(self.versions)
+        self.positions = {key: i for i, key in enumerate(self.ordered)}
+
+    def add(self, item):
+        pid, source, collection = item["post_id"], item["source"], item["collection"]
+        if source not in SOURCES or collection not in COLLECTIONS or item["source_type"] != "body":
+            raise ValueError("Unexpected archive source")
+        key = collection + "-" + pid.replace(":", "-")
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", key) or key in self.versions:
+            raise ValueError("Duplicate or invalid version ID")
+        url = urlsplit(item["page_url"])
+        if url.scheme not in {"http", "https"} or not url.hostname:
+            raise ValueError("Invalid source URL")
+        file = item["files"]["reader"]
+        path = (self.root / file["path"]).resolve()
+        if not path.is_relative_to(self.root) or digest(path.read_bytes()) != file["sha256"]:
+            raise ValueError("Reader is missing or differs from the archive: " + key)
+        self.files[key] = (path, file["sha256"])
+        group = source + ":" + pid
+        book = item.get("booklist_selection") or {}
+        terms = dict.fromkeys((book.get("topic_tags") or []) + (item.get("tags_en") or []))
+        if group not in self.groups:
+            self.groups[group] = {"title":item["title_zh"], "en":item["title_en"], "author":item.get("author"),
+                                  "source":SOURCES[source], "source_key":source, "pid":pid, "topics":list(terms),
+                                  "rank":book.get("booklist_order"), "book_title":book.get("booklist_title_zh"), "versions":[]}
+        row = {"id":key, "group":group, "title":item["title_zh"], "en":item["title_en"], "author":item.get("author"),
+               "source":SOURCES[source], "url":item["page_url"], "kind":COLLECTIONS[collection],
+               "review":REVIEW.get(item.get("review_status"), "待审校")}
+        self.groups[group]["versions"].append(key)
+        self.versions[key] = row
+        for alias in (pid.replace(":", "-"), item.get("slug"), url.path.strip("/").split("/")[-1]):
+            if alias and re.fullmatch(r"[A-Za-z0-9_-]+", alias):
+                self.aliases.setdefault(alias, key)
+
+
+class Store:
+    def __init__(self, folder, link_hash):
+        self.path = folder / "screening.sqlite3"
+        self.link_hash = link_hash
+        with self.db() as db:
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS decisions(version TEXT PRIMARY KEY, state TEXT NOT NULL, note TEXT NOT NULL, updated INTEGER NOT NULL);
+                CREATE TABLE IF NOT EXISTS sessions(digest TEXT PRIMARY KEY, gate TEXT NOT NULL, expires INTEGER NOT NULL);
+                CREATE TABLE IF NOT EXISTS ratings (
+                    version TEXT NOT NULL,
+                    dimension TEXT NOT NULL CHECK (dimension IN ('popularity','recommendation')),
+                    score INTEGER NOT NULL CHECK (typeof(score) = 'integer' AND score BETWEEN 1 AND 5),
+                    updated INTEGER NOT NULL,
+                    PRIMARY KEY (version, dimension)
+                );
+            """)
+
+    @contextmanager
+    def db(self):
+        with closing(sqlite3.connect(self.path, timeout=10)) as conn, conn:
+            yield conn
+
+    def enter(self, token):
+        if not isinstance(token, str) or not hmac.compare_digest(digest(token.encode()), self.link_hash):
+            return None
+        session = secrets.token_urlsafe(32)
+        now = int(time.time())
+        with self.db() as db:
+            db.execute("DELETE FROM sessions WHERE expires <= ? OR gate != ?", (now, self.link_hash))
+            db.execute("INSERT INTO sessions VALUES(?,?,?)", (digest(session.encode()), self.link_hash, now + DAYS))
+        return session
+
+    def allowed(self, raw):
+        jar = SimpleCookie()
+        try:
+            jar.load(raw or "")
+            val = jar[COOKIE].value
+        except (CookieError, KeyError, ValueError):
+            return False
+        if not re.fullmatch(r"[A-Za-z0-9_-]{43}", val):
+            return False
+        with self.db() as db:
+            return bool(db.execute("SELECT 1 FROM sessions WHERE digest=? AND gate=? AND expires>?",
+                                   (digest(val.encode()), self.link_hash, int(time.time()))).fetchone())
+
+    def selections(self):
+        with self.db() as db:
+            db.execute("BEGIN")
+            choices = {key: dict(EMPTY_DECISION, state=state, note=note, updated=updated)
+                       for key, state, note, updated in db.execute("SELECT version,state,note,updated FROM decisions")}
+            for key, dimension, score, updated in db.execute("SELECT version,dimension,score,updated FROM ratings"):
+                if key not in choices:
+                    choices[key] = EMPTY_DECISION.copy()
+                choices[key][dimension] = score
+                choices[key]["updated"] = max(choices[key]["updated"], updated)
+            return choices
+
+    def save(self, key, state=None, note=None, ratings=None):
+        updated = int(time.time())
+        with self.db() as db:
+            if state is not None or note is not None:
+                db.execute("""
+                    INSERT INTO decisions(version,state,note,updated)
+                    VALUES(:key, coalesce(:state,'pending'), coalesce(:note,''), :updated)
+                    ON CONFLICT(version) DO UPDATE SET
+                        state=coalesce(:state, decisions.state),
+                        note=coalesce(:note, decisions.note),
+                        updated=excluded.updated
+                """, {"key": key, "state": state, "note": note, "updated": updated})
+                db.execute("DELETE FROM decisions WHERE version=? AND state='pending' AND note=''", (key,))
+            for dimension, score in (ratings or {}).items():
+                if score is None:
+                    db.execute("DELETE FROM ratings WHERE version=? AND dimension=?", (key, dimension))
+                else:
+                    db.execute("INSERT INTO ratings(version,dimension,score,updated) VALUES(?,?,?,?) "
+                               "ON CONFLICT(version,dimension) DO UPDATE SET score=excluded.score,updated=excluded.updated",
+                               (key, dimension, score, updated))
+
+
+class Site:
+    def __init__(self, archive, store, web, origin, panel=None, glossary=None):
+        self.archive, self.store, self.web, self.origin = archive, store, web.resolve(), origin
+        self.panel = panel
+        self.media_catalog = media_catalog(self.web)
+        if panel:
+            panel.traffic.register_media(self.media_catalog)
+        self.article_index = {key: (group["title"], read_url(group["versions"][0]))
+                              for key, group in archive.groups.items()}
+        for source in (self.web / "library").glob("*/index.html"):
+            slug = source.parent.name
+            if slug in archive.aliases:
+                continue
+            title = BeautifulSoup(source.read_bytes(), "html.parser").find("h1")
+            if title:
+                self.article_index["native:" + slug] = (title.get_text(" ", strip=True), "/library/" + quote(slug) + "/")
+        page = BeautifulSoup((web / "library/index.html").read_text("utf8"), "html.parser")
+        main = page.select_one("main#main")
+        if not main or not page.select_one("header.site-header"):
+            raise ValueError("Expected a Rat-webs guest site")
+        main.clear()
+        main.append("__SCREENING_MAIN__")
+        page.title.string = "__SCREENING_TITLE__"
+        for t in page.select('script[src*="/api/companion/"], companion-dock, script[type="speculationrules"], script[type="module"]:not([src]), link[rel=alternate]'):
+            t.decompose()
+        for group in page.select('#settings [data-pref="mode"], #settings [data-pref="terms"]'):
+            heading = group.find_previous_sibling("h2")
+            if heading:
+                heading.decompose()
+            group.decompose()
+        for note in page.select("#settings .panel-note:not([data-no-serif])"):
+            note.decompose()
+        page.head.append(page.new_tag("meta", attrs={"name":"robots","content":"noindex,nofollow,noarchive"}))
+        page.head.append(page.new_tag("link", attrs={"rel":"stylesheet","href":"/review/assets/review.css"}))
+        page.body.append(page.new_tag("script", attrs={"src":"/review/assets/review.js","defer":""}))
+        if panel:
+            page.head.append(page.new_tag("link", attrs={"rel":"stylesheet","href":"/review/assets/team.css"}))
+            page.body.append(page.new_tag("script", attrs={"src":"/review/assets/team.js","defer":""}))
+        self.shell = str(page)
+        self.pages = Pages(self,panel,glossary) if panel else None
+
+    def wrap(self, title, main):
+        return self.shell.replace("__SCREENING_TITLE__", esc(title)+" · 理性文库").replace("__SCREENING_MAIN__", main)
+
+    def visit_kind(self, route):
+        path = route.rstrip("/").removesuffix("/index.html").rstrip("/")
+        if match := re.fullmatch(r"/review/read/([A-Za-z0-9_-]+)", path):
+            version = self.archive.versions.get(match[1])
+            return ("article", version["group"]) if version else None
+        if path == "/review" or path.startswith(("/review/", "/admin", "/staff/", "/internal/", "/api/")):
+            return None
+        if match := re.fullmatch(r"/library/([^/]+)", path):
+            alias = self.archive.aliases.get(match[1])
+            if alias:
+                return "article", self.archive.versions[alias]["group"]
+            key = "native:" + match[1]
+            if key in self.article_index:
+                return "article", key
+        media = self.media_catalog.get(path)
+        if media:
+            kind = "podcast" if media.category == "podcasts" and media.level == "detail" else "page"
+            return kind, path
+        return "page", None
+
+    def catalog(self, choices=None):
+        admin_link = '<a href="/review/dashboard/">站务后台</a><a href="/review/participants/">参与成员</a><a href="/review/feedback/">改进建议</a>' if self.panel and choices is None else ''
+        if choices is None:
+            choices = self.store.selections()
+        rows = []
+        for group in self.archive.groups.values():
+            versions = [self.archive.versions[i] for i in group["versions"]]
+            links, statuses = [], []
+            primary = versions[0]
+            for v in versions:
+                selection = choices.get(v["id"], EMPTY_DECISION)
+                state = selection["state"]
+                statuses.append(state)
+                attrs = [f'data-state="{esc(state)}"']
+                if v["title"] != primary["title"]:
+                    attrs.append(f'data-title="{esc(v["title"])}"')
+                scores = []
+                for name, (label, _) in RATINGS.items():
+                    if selection[name] is not None:
+                        attrs.append(f'data-{name}="{selection[name]}"')
+                        scores.append(f'{label} {selection[name]}')
+                summary = f'<small class="rw-version-scores">{" · ".join(scores)}</small>' if scores else ""
+                links.append(f'<a href="{read_url(v["id"])}" class="rw-version" {" ".join(attrs)}>'
+                             f'{esc(v["kind"])} · {STATES[state]}{summary}</a>')
+            author = group["author"] if group["author"] not in ("Unknown", None) else ""
+            tags = " · ".join([s for s in [group["source"],author,"、".join(group["topics"])] if s])
+            extra = group["book_title"] if group["book_title"] != group["title"] else ""
+            search = " ".join(filter(None,[group["title"],group["en"],extra,group["pid"],tags]+[v["title"] for v in versions[1:]]))
+            rows.append(f'<li data-work data-source="{esc(group["source_key"])}" data-state="{esc(" ".join(statuses))}" data-search="{esc(search)}">'
+                        f'<div><h2><a href="{read_url(primary["id"])}">{esc(primary["title"])}</a></h2><p lang="en">{esc(group["en"])}</p>'
+                        f'<p class="rw-meta">{esc(tags)}</p></div><div class="rw-versions">{"".join(links)}</div></li>')
+        options = "".join(f'<option value="{key}">{name}</option>' for key,name in SOURCES.items())
+        total, n = len(rows), len(self.archive.versions)
+        picks = [c for key,c in choices.items() if key in self.archive.versions]
+        reviewed = sum(c["state"] != "pending" for c in picks)
+        rated = sum(all(c[name] is not None for name in RATINGS) for c in picks)
+        filters = "".join(rating_filter(name) for name in RATINGS)
+        main = f'''<section class="wrap rw-screen"><header class="page-head"><h1>译稿筛查</h1><p>{total} 篇文章，{n} 份完整译稿。已标记入选或暂缓 {reviewed} 份，完成两项评分 {rated} 份。</p></header>
+        <form class="rw-search" action="/library/"><label>查找文章<input name="q" type="search" placeholder="标题、作者、主题或文章 ID"></label>
+        <label>来源<select name="source"><option value="">全部来源</option>{options}</select></label>
+        <label>筛查状态<select name="state"><option value="">全部状态</option><option value="pending">待筛</option><option value="keep">入选</option><option value="later">暂缓</option></select></label>{filters}</form>
+        <div class="rw-actions"><output id="rw-count" aria-live="polite">{total} 篇</output><nav aria-label="文库工具">{admin_link}<a href="/review/speed/" data-no-prefetch>网络测速</a><a href="/review/selections.csv" download>导出筛选结果</a></nav></div>
+        <ul class="rw-list">{"".join(rows)}</ul><p id="rw-none" hidden>没有符合条件的文章。</p></section>'''
+        return self.wrap("译稿筛查", main)
+
+    def reader(self, key, choices=None, group_stats="", reviewer="owner"):
+        v = self.archive.versions[key]
+        pick = (self.store.selections() if choices is None else choices).get(key, EMPTY_DECISION)
+        group = self.archive.groups[v["group"]]
+        pos = self.archive.positions[key]
+        order = self.archive.ordered
+        prev = f'<a href="{read_url(order[pos-1])}">上一份</a>' if pos else ""
+        nxt = f'<a href="{read_url(order[pos+1])}">下一份</a>' if pos+1 < len(order) else ""
+        alternates = " · ".join(f'<a href="{read_url(other)}">切换到{esc(self.archive.versions[other]["kind"])}</a>' for other in group["versions"] if other != key)
+        options = "".join(f'<option value="{k}"{" selected" if pick["state"]==k else ""}>{s}</option>' for k,s in STATES.items())
+        scores = "".join(rating_controls(name, pick[name]) for name in RATINGS)
+        control = f'''<form class="rw-pick" data-version="{esc(key)}" data-reviewer="{esc(reviewer)}" method="post" action="/review/decision">
+        <div class="rw-ratings">{scores}</div><label>我的筛选<select name="state">{options}</select></label>
+        <label class="rw-note">筛查备注<textarea name="note" maxlength="2000" rows="1" placeholder="记下选择理由或待核对的段落">{esc(pick["note"])}</textarea></label>
+        <button type="submit" class="btn primary" disabled>保存</button><output aria-live="polite"></output></form>''' if reviewer else '<p><a href="/review/identify/">用昵称登录后评分</a></p>'
+        main = f'''<section class="wrap rw-screen rw-reading rw-article"><nav class="rw-reader-nav" aria-label="译稿导航"><a href="/library/" data-return>返回目录</a>{prev}{nxt}{alternates}<a href="/review/speed/" data-no-prefetch>网络测速</a></nav>
+        <header class="page-head"><h1>{esc(v["title"])}</h1><p>{esc(v["en"])}</p><p class="rw-meta">{esc(v["author"])} · {esc(v["source"])} · {esc(v["kind"])} · {esc(v["review"])} · <a href="{esc(v["url"])}" target="_blank" rel="noopener noreferrer">原文 ↗</a></p></header>{control}{group_stats}
+        <iframe id="rw-body" title="中文正文" src="/review/text/{quote(key)}/" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
+        <nav class="rw-reader-nav"><a href="/library/" data-return>返回目录</a>{prev}{nxt}</nav></section>'''
+        return self.wrap(v["title"], main)
+
+    def export(self, choices=None):
+        if choices is None:
+            choices = self.store.selections()
+        out = io.StringIO(newline="")
+        w = csv.writer(out)
+        w.writerow(["版本 ID","文章 ID","中文标题","译稿","筛查状态","筛查备注","原文链接",*[label for label, _ in RATINGS.values()]])
+        def safe(value):
+            return "'" + value if value.lstrip().startswith(("=", "+", "-", "@")) else value
+        for k,v in self.archive.versions.items():
+            s = choices.get(k, EMPTY_DECISION)
+            row = [k,self.archive.groups[v["group"]]["pid"],v["title"],v["kind"],STATES[s["state"]],s["note"],v["url"]]
+            w.writerow([safe(x) for x in row] + [s[name] for name in RATINGS])
+        return out.getvalue().encode("utf-8-sig")
+
+    def speed(self):
+        template = (ASSETS / "speed.html").read_text("utf8")
+        return self.wrap("网络测速", template.replace("__SIZES__", ",".join(map(str, SPEED_SIZES))))
+
+
+GATE = """<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>译稿筛查 · 理性文库</title>
+<style>body{max-width:34rem;margin:20vh auto;padding:1rem;font:17px/1.7 system-ui,sans-serif;color:#26352a;background:#faf9f5}</style><h1>理性文库</h1><p id="msg">正在打开译稿筛查。</p>
+<script>(async () => {
+  const token = location.hash.slice(1);
+  const path = location.pathname.endsWith("/") ? location.pathname.slice(0,-1) : location.pathname;
+  const dashboard = path === "/review/dashboard" || path === "/review/dashboard/open";
+  const destination = dashboard ? "/review/dashboard/" : ["/review/speed", "/review/participants", "/review/feedback"].includes(path) ? path + "/" : "/library/";
+  history.replaceState(null, "", location.pathname);
+  const msg = document.querySelector("#msg");
+  if (!token) { msg.textContent = dashboard ? "站务后台仅限管理员。请用管理员专属入口在此浏览器打开。" : "请使用你的专属测试链接打开文库。"; return; }
+  try {
+    const r = await fetch("/review/enter", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({token})});
+    if (r.ok) location.replace(destination);
+    else msg.textContent = "测试链接无效，请打开原来的完整链接。";
+  } catch { msg.textContent = "连接暂时失败，请重新打开完整测试链接。"; }
+})();</script></html>"""
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "RatReview"
+
+    def log_message(self, *_):
+        pass
+
+    def reply(self, status, content=b"", mime="text/html; charset=utf-8", headers=None):
+        if isinstance(content,str):
+            if (self.command == "GET" and status == 200 and mime.startswith("text/html") and
+                    getattr(self, "visit", None) and "</head>" in content):
+                receipt = self.site.panel.traffic.issue(*self.visit)
+                script = f'<script defer src="/review/assets/visits.js" data-view="{receipt}"></script>'
+                content = content.replace("</head>", script + "</head>", 1)
+            content = content.encode()
+        self.send_response(status)
+        self.send_header("Content-Type",mime)
+        if status not in (204, 304):
+            self.send_header("Content-Length",str(len(content)))
+        for k,v in {"Cache-Control":"private, no-store", "Referrer-Policy":"no-referrer",
+                    "X-Robots-Tag":"noindex, nofollow, noarchive", "X-Content-Type-Options":"nosniff",
+                    **(headers or {})}.items():
+            self.send_header(k,v)
+        self.end_headers()
+        if self.command != "HEAD" and len(content):
+            try:
+                self.wfile.write(content)
+            except (BrokenPipeError, ConnectionResetError, TimeoutError):
+                self.close_connection = True
+
+    @property
+    def site(self):
+        return self.server.site
+
+    def member(self):
+        if not self.site.panel:
+            return None
+        return self.site.panel.session(self.headers.get("Cookie"),COOKIE)
+
+    def page(self, markup, member):
+        return self.reply(200,self.site.pages.decorate(markup,member) if self.site.pages else markup)
+
+    def session_cookie(self, session):
+        return {"Set-Cookie":f"{COOKIE}={session}; Max-Age={DAYS if session else 0}; Path=/; HttpOnly; Secure; SameSite=Lax"}
+
+    def do_HEAD(self):
+        self.do_GET()
+
+    def public_audio(self, path):
+        with path.open("rb") as audio:
+            size = os.fstat(audio.fileno()).st_size
+            first, last = 0, size - 1
+            requested = self.headers.get("Range")
+            if requested:
+                match = re.fullmatch(r"bytes=(\d{0,20})-(\d{0,20})", requested.strip())
+                if match and any(match.groups()):
+                    start, end = match.groups()
+                    first = int(start) if start else max(0, size - int(end))
+                    last = min(int(end), size - 1) if start and end else size - 1
+                else:
+                    first = size
+                if first > last:
+                    return self.reply(416, b"", "audio/mpeg", {"Content-Range": f"bytes */{size}"})
+            count = last - first + 1
+            self.send_response(206 if requested else 200)
+            self.send_header("Content-Type", "audio/mpeg")
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(count))
+            self.send_header("Cache-Control", "public, max-age=300")
+            if requested:
+                self.send_header("Content-Range", f"bytes {first}-{last}/{size}")
+            self.end_headers()
+            if self.command == "HEAD":
+                return
+            audio.seek(first)
+            try:
+                while count:
+                    chunk = audio.read(min(count, 65536))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    count -= len(chunk)
+            except (BrokenPipeError, ConnectionResetError, TimeoutError):
+                self.close_connection = True
+
+    def do_GET(self):
+        self.visit = None
+        route = unquote(urlsplit(self.path).path)
+        if route == "/review/health":
+            return self.reply(200,b"ok","text/plain")
+        if route in PODCAST_ASSETS:
+            name, mime = PODCAST_ASSETS[route]
+            asset = PUBLIC_PODCAST / name
+            if asset.is_file():
+                if mime == "audio/mpeg":
+                    return self.public_audio(asset)
+                return self.reply(200, asset.read_bytes(), mime, {"Cache-Control": "public, max-age=300"})
+        if self.site.panel and route in ("/review/assets/team.js","/review/assets/team.css","/review/assets/visits.js","/review/assets/dashboard.css"):
+            asset = ASSETS / route.rsplit("/",1)[1]
+            return self.reply(200,asset.read_bytes(),"text/css; charset=utf-8" if asset.suffix==".css" else "application/javascript; charset=utf-8")
+        raw_cookie = self.headers.get("Cookie")
+        member = self.member()
+        owner = not member and self.site.store.allowed(raw_cookie)
+        if self.site.panel and route.rstrip("/") == "/review/dashboard/open":
+            return self.reply(200, GATE)
+        if self.site.panel and route.rstrip("/") == DASHBOARD.rstrip("/"):
+            if not owner:
+                return self.reply(200, GATE)
+            params = dict(parse_qsl(urlsplit(self.path).query))
+            period, query, number = params.get("range", "week"), params.get("q", "").strip(), params.get("page", "1")
+            if period not in PERIODS or len(query) > 120 or not re.fullmatch("[1-9][0-9]{0,6}", number):
+                return self.reply(400, "统计筛选条件无效。")
+            return self.reply(200, dashboard_page(self.site, period, query, int(number)),
+                              headers={"Content-Security-Policy":"default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"})
+        if self.site.panel and not owner and self.command == "GET":
+            self.visit = self.site.visit_kind(route)
+        podcast_page = PODCAST_PAGES.get(route.rstrip("/"))
+        if podcast_page and (podcast_page == "episode.html" or not (member or owner)):
+            path = PUBLIC_PODCAST / podcast_page
+            if path.is_file():
+                markup = path.read_text("utf-8")
+                return self.page(markup, member) if member else self.reply(200, markup)
+        if self.site.panel and route.rstrip("/") == "/review/feedback":
+            if not owner:
+                return self.reply(200,GATE)
+            before = dict(parse_qsl(urlsplit(self.path).query)).get("before")
+            if before is not None and not re.fullmatch("[1-9][0-9]{0,17}", before):
+                return self.reply(400)
+            return self.page(self.site.pages.feedback(int(before) if before else None),None)
+        if self.site.panel and route.rstrip("/")=="/review/participants":
+            return self.page(self.site.pages.participants(),None) if owner else self.reply(200,GATE)
+        if self.site.panel and (route=="/" or route.rstrip("/")=="/review/identify"):
+            if member and route=="/":
+                return self.page(self.site.pages.home(),member)
+            invited = owner or member
+            return self.reply(200,JOIN.replace("__INVITED__","yes" if invited else "no"))
+        if member and route.rstrip("/")=="/review":
+            return self.reply(200,GATE)
+        if not member and not owner:
+            if route in ("/review","/review/","/review/speed","/review/speed/"):
+                return self.reply(200,GATE,headers={"Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"})
+            if self.site.panel and route.rstrip("/") in {"/library","/glossary","/review/results","/fiction","/podcasts","/guides","/train","/lab/gallery"}:
+                return self.reply(302,headers={"Location":"/"})
+            return self.reply(404,"页面不存在。")
+        if self.site.pages and route.rstrip("/") == "/glossary":
+            return self.page(self.site.pages.glossary(self.site.panel.terms(member[0]) if member else {}),member)
+        if self.site.pages and route in ("/glossary.json","/glossary.tsv"):
+            return self.reply(200,self.site.pages.json if route.endswith(".json") else self.site.pages.tsv,
+                              "application/json; charset=utf-8" if route.endswith(".json") else "text/tab-separated-values; charset=utf-8")
+        if self.site.pages and (term_match:=re.fullmatch(r"/glossary/([a-z0-9-]+)/?",route)):
+            if term_match[1] not in self.site.pages.terms:
+                return self.reply(404)
+            return self.page(self.site.pages.term(term_match[1], member[0] if member else None),member)
+        if self.site.pages and route.rstrip("/") == "/review/results":
+            return self.page(self.site.pages.results(dict(parse_qsl(urlsplit(self.path).query))),member)
+        if self.site.pages and route == "/review/results.csv":
+            return self.reply(200,self.site.pages.export(),"text/csv; charset=utf-8",{"Content-Disposition":'attachment; filename="cohort-results.csv"'})
+        if route.rstrip("/") in {"","/library","/catalog","/directory","/search","/review","/guides/archive-catalog"} or (not member and route.rstrip("/")=="/feed"):
+            return self.page(self.site.catalog(self.site.panel.articles(member[0]) if member else None),member)
+        if route == "/review/selections.csv":
+            return self.reply(200,self.site.export(self.site.panel.articles(member[0]) if member else None),"text/csv; charset=utf-8",{"Content-Disposition":'attachment; filename="screening.csv"'})
+        if route in ("/review/speed", "/review/speed/"):
+            return self.page(self.site.speed(),member)
+        if route.startswith("/review/speed/") and self.headers.get("X-Review-Speed") == "1":
+            if route == "/review/speed/ping":
+                return self.reply(204)
+            if route.startswith("/review/speed/download/"):
+                return self.speed_transfer(route.removeprefix("/review/speed/download/"), upload=False)
+        if route in ("/review/assets/review.css","/review/assets/review.js","/review/assets/speed.js"):
+            path = ASSETS / route.split("/")[-1]
+            return self.reply(200,path.read_bytes(),"text/css; charset=utf-8" if path.suffix==".css" else "application/javascript; charset=utf-8")
+        match = re.fullmatch(r"/review/(text|read)/([A-Za-z0-9_-]+)/?",route)
+        if match and match[2] in self.site.archive.versions:
+            kind,key = match.groups()
+            if kind == "read":
+                personal = self.site.panel.articles(member[0]) if member else None
+                block = summary_table(counts(self.site.panel.stats("article",key),"article",key)) if member else ""
+                return self.page(self.site.reader(key,personal,block,member[0] if member else "owner"),member)
+            path,sha = self.site.archive.files[key]
+            return self.reply(200,path.read_bytes(),headers={"X-Reader-SHA256":sha,"Content-Security-Policy":
+                "default-src 'none'; img-src https: http: data:; style-src 'unsafe-inline'; font-src data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; sandbox allow-same-origin allow-popups allow-popups-to-escape-sandbox"})
+        match = re.fullmatch(r"/library/([A-Za-z0-9_-]+)/?",route)
+        if match and match[1] in self.site.archive.aliases:
+            return self.reply(302,headers={"Location":read_url(self.site.archive.aliases[match[1]])})
+        if route.startswith(("/review/","/api/","/internal/","/admin","/staff/")) or ".." in route.split("/") or "\\" in route:
+            return self.reply(404,"页面不存在。")
+        target = (self.site.web / route.lstrip("/")).resolve()
+        if not target.is_relative_to(self.site.web):
+            return self.reply(404,"页面不存在。")
+        if target.is_dir():
+            target = target/"index.html"
+        if not target.is_file():
+            return self.reply(404,"页面不存在。")
+        if self.site.pages and target.suffix==".html":
+            return self.page(target.read_text("utf8"),member)
+        # Some Windows registries label JavaScript as text/plain. ES modules require a JS MIME type.
+        mime = STATIC_MIME.get(target.suffix.lower()) or mimetypes.guess_type(str(target))[0] or "application/octet-stream"
+        return self.reply(200,target.read_bytes(), mime + ("; charset=utf-8" if mime.startswith("text/") else ""))
+
+    def do_POST(self):
+        route = urlsplit(self.path).path
+        if self.headers.get("Origin") != self.site.origin:
+            return self.reply(403)
+        if route == "/review/speed/upload":
+            if self.headers.get("X-Review-Speed") != "1" or not (self.member() or self.site.store.allowed(self.headers.get("Cookie"))):
+                return self.reply(403)
+            if self.headers.get_content_type() != "application/octet-stream" or self.headers.get("Content-Encoding","identity") != "identity":
+                return self.reply(415)
+            return self.speed_transfer(self.headers.get("Content-Length"), upload=True)
+        if route not in ("/review/enter","/review/decision","/review/join","/review/term-vote","/review/participants",
+                         "/review/nickname","/review/browse","/review/leave","/review/feedback","/review/feedback/status","/review/visit"):
+            return self.reply(403)
+        try:
+            size = int(self.headers.get("Content-Length","0"))
+            if not 0 < size <= 16384 or self.headers.get_content_type() != "application/json":
+                return self.reply(400)
+            obj = json.loads(self.rfile.read(size))
+            if not isinstance(obj,dict):
+                return self.reply(400)
+        except (ValueError,UnicodeError):
+            return self.reply(400)
+        if route == "/review/visit":
+            if not self.site.panel:
+                return self.reply(404)
+            try:
+                self.site.panel.traffic.record(obj)
+            except ValueError:
+                return self.reply(400)
+            except sqlite3.OperationalError:
+                return self.reply(503, headers={"Retry-After":"2"})
+            return self.reply(204)
+        if route in ("/review/feedback", "/review/feedback/status"):
+            if not self.site.panel:
+                return self.reply(404)
+            member = self.member()
+            owner = not member and self.site.store.allowed(self.headers.get("Cookie"))
+            try:
+                if route.endswith("/status"):
+                    if not owner:
+                        return self.reply(403)
+                    exists = self.site.panel.mark_feedback(obj.get("id"), obj.get("handled"))
+                    return self.reply(204 if exists else 404)
+                if not (member or owner or self.site.panel.feedback_invite(obj.get("invite"))):
+                    return self.reply(403)
+                author = "owner" if owner else (member[0] if member and member[0] else "guest")
+                saved = self.site.panel.add_feedback(author, obj)
+                return self.reply(204 if saved else 409)
+            except ValueError:
+                return self.reply(400)
+        if route in ("/review/nickname","/review/browse","/review/leave"):
+            if not self.site.panel:
+                return self.reply(404)
+            member = self.member()
+            raw_cookie = self.headers.get("Cookie")
+            if route == "/review/leave":
+                if not member:
+                    return self.reply(403)
+                self.site.panel.leave(raw_cookie, COOKIE)
+                return self.reply(204,headers=self.session_cookie(""))
+            invited = bool(member) or self.site.store.allowed(raw_cookie)
+            token = obj.get("token","")
+            if route == "/review/browse":
+                if member and member[0]:
+                    return self.reply(204)
+                session = self.site.panel.browse(token, invited)
+                return self.reply(204,headers=self.session_cookie(session)) if session else self.reply(403)
+            try:
+                result = self.site.panel.nickname_login(obj.get("nickname"),obj.get("role"),token,invited)
+            except ValueError:
+                return self.reply(400)
+            if not result:
+                return self.reply(403)
+            session, nickname, role = result
+            body = json.dumps({"nickname":nickname,"role":role,"needs_role":session is None})
+            return self.reply(200,body,"application/json",self.session_cookie(session) if session else None)
+        if route == "/review/participants":
+            if not self.site.panel or not self.site.store.allowed(self.headers.get("Cookie")):
+                return self.reply(403)
+            try:
+                label,code = self.site.panel.issue(obj.get("label"))
+            except ValueError:
+                return self.reply(400)
+            return self.reply(200,json.dumps({"label":label,"code":code}),"application/json")
+        if route == "/review/join":
+            if not self.site.panel:
+                return self.reply(404)
+            role=obj.get("role")
+            if not isinstance(role,str) or role not in ROLES:
+                return self.reply(400)
+            raw=self.headers.get("Cookie")
+            result=self.site.panel.join(role,obj.get("token",""),obj.get("personal",""),
+                                        self.site.panel.session(raw,COOKIE),self.site.store.allowed(raw))
+            if not result:
+                return self.reply(403)
+            return self.reply(200,json.dumps({"role":result[1],"can_vote":result[2]}),"application/json",self.session_cookie(result[0]))
+        if route == "/review/enter":
+            session = self.site.store.enter(obj.get("token"))
+            if not session:
+                return self.reply(403)
+            return self.reply(204,headers=self.session_cookie(session))
+        member=self.member()
+        if member and not member[0]:
+            return self.reply(403)
+        if not member and not self.site.store.allowed(self.headers.get("Cookie")):
+            return self.reply(403)
+        if (member and obj.get("reviewer") != member[0]) or (not member and obj.get("reviewer","owner") != "owner"):
+            return self.reply(409)
+        if route=="/review/term-vote":
+            if not member:
+                return self.reply(403)
+            tid=obj.get("id")
+            if not isinstance(tid,str) or tid not in self.site.pages.terms or "foundation" not in obj:
+                return self.reply(400)
+            try:
+                self.site.panel.save(member[0],"term",tid,{"foundation":obj["foundation"]})
+            except ValueError:
+                return self.reply(400)
+            return self.reply(200,json.dumps(counts(self.site.panel.stats("term",tid),"term",tid)),"application/json")
+        key,state,note = obj.get("version"),obj.get("state"),obj.get("note")
+        if not isinstance(key, str) or key not in self.site.archive.versions:
+            return self.reply(400)
+        if "state" in obj and (not isinstance(state, str) or state not in STATES):
+            return self.reply(400)
+        if "note" in obj and (not isinstance(note, str) or len(note) > 2000):
+            return self.reply(400)
+        ratings = {name: obj[name] for name in RATINGS if name in obj}
+        if any(score is not None and (type(score) is not int or not 1 <= score <= 5) for score in ratings.values()):
+            return self.reply(400)
+        if member:
+            self.site.panel.save(member[0],"article",key,ratings,state,note)
+            return self.reply(200,json.dumps(counts(self.site.panel.stats("article",key),"article",key)),"application/json")
+        self.site.store.save(key,state,note,ratings)
+        return self.reply(204)
+
+    def speed_transfer(self, length, *, upload):
+        if length not in {str(size) for size in SPEED_SIZES}:
+            return self.reply(413)
+        if not SPEED_SLOTS.acquire(blocking=False):
+            return self.reply(429, headers={"Retry-After":"2"})
+        size = int(length)
+        timeout = self.connection.gettimeout()
+        try:
+            if not upload:
+                self.connection.settimeout(30)
+                return self.reply(200, SPEED_BYTES[:size], "application/octet-stream", {
+                    "Content-Encoding":"identity", "Cache-Control":"private, no-store, no-transform",
+                })
+            deadline = time.monotonic() + 40
+            remaining = size
+            while remaining:
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    return self.reply(408)
+                self.connection.settimeout(min(15, left))
+                chunk = self.rfile.read1(min(65536, remaining))
+                if not chunk:
+                    return self.reply(400)
+                remaining -= len(chunk)
+            return self.reply(200, json.dumps({"bytes":size}), "application/json")
+        except TimeoutError:
+            return self.reply(408)
+        except (BrokenPipeError, ConnectionResetError):
+            self.close_connection = True
+        finally:
+            self.connection.settimeout(timeout)
+            SPEED_SLOTS.release()
+
+
+def main():
+    os.umask(0o077)
+    state = Path(os.environ["REVIEW_STATE"])
+    token_hash = (state/"link.sha256").read_text("ascii").strip()
+    if not re.fullmatch("[0-9a-f]{64}",token_hash):
+        raise ValueError("Invalid test link digest")
+    archive = Archive(Path(os.environ["REVIEW_ARCHIVE"]), os.environ["REVIEW_MANIFEST"])
+    store = Store(state,token_hash)
+    panel = Panel(store.db, (state/"panel-invite.sha256").read_text("ascii").strip(),
+                  (state/"panel-code.key").read_bytes())
+    snapshot = ASSETS/"terms.json"
+    glossary = json.loads(snapshot.read_bytes()) if snapshot.is_file() else read_canonical(Path(os.environ.get("REVIEW_GLOSSARY","/app/glossary")))
+    site = Site(archive, store, Path(os.environ.get("REVIEW_WEB","/app/www")), os.environ["REVIEW_ORIGIN"],panel,glossary)
+    with ThreadingHTTPServer((os.environ.get("REVIEW_BIND","127.0.0.1"),int(os.environ.get("REVIEW_PORT","18961"))),Handler) as srv:
+        srv.site = site
+        print(f"Loaded {len(archive.groups)} articles, {len(archive.versions)} reader versions",flush=True)
+        srv.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

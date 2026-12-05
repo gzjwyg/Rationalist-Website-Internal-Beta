@@ -1,0 +1,164 @@
+---
+import Base from '../layouts/Base.astro';
+
+const types = ['文章', '小说', '播客', '术语', '阅读指南', '问答', '译文索引'];
+---
+
+<Base title="搜索" description="搜索文章、小说、播客和术语" noindex>
+  <div class="narrow">
+    <header class="page-head">
+      <h1>搜索</h1>
+      <p>中文、英文都可以搜。想问问题？试试<a href="/ask/">问答</a>。</p>
+    </header>
+    <form data-search-form role="search">
+      <input class="input" type="search" name="q" placeholder="例如：贝叶斯、奇洛、alignment" autofocus data-q style="font-size:1.0625rem" />
+    </form>
+    <div class="chips" data-types role="group" aria-label="类型">
+      <button type="button" class="chip" data-value="" aria-pressed="true">全部</button>
+      {types.map((t) => <button type="button" class="chip" data-value={t} aria-pressed="false">{t}</button>)}
+    </div>
+    <p data-search-status style="color:var(--text-3);font-size:0.875rem"></p>
+    <ol class="results" data-results></ol>
+  </div>
+</Base>
+
+<style is:global>
+  .results { list-style: none; padding: 0; margin: 0; }
+  .results li { padding: 0.9rem 0; border-bottom: 1px solid var(--border); }
+  .results a.rt { font-size: 1.0625rem; font-weight: 600; }
+  .results .rk { font-size: 0.75rem; margin-left: 0.5rem; }
+  .results p { margin: 0.3rem 0 0; color: var(--text-2); font-size: 0.9375rem; }
+  .results mark { background: var(--hl); color: inherit; padding: 0 0.1em; border-radius: 2px; }
+  .results .sub { display: block; font-size: 0.875rem; margin-top: 0.35rem; }
+  .results .re { margin-left: 0.5rem; color: var(--text-2); }
+</style>
+
+<script>
+  import { escapeHtml } from '../scripts/store.ts';
+
+  interface PfResult {
+    url: string;
+    excerpt: string;
+    meta: { title?: string };
+    filters: Record<string, string[]>;
+    sub_results?: { url: string; title: string; excerpt: string }[];
+  }
+  interface Pagefind {
+    options(o: object): Promise<void>;
+    debouncedSearch(q: string, o?: object, ms?: number): Promise<{ results: { data(): Promise<PfResult> }[] } | null>;
+  }
+
+  const input = document.querySelector<HTMLInputElement>('[data-q]')!;
+  const status = document.querySelector<HTMLElement>('[data-search-status]')!;
+  const out = document.querySelector<HTMLElement>('[data-results]')!;
+  const typeSeg = document.querySelector<HTMLElement>('[data-types]')!;
+  let type = '';
+  let pf: Pagefind | null = null;
+
+  // The glossary is one page in the index, so a hit on it would only say "术语表". Match the terms
+  // themselves instead and link each one to its entry (/glossary/#id).
+  interface Term { id: string; zh: string; en: string; zh_variants: string[]; en_variants: string[]; zh_avoid: string[]; note?: string }
+  let terms: Promise<Term[] | null> | null = null;
+  const glossary = () =>
+    (terms ??= fetch('/glossary.json')
+      .then((r) => (r.ok ? (r.json() as Promise<{ terms: Term[] }>) : null))
+      .then((j) => j?.terms ?? null)
+      .catch(() => null));
+
+  function matchTerms(list: Term[], q: string): Term[] {
+    const n = q.toLowerCase();
+    const rank = (t: Term) => {
+      const names = [t.zh, t.en, ...t.zh_variants, ...t.en_variants, ...t.zh_avoid].map((x) => x.toLowerCase());
+      if (names.includes(n)) return 0;
+      if (names.some((x) => x.startsWith(n))) return 1;
+      if (names.some((x) => x.includes(n))) return 2;
+      return t.note?.toLowerCase().includes(n) ? 3 : 9;
+    };
+    return list
+      .map((t) => [rank(t), t] as const)
+      .filter(([r]) => r < 9)
+      .sort((a, b) => a[0] - b[0])
+      .slice(0, 5)
+      .map(([, t]) => t);
+  }
+
+  const mark = (text: string, q: string) => {
+    const safe = escapeHtml(text);
+    const needle = escapeHtml(q);
+    const i = safe.toLowerCase().indexOf(needle.toLowerCase());
+    return i < 0 ? safe : `${safe.slice(0, i)}<mark>${safe.slice(i, i + needle.length)}</mark>${safe.slice(i + needle.length)}`;
+  };
+
+  async function load(): Promise<Pagefind | null> {
+    if (pf) return pf;
+    try {
+      const url = '/pagefind/pagefind.js';
+      pf = (await import(/* @vite-ignore */ url)) as Pagefind;
+      await pf.options({ excerptLength: 40 });
+      return pf;
+    } catch {
+      status.textContent = '搜索索引还没有生成（开发模式下需要先运行 npm run build）。';
+      return null;
+    }
+  }
+
+  async function run() {
+    const q = input.value.trim();
+    const params = new URLSearchParams(location.search);
+    if (q) params.set('q', q);
+    else params.delete('q');
+    history.replaceState(null, '', `${location.pathname}${params.size ? `?${params}` : ''}`);
+    if (!q) {
+      out.innerHTML = '';
+      status.textContent = '';
+      return;
+    }
+    const p = await load();
+    if (!p) return;
+    const search = await p.debouncedSearch(q, type ? { filters: { 类型: type } } : {}, 250);
+    if (!search) return; // superseded by a newer keystroke
+    const all = await glossary();
+    const termHits = all && (type === '' || type === '术语') ? matchTerms(all, q) : [];
+    let items = await Promise.all(search.results.slice(0, 30).map((r) => r.data()));
+    // With the term list loaded, the glossary page itself is replaced by its matching entries.
+    if (all) items = items.filter((d) => !d.url.startsWith('/glossary/'));
+    const count = items.length + termHits.length;
+    status.textContent = count ? `找到 ${count} 个结果` : '没有找到结果。换个说法，或者去问答里问问？';
+    out.innerHTML =
+      termHits
+        .map(
+          (t) =>
+            `<li><a class="rt" href="/glossary/#${encodeURIComponent(t.id)}">${mark(t.zh, q)}</a><span class="re" lang="en">${mark(t.en, q)}</span><span class="badge rk">术语</span>${t.note ? `<p>${mark(t.note, q)}</p>` : ''}</li>`,
+        )
+        .join('') +
+      items
+      .map((d) => {
+        const kind = d.filters['类型']?.[0];
+        const subs = (d.sub_results ?? [])
+          .filter((s) => s.url !== d.url)
+          .slice(0, 2)
+          .map((s) => `<a class="sub" href="${escapeHtml(s.url)}">${escapeHtml(s.title)}</a>`)
+          .join('');
+        return `<li><a class="rt" href="${escapeHtml(d.url)}">${escapeHtml(d.meta.title ?? d.url)}</a>${kind ? `<span class="badge rk">${escapeHtml(kind)}</span>` : ''}<p>${d.excerpt}</p>${subs}</li>`;
+      })
+      .join('');
+  }
+
+  input.addEventListener('input', () => void run());
+  document.querySelector('[data-search-form]')!.addEventListener('submit', (e) => {
+    e.preventDefault();
+    void run();
+  });
+  typeSeg.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-value]');
+    if (!b) return;
+    type = b.dataset.value!;
+    typeSeg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    void run();
+  });
+  const initial = new URLSearchParams(location.search).get('q');
+  if (initial) {
+    input.value = initial;
+    void run();
+  }
+</script>

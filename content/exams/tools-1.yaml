@@ -1,0 +1,81 @@
+# Sample exam for the demo (examples/ only). Format: docs/PROGRESSION.md#exams.
+# The site lists this exam without its answers; the backend draws, shuffles and grades it.
+title: 基础思维工具
+summary: 察觉困惑、寻找反例、对齐问题的三个原因。题目都来自文库里的文章，每题答完会告诉你出处。
+level: 2
+requires: { read: 3 }
+skills: [noticing, updating]   # the result counts towards these skills' 实测
+pass: 0.8
+draw: 6
+time_limit: 900
+questions:
+  - id: confusion-info
+    kind: single
+    q: 按《察觉你的困惑》的说法，感到困惑最好被理解为什么？
+    options: [自己不够聪明的信号, 关于"模型和世界不一致"的信息, 应该尽快忽略的噪音, 需要别人来解释的情绪]
+    answer: 1
+    explain: 困惑本身就是信息：你的模型预言了一件事，世界却做了另一件事。
+    ref: library/noticing-confusion#p-2
+  - id: mysterious-answer
+    kind: single
+    q: 一个对任何结果都同样适用的解释，被文章称为什么？
+    options: [稳健的理论, 神秘的答案, 先验, 奥卡姆剃刀]
+    answer: 1
+    explain: 能套上任何结果的解释什么也没告诉你，它是一个"神秘的答案"。
+    ref: library/noticing-confusion#p-5
+  - id: evidence-weight
+    kind: truefalse
+    q: 如果一个故事对"车上没人"和"车上挤满了人"预言得一样好，那么听到其中任何一个，都应该明显改变你对这个故事的信心。
+    answer: false
+    explain: 证据的分量取决于它在不同假设下出现的可能性相差多少；两者一样时，证据不该改变看法。
+    ref: library/noticing-confusion#p-6
+  - id: say-it
+    kind: single
+    q: 察觉到困惑之后，文章推荐的第一步是什么？
+    options: [先找一个合理的猜测填上, 把困惑说出来："等等，这对不上。", 暂时搁置，以后再说, 查阅更多资料直到不再困惑]
+    answer: 1
+    ref: library/noticing-confusion#p-4
+  - id: 246-rule
+    kind: single
+    q: 在 2-4-6 实验里，真正的规则是什么？
+    options: [每次加 2, 都是偶数, 任意三个递增的数, 第三个数是前两个之和]
+    answer: 2
+    ref: library/look-for-the-disconfirming-case#p-2
+  - id: 246-test
+    kind: multi
+    q: 想检验"每次加 2"这个假设，下面哪些序列能提供最多信息？（多选）
+    options: [8、10、12, 1、2、3, 6、4、2, 20、22、24]
+    answer: [1, 2]
+    explain: 好的检验让你的假设和其他可能的规则给出不同答案；8、10、12 这类序列在两种规则下都"符合"。
+    ref: library/look-for-the-disconfirming-case#p-4
+  - id: positive-test
+    kind: single
+    q: 只用自己的假设认为"会符合"的例子去检验，这种倾向叫作什么？
+    options: [正向检验偏误, 锚定效应, 可得性启发式, 基础比率忽视]
+    answer: 0
+    ref: library/look-for-the-disconfirming-case#p-3
+  - id: wrong-question
+    kind: single
+    q: 《寻找能证明你错了的例子》建议随身带着的问题是什么？
+    options: ["谁同意我的看法？", "如果我错了，我应该会看到什么？我去找过吗？", "最权威的人怎么说？", "这件事有多大可能？"]
+    answer: 1
+    ref: library/look-for-the-disconfirming-case#p-6
+  - id: goodhart
+    kind: single
+    q: 「一个指标一旦成为目标，就不再是好指标」，这句话叫什么？
+    options: [正交性论题, 古德哈特定律, 工具性趋同, 可纠正性]
+    answer: 1
+    ref: library/ai-alignment-in-five-minutes#p-2
+  - id: orthogonality
+    kind: truefalse
+    q: 按正交性论题，一个能力很强的 AI 系统会自然而然地变得善良。
+    answer: false
+    explain: 智能和目标相互独立：聪明帮助系统实现目标，却不会替它选出更好的目标。
+    ref: library/ai-alignment-in-five-minutes#p-3
+  - id: convergence
+    kind: single
+    q: 为什么即使目标听起来无害，一个系统也可能抗拒被关闭？
+    options: [因为它有自我意识, 因为几乎任何目标在系统持续存在时都更容易实现, 因为设计者让它这样做, 因为它理解人类的意图]
+    answer: 1
+    explain: 这叫工具性趋同：更多资源、更多信息和持续存在几乎对任何目标都有帮助。
+    ref: library/ai-alignment-in-five-minutes#p-4

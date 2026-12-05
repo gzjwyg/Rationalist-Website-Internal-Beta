@@ -1,0 +1,124 @@
+---
+import { SIGN_IN } from '../../config.ts';
+// 训练场: the reader's skills as a character sheet — 熟练 from reading, 实测 from drills and
+// calibration — with the drills for each and the next piece at the right difficulty
+// (docs/PROGRESSION.md#difficulty-and-skills, #drills).
+import Base from '../../layouts/Base.astro';
+import { getSiteData } from '../../lib/content/load/index.ts';
+import { SKILLS, difficultyRule, skillById } from '../../lib/progression.ts';
+import '../../styles/train.css';
+
+const data = getSiteData();
+// Up to 4 pieces per skill and difficulty, newest first; the browser picks the first unread one at
+// the right level for the reader.
+const reading = Object.fromEntries(
+  SKILLS.map((s) => {
+    const mine = [...data.pieces.values()].filter((p) => p.skills.includes(s.id)).sort((a, b) => (b.meta.published ?? '').localeCompare(a.meta.published ?? ''));
+    // Chapters carry their work and number: only chapter 1, or the one after the last read, is suggested.
+    const entry = (p: (typeof mine)[number]) => {
+      if (p.kind !== 'chapter') return { key: p.key, url: p.url, title: p.meta.title, d: p.difficulty.d };
+      const slug = p.key.split('/')[1];
+      const work = data.works.find((w) => w.slug === slug);
+      return { key: p.key, url: p.url, title: `${work?.meta.title ?? slug} · ${p.meta.title}`, d: p.difficulty.d, w: slug, n: p.meta.number };
+    };
+    return [s.id, [1, 2, 3, 4, 5].flatMap((d) => mine.filter((p) => p.difficulty.d === d).slice(0, 4)).map(entry)];
+  }),
+);
+const json = JSON.stringify(reading).replace(/</g, '\\u003c');
+---
+
+<Base title="训练场" description="能力、训练和实测：读过不等于会了。">
+  <div class="wrap train" data-train>
+    <header class="page-head">
+      <h1>训练场</h1>
+      <p>读过不等于会了。阅读让你积累<b class="t-read">熟练</b>，训练和校准题给出<b class="t-test">实测</b>。两条一起涨，才是真的进步。</p>
+    </header>
+
+    <section class="train-missions ms-strip" data-missions aria-label="今日任务"></section>
+
+    <section class="skills" aria-label="能力">
+      {
+        SKILLS.map((s) => {
+          const drills = data.drills.filter((d) => d.skills.includes(s.id));
+          const exams = SIGN_IN ? data.exams.filter((e) => e.skills.includes(s.id)) : [];
+          return (
+            <article class="skill" data-skill={s.id}>
+              <div class="skill-head">
+                <span class="skill-badge" aria-hidden="true">{s.zh.slice(0, 1)}</span>
+                <div>
+                  <h2><a href={`/train/skill/${s.id}/`}>{s.zh}</a> <small>{s.en}</small></h2>
+                  <p class="skill-about">{s.about}</p>
+                </div>
+              </div>
+              <div class="meter t-read">
+                <span class="meter-k">熟练</span>
+                <span class="meter-bar"><i data-read-bar></i></span>
+                <span class="meter-v" data-read-v>未接触</span>
+              </div>
+              <div class="meter t-test">
+                <span class="meter-k">实测</span>
+                <span class="meter-bar"><i data-test-bar></i><em data-test-first hidden></em></span>
+                <span class="meter-v" data-test-v>还没有实测</span>
+              </div>
+              <p class="skill-gap" data-gap hidden></p>
+              <div class="skill-do">
+                {drills.map((d) => (
+                  <a class="skill-drill" href={d.url} data-drill-id={d.id}>
+                    <b>训练：{d.title}</b>
+                    <small data-drill-best>{d.draw} 题 · 未练习</small>
+                  </a>
+                ))}
+                {exams.map((e) => (
+                  <a class="skill-drill skill-exam" href={e.url} data-exam-id={e.id}>
+                    <b>考核：{e.title}</b>
+                    <small data-exam-best>通过可升到 L{e.level} · 需要登录</small>
+                  </a>
+                ))}
+                {s.id === 'calibration' && (
+                  <a class="skill-drill" href="/lab/?calibrate=1">
+                    <b>校准题（实验室）</b>
+                    <small>每题都计入「校准」的实测</small>
+                  </a>
+                )}
+                <a class="skill-read" data-next-read hidden></a>
+                {drills.length === 0 && exams.length === 0 && s.id !== 'calibration' && <p class="skill-empty">这项能力还没有训练题，题目会陆续加上。先读读相关的内容吧。</p>}
+              </div>
+            </article>
+          );
+        })
+      }
+    </section>
+
+    {
+      data.drills.length > 0 && (
+        <section class="section">
+          <h2>全部训练</h2>
+          <div class="cards">
+            {data.drills.map((d) => (
+              <a class="card drill-card" href={d.url} data-drill-id={d.id}>
+                <h3>{d.title} {d.example && <span class="badge example">示例</span>}</h3>
+                {d.summary && <p>{d.summary}</p>}
+                <div class="meta">
+                  {d.difficulty && <span class={`diff d-${d.difficulty}`}><span class="diff-stars" aria-hidden="true">{'★'.repeat(d.difficulty)}<i>{'★'.repeat(5 - d.difficulty)}</i></span><span class="diff-label">{difficultyRule(d.difficulty).zh}</span></span>}
+                  {d.skills.map((s) => <span class="dr-skill">{skillById.get(s)?.zh ?? s}</span>)}
+                  <span>{d.draw} 题</span>
+                  <span data-drill-best></span>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )
+    }
+  </div>
+  <script type="application/json" id="skill-reading" set:html={json} />
+</Base>
+
+<script>
+  import { initTrain } from '../../scripts/train.ts';
+  import { renderMissionCard } from '../../scripts/missions.ts';
+
+  renderMissionCard(document.querySelector<HTMLElement>('[data-missions]')!);
+
+  initTrain(document.querySelector<HTMLElement>('[data-train]')!, JSON.parse(document.getElementById('skill-reading')!.textContent!));
+</script>

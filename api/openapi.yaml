@@ -1,0 +1,935 @@
+openapi: 3.1.0
+info:
+  title: Rat-webs API
+  version: 1.8.1
+  description: |
+    Contract between the Rat-webs frontend (site/, maintained by Claude) and the
+    backend (server/, maintained by GPT). Both sides must follow this file;
+    change it only together, in the same pull request.
+
+    - The site calls these endpoints on the same origin under /api by default.
+      Deploy the backend behind the same domain (reverse proxy /api → backend),
+      or build the site with PUBLIC_ASK_API=https://other-host/api and enable CORS.
+    - Identity v2 uses the Library's own __Host-library cookie. /account/* is not proxied.
+      /internal/oidc/logout accepts only a signed form logout_token over loopback and rejects
+      replay, wrong issuer/audience/events/sid/sub/expiry or nonce. It deletes matching local
+      sessions; it is never exposed by the public proxy. Internal protocol is shared-account
+      api/openapi.yaml 0.4.1. Server configuration remains Claude's responsibility.
+    - The cross-origin staff desk receives 401/login_required when the Library session is absent,
+      and 403/staff_only when a signed-in member lacks the staff role. The Forum can therefore
+      offer a one-click silent Library sign-in without exposing or reusing its Forum cookie.
+    - All text fields are UTF-8. Answers are in Simplified Chinese.
+    - A reference mock lives in site/dev/mock-api.mjs (`npm run mock` in site/).
+    - TypeScript mirror of these schemas: site/src/lib/api.ts.
+
+servers:
+  - url: /api
+
+paths:
+  /auth/login:
+    get:
+      summary: Begin confidential Library sign-in (code, S256 PKCE, state, nonce; form_post)
+      description: return_to is a same-origin absolute path (default /); prompt=none requests silent sign-in. Sets a five-minute host-only __Host-library-flow cookie. Provider errors return to the validated local path without establishing a session.
+      responses:
+        '303': { description: Redirect to the configured HTTPS account issuer }
+        '400': { description: Invalid return path or prompt }
+        '503': { description: Identity configuration unavailable }
+  /auth/callback:
+    post:
+      summary: Complete form_post from the exact provider Origin
+      description: |
+        Requires the browser flow cookie, state and code (or error=login_required), then consumes
+        the transaction, exchanges code on loopback, validates HS256 signature/iss/aud/nonce/exp/iat/sid/sub
+        and userinfo subject. Sets host-only __Host-library (Secure, HttpOnly, SameSite=Lax,
+        Path=/, no Domain), 30 idle days with daily renewal. Provider/Forum cookies are ignored.
+        Access follows the provider's live 90-idle-day session, renewed on use at most daily.
+        The application's own session remains limited to 30 idle days. ID tokens last ten
+        minutes only at sign-in; there are no refresh tokens. Silent authorization is the
+        fallback when the provider actually ends access, not a ten-minute timer.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [state]
+              properties: { code: { type: string }, state: { type: string }, error: { const: login_required } }
+      responses:
+        '303': { description: Validated local return path; no tokens in the URL }
+        '400': { description: Invalid/replayed/expired flow, code or ID token }
+        '403': { description: Wrong callback Origin }
+        '503': { description: Provider unavailable }
+  /auth/logout:
+    post:
+      summary: End only this Library session; exact Library Origin required
+      responses:
+        '200':
+          description: Local cookie revoked; offer the separate provider confirmation to sign out everywhere
+          content:
+            application/json:
+              schema: { type: object, required: [global_logout_url], properties: { global_logout_url: { type: string } } }
+        '403': { description: Wrong Origin }
+  /companion:
+    get:
+      summary: Forward shared companion state with the Library session's access token
+      responses:
+        '200': { description: Shared profile and owned items; no-store }
+        '401': { description: No live local identity }
+        '503': { description: Account service unavailable }
+  /companion/catalog:
+    get:
+      summary: Public shared companion catalogue; no cookies forwarded
+      responses:
+        '200': { description: Catalogue; ETag and public cache preserved }
+        '304': { description: Unchanged }
+  /companion/profile:
+    patch:
+      summary: Forward profile changes after checking the exact Library Origin and local session
+      responses:
+        '200': { description: Updated shared profile }
+        '400': { description: Invalid profile or item }
+        '401': { description: Sign-in required }
+        '403': { description: Origin or ownership refused }
+  /companion/v1/{asset}:
+    get:
+      summary: Public shared component assets (nested asset paths allowed; no cookies forwarded)
+      parameters:
+        - { name: asset, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Component JS/art; provider public cache and MIME type preserved }
+        '404': { description: Missing or invalid path }
+  /account/me:
+    get:
+      summary: Shared identity through the local access token
+      responses:
+        '200': { description: Shared Me }
+        '401': { description: Sign-in required }
+    patch:
+      summary: Forward display-name change with exact Library Origin
+      responses:
+        '200': { description: Shared Me }
+        '400': { description: Invalid name }
+        '401': { description: Sign-in required }
+        '403': { description: Wrong Origin }
+        '429': { description: Provider name-change budget exhausted; Retry-After preserved }
+  /account/verification:
+    get:
+      summary: Current shared verification request
+      responses:
+        '200': { description: Shared verification status }
+        '401': { description: Sign-in required }
+    post:
+      summary: Forward a verification request with exact Library Origin
+      responses:
+        '201': { description: Request opened }
+        '400': { description: Invalid request }
+        '401': { description: Sign-in required }
+        '409': { description: Already verified or pending }
+    delete:
+      summary: Withdraw own verification request
+      responses:
+        '200': { description: Withdrawn }
+        '401': { description: Sign-in required }
+  /account/staff/verifications:
+    get:
+      summary: Provider staff queue/count through current local staff identity
+      responses:
+        '200': { description: Provider queue or count; no-store }
+        '401': { description: Sign-in required }
+        '403': { description: Staff role required }
+  /account/staff/verifications/{request_id}:
+    post:
+      summary: Forward staff decision with exact Library Origin and Idempotency-Key
+      parameters:
+        - { name: request_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Recorded/replayed provider decision }
+        '400': { description: Invalid decision/key }
+        '401': { description: Sign-in required }
+        '403': { description: Staff role or Origin refused }
+        '409': { description: Closed/conflicting request }
+  /account/staff/decisions:
+    get:
+      summary: Provider monthly staff decision counts
+      responses:
+        '200': { description: Count-only statistics }
+        '401': { description: Sign-in required }
+        '403': { description: Staff role required }
+  /health:
+    get:
+      summary: Service status, shown on the Ask page
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+
+  /ask:
+    post:
+      summary: Answer a question, with citations
+      description: |
+        Retrieval works on the original-language (English) sources; only the
+        answer is written in Chinese ("translate at the output end").
+
+        Streaming: when the request has `stream: true` AND the Accept header
+        includes `text/event-stream`, respond with Server-Sent Events.
+        Otherwise respond with a single JSON AskResponse. The frontend handles both.
+
+        SSE events, in this order (each `data:` is one JSON object on one line):
+          event: meta       data: {"answer_id": "...", "model": ModelInfo}
+          event: delta      data: {"text": "..."}            (repeated; concatenate)
+          event: citations  data: {"citations": [Citation]}  (once, before done)
+          event: done       data: {"covered": bool, "not_covered_reason": string|null, "spoiler_applied": SpoilerLimit|null}
+          event: error      data: {"code": "...", "message": "..."}  (instead of done, on failure)
+
+        Answer text may contain [n] markers; every marker must match a
+        citations[].n. Allowed Markdown in `answer`: paragraphs, - and 1. lists,
+        > quotes, **bold**, *italic*, `code`, [text](https://… or /path) links.
+        Raw HTML is not rendered.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AskRequest' }
+      responses:
+        '200':
+          description: Answer (JSON, or SSE when streaming)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AskResponse' }
+            text/event-stream:
+              schema: { type: string }
+        '400':
+          description: Invalid request. `message` is shown to the user, so write it in Chinese.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Rate limited. Send a Retry-After header (seconds).
+          headers:
+            Retry-After: { schema: { type: integer } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Temporarily unavailable (model provider down, index rebuilding…)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /answers/{answer_id}/feedback:
+    post:
+      summary: Thumbs up / down on an answer
+      parameters:
+        - name: answer_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AnswerFeedback' }
+      responses:
+        '204': { description: 'Stored' }
+        '404': { description: 'Unknown answer_id' }
+
+  /feedback:
+    post:
+      summary: Problem report about a translated page or paragraph
+      description: Sent from the "报告问题" dialog on reading pages. Store it for the translation team.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PageFeedback' }
+      responses:
+        '201':
+          description: Stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: { type: string }
+        '400':
+          description: Invalid
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  # ---- Accounts ---------------------------------------------------------------------------------
+  # Shared-account owns email login and the acct_session HttpOnly cookie
+  # (Secure, SameSite=Lax); the frontend never sees a token. Everything a logged-out reader can
+  # do stays available without an account.
+
+  /me:
+    get:
+      summary: The logged-in reader
+      responses:
+        '200': { description: 'OK', content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
+        '401': { description: 'Not logged in (code: login_required)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    patch:
+      summary: Change the display name
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 20 }
+      responses:
+        '200': { description: 'OK', content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
+        '400': { description: 'Name taken or not allowed (code: bad_name)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  # ---- Progression (rules: api/progression.yaml, design: docs/PROGRESSION.md) -------------------
+
+  /progress/sync:
+    post:
+      summary: Merge locally earned progress into the account
+      description: |
+        The site keeps progress in the browser for readers without an account and sends it
+        here after login, and then whenever it changes, in batches of at most 2000 events.
+        Apply api/progression.yaml to the events. Deduplicate them: one check-in per day, one
+        read per piece, one calibration per question and month (q plus the YYYY-MM of `at` in
+        Asia/Shanghai; the site sends only the first answer per month), and only question ids
+        from the /lab/ bank. Skip events that are impossible, such as unknown pieces or times
+        more than 10 minutes in the future (readers' clocks drift); skip them one by one, so
+        one bad event never rejects the rest of the batch. No further anti-cheat is wanted
+        (AGENTS.md §2).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [events]
+              properties:
+                events: { type: array, maxItems: 2000, items: { $ref: '#/components/schemas/ProgressEvent' } }
+      responses:
+        '200': { description: 'Merged; the authoritative totals', content: { application/json: { schema: { $ref: '#/components/schemas/Progress' } } } }
+        '401': { description: 'Not logged in', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /progress:
+    get:
+      summary: The account's progress
+      responses:
+        '200': { description: 'OK', content: { application/json: { schema: { $ref: '#/components/schemas/Progress' } } } }
+        '401': { description: 'Not logged in', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /exams:
+    get:
+      summary: Exams and their state for the logged-in reader
+      description: Exam files are content/exams/<id>.yaml. The site lists them without answers.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ExamState' } }
+        '401': { description: 'Not logged in', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /exams/{exam_id}/start:
+    post:
+      summary: Start an attempt; returns the questions without answers
+      description: |
+        If the reader already has an unexpired attempt at this exam (they reloaded the page),
+        return that attempt again, same questions and expires_at, instead of refusing.
+      parameters:
+        - { name: exam_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Attempt started', content: { application/json: { schema: { $ref: '#/components/schemas/ExamAttempt' } } } }
+        '401': { description: 'Not logged in', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: 'Not available yet, or in cooldown (codes: exam_locked, exam_cooldown)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /exams/{exam_id}/submit:
+    post:
+      summary: Submit answers; graded by the backend
+      description: |
+        Accept a submission up to 60 seconds after expires_at: the page submits itself when the
+        timer reaches zero, and that request must not be lost to network delay.
+      parameters:
+        - { name: exam_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [attempt_id, answers]
+              properties:
+                attempt_id: { type: string }
+                answers:
+                  type: object
+                  description: 'Question id → answer: option index, list of indexes (multi), boolean (truefalse)'
+                  additionalProperties: {}
+      responses:
+        '200': { description: 'Graded', content: { application/json: { schema: { $ref: '#/components/schemas/ExamResult' } } } }
+        '400': { description: 'Unknown or expired attempt (code: bad_attempt)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  # ---- Comments ---------------------------------------------------------------------------------
+  # Paragraph comments are anchored to a block (p-N) plus its fingerprint (docs/CONTENT_FORMAT.md
+  # #block-fingerprints), so they survive edits that renumber blocks. Piece-level comments
+  # ("chapter comments") have block: null. Reading comments needs no account; writing needs login
+  # and the `comment` unlock (level 1).
+
+  /comments/summary:
+    get:
+      summary: Comment counts for one page, for the paragraph markers
+      parameters:
+        - { name: piece, in: query, required: true, schema: { type: string }, description: 'Piece key, e.g. library/noticing-confusion or fiction/hpmor/008' }
+      responses:
+        '200': { description: 'OK', content: { application/json: { schema: { $ref: '#/components/schemas/CommentSummary' } } } }
+
+  /comments:
+    get:
+      summary: Comments on a page, newest or top first
+      description: Top-level comments with their replies inline (one level of nesting).
+      parameters:
+        - { name: piece, in: query, required: true, schema: { type: string } }
+        - { name: block, in: query, required: false, schema: { type: string }, description: 'p-N for one paragraph; "page" for piece-level comments only; "paragraphs" for all paragraph comments; omit for everything' }
+        - { name: sort, in: query, required: false, schema: { type: string, enum: [new, top], default: new } }
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Comment' } }
+                  next_cursor: { type: [string, 'null'] }
+    post:
+      summary: Post a comment or a reply
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewComment' }
+      responses:
+        '201': { description: 'Created (status may be pending moderation)', content: { application/json: { schema: { $ref: '#/components/schemas/Comment' } } } }
+        '400': { description: 'Empty or too long (code: bad_comment)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { description: 'Not logged in (code: login_required)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: 'Level too low (code: level_required, with required_level)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { description: 'Too many comments; see Retry-After', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /comments/{comment_id}:
+    patch:
+      summary: Edit your own comment (within 15 minutes of posting)
+      parameters:
+        - { name: comment_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, minLength: 1, maxLength: 2000 }
+      responses:
+        '200': { description: 'OK', content: { application/json: { schema: { $ref: '#/components/schemas/Comment' } } } }
+        '403': { description: 'Not yours or too late (code: forbidden)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    delete:
+      summary: Delete your own comment
+      parameters:
+        - { name: comment_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: 'Deleted (replies stay; the comment shows as 已删除)' }
+        '403': { description: 'Not yours', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /comments/{comment_id}/vote:
+    post:
+      summary: Upvote (1) or remove your vote (0)
+      parameters:
+        - { name: comment_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value]
+              properties:
+                value: { type: integer, enum: [0, 1] }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [votes, my_vote]
+                properties:
+                  votes: { type: integer }
+                  my_vote: { type: integer, enum: [0, 1] }
+        '401': { description: 'Not logged in', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: 'Level too low (code: level_required, with required_level)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /comments/{comment_id}/report:
+    post:
+      summary: Report a comment to the moderators
+      parameters:
+        - { name: comment_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, enum: [spam, abuse, spoiler, illegal, other] }
+                note: { type: string, maxLength: 500 }
+      responses:
+        '204': { description: 'Stored' }
+        '401': { description: 'Not logged in', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /staff/comment-reports:
+    servers: [{ url: / }]
+    get:
+      tags: [Staff]
+      summary: Open comment reports, grouped by comment; no reporter identities
+      description: Moderator or owner only. CORS credentials allowed for NOBODY_DESK_ORIGIN only. count=1 returns counts-only backlog, UTC weekly decisions and monthly decision counts instead of report bodies.
+      parameters:
+        - { name: count, in: query, schema: { type: string, enum: ['1'] } }
+        - { name: month, in: query, schema: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' } }
+      responses:
+        '200':
+          description: Reports or count-only dashboard
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { type: array, items: { $ref: '#/components/schemas/StaffCommentReport' } }
+                  - { $ref: '#/components/schemas/StaffCommentCounts' }
+        '401': { description: Sign in }
+        '403': { description: staff_only or bad_origin }
+        '400': { description: Invalid count or month }
+  /staff/comment-reports/{commentId}:
+    servers: [{ url: / }]
+    parameters:
+      - { name: commentId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Staff]
+      summary: Apply the same moderation and accounting transaction as the operator CLI
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_.:-]{1,128}$' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action]
+              properties:
+                action: { type: string, enum: [approve, remove, ban] }
+      responses:
+        '200':
+          description: Applied or replayed; all report notes erased
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [id, status, banned]
+                properties:
+                  id: { type: string }
+                  status: { type: string, enum: [visible, deleted] }
+                  banned: { type: boolean, description: A Library-only ban }
+        '400': { description: Invalid body/key or deleted comment cannot be approved }
+        '401': { description: Sign in }
+        '403': { description: staff_only or missing/wrong Origin }
+        '404': { description: Unknown comment }
+        '409': { description: own_item, decided with current error.state, or idempotency_conflict }
+
+components:
+  schemas:
+    Scope:
+      type: string
+      enum: [hpmor, library, all]
+      description: |
+        hpmor   = HPMOR text + discussion of it (reviews, Reddit) + library pages that discuss it
+        library = the site's library (content/articles, podcasts) and their English originals
+        all     = everything
+
+    SpoilerLimit:
+      type: object
+      required: [work, max_chapter]
+      properties:
+        work: { type: string, description: 'Work key, e.g. "hpmor" (site/src/config.ts ASK.works)' }
+        max_chapter:
+          type: [integer, 'null']
+          minimum: 0
+          description: |
+            Last chapter the reader has finished. 0 = not started (premise only).
+            null = finished, no limit. The backend must not use or reveal any
+            passage tagged with a later chapter, from any source type.
+
+    Turn:
+      type: object
+      required: [role, content]
+      properties:
+        role: { type: string, enum: [user, assistant] }
+        content: { type: string }
+
+    AskContext:
+      type: object
+      description: The paragraph or page the reader asked about ("就这段提问"), if any.
+      required: [title, url]
+      properties:
+        title: { type: string }
+        url: { type: string, description: 'Site path with anchor, e.g. /fiction/hpmor/008/#p-12' }
+        block_id: { type: string, description: 'Paragraph anchor, e.g. p-12 (see docs/CONTENT_FORMAT.md)' }
+        text_zh: { type: string }
+        text_en: { type: string }
+
+    AskRequest:
+      type: object
+      required: [question, scope, spoiler, history, context, stream]
+      properties:
+        question: { type: string, minLength: 1, maxLength: 1000 }
+        scope: { $ref: '#/components/schemas/Scope' }
+        spoiler:
+          oneOf:
+            - $ref: '#/components/schemas/SpoilerLimit'
+            - type: 'null'
+        history:
+          type: array
+          maxItems: 12
+          items: { $ref: '#/components/schemas/Turn' }
+          description: Previous turns in this conversation (oldest first), for follow-up questions.
+        context:
+          oneOf:
+            - $ref: '#/components/schemas/AskContext'
+            - type: 'null'
+        stream: { type: boolean }
+
+    SourceType:
+      type: string
+      enum: [hpmor, article, reddit, review, podcast, faq, other]
+
+    Citation:
+      type: object
+      required: [n, source_type, title, url, local_url, chapter, author, date, quote_en, quote_zh, quote_zh_reviewed]
+      properties:
+        n: { type: integer, minimum: 1 }
+        source_type: { $ref: '#/components/schemas/SourceType' }
+        title: { type: string }
+        url: { type: [string, 'null'], description: 'Original location (LessWrong, Reddit, Goodreads…)' }
+        local_url:
+          type: [string, 'null']
+          description: |
+            Page on this site that hosts a translation of the cited passage, with
+            paragraph anchor when known, e.g. /library/noticing-confusion/#p-3.
+            Build it from content/ paths (docs/CONTENT_FORMAT.md#urls).
+        chapter: { type: [integer, 'null'] }
+        author: { type: [string, 'null'] }
+        date: { type: [string, 'null'], description: 'ISO date, e.g. 2015-03-14' }
+        quote_en: { type: [string, 'null'], description: 'Short original quote (keep it short; one to three sentences)' }
+        quote_zh: { type: [string, 'null'], description: 'Chinese rendering of quote_en' }
+        quote_zh_reviewed:
+          type: boolean
+          description: |
+            true if quote_zh was taken from a human-reviewed translation in content/
+            (meta.yaml status reviewed or polished); false if machine-translated now.
+
+    ModelInfo:
+      type: object
+      required: [name, provider, filing]
+      properties:
+        name: { type: string, description: 'Shown next to every answer, e.g. "DeepSeek-V3"' }
+        provider: { type: string, description: 'e.g. deepseek, zhipu' }
+        filing: { type: [string, 'null'], description: 'Registration/filing number to display, if any' }
+
+    AskResponse:
+      type: object
+      required: [answer_id, answer, covered, citations, model, ai_generated, spoiler_applied]
+      properties:
+        answer_id: { type: string }
+        answer: { type: string, description: 'Chinese Markdown with [n] citation markers' }
+        covered:
+          type: boolean
+          description: false when the sources do not support an answer; the answer then says so instead of guessing.
+        not_covered_reason:
+          type: [string, 'null']
+          enum: [no_evidence, spoiler, out_of_scope, null]
+          description: |
+            Optional. Why covered is false: no_evidence = nothing relevant was found;
+            spoiler = answering would reveal chapters beyond spoiler.max_chapter;
+            out_of_scope = the question is outside what this site covers.
+            null or absent when covered is true.
+        citations:
+          type: array
+          items: { $ref: '#/components/schemas/Citation' }
+        model: { $ref: '#/components/schemas/ModelInfo' }
+        ai_generated: { const: true }
+        spoiler_applied:
+          oneOf:
+            - $ref: '#/components/schemas/SpoilerLimit'
+            - type: 'null'
+
+    AnswerFeedback:
+      type: object
+      required: [rating]
+      properties:
+        rating: { type: string, enum: [up, down] }
+        reasons:
+          type: array
+          items: { type: string, enum: [wrong, spoiler, bad_translation, not_helpful, other] }
+        comment: { type: string, maxLength: 1000 }
+
+    PageFeedback:
+      type: object
+      required: [page_url, page_title, block_id, kind, message, suggestion, contact, text_zh, text_en]
+      properties:
+        page_url: { type: string, description: 'Site path, e.g. /library/noticing-confusion/' }
+        page_title: { type: string }
+        block_id: { type: [string, 'null'], description: 'Paragraph anchor (p-N), or null for the whole page' }
+        kind: { type: string, enum: [mistranslation, terminology, typo, source_changed, other] }
+        message: { type: string, minLength: 1, maxLength: 2000 }
+        suggestion: { type: [string, 'null'], maxLength: 2000 }
+        contact: { type: [string, 'null'], maxLength: 200 }
+        text_zh: { type: [string, 'null'] }
+        text_en: { type: [string, 'null'] }
+
+    Health:
+      type: object
+      required: [status, model, index_updated_at, sources]
+      properties:
+        warnings:
+          type: array
+          items: { type: string }
+          description: Human-readable reasons for degraded retrieval; account mail is configured in the shared service.
+        status: { type: string, enum: [ok, degraded] }
+        model: { $ref: '#/components/schemas/ModelInfo' }
+        index_updated_at: { type: [string, 'null'], format: date-time }
+        sources:
+          type: object
+          additionalProperties: { type: integer }
+          description: 'Indexed passages per source type, e.g. {"hpmor": 4200, "reddit": 12000}'
+        mock: { type: boolean, description: 'Only the mock sets this.' }
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string, description: 'Shown to users; write it in Chinese.' }
+            required_level: { type: integer, description: 'With code level_required' }
+
+    # ---- Accounts and progression --------------------------------------------------------------
+
+    Me:
+      type: object
+      required: [id, name, level, xp, joined, trust, roles]
+      properties:
+        id: { type: string }
+        name: { type: string, description: 'Display name' }
+        level: { type: integer, minimum: 0, description: 'Clearance level, see api/progression.yaml' }
+        xp: { type: integer, minimum: 0 }
+        joined: { type: string, format: date }
+        trust: { type: integer, minimum: 1, maximum: 3 }
+        roles: { type: array, uniqueItems: true, items: { type: string, enum: [owner, editor, moderator] } }
+
+    ProgressEvent:
+      oneOf:
+        - type: object
+          required: [type, date]
+          properties:
+            type: { const: checkin }
+            date: { type: string, format: date, description: 'Day in Asia/Shanghai' }
+        - type: object
+          required: [type, key, at, active_seconds]
+          properties:
+            type: { const: read }
+            key: { type: string, description: 'Piece key' }
+            at: { type: string, format: date-time }
+            active_seconds: { type: integer, minimum: 0 }
+            xp: { type: integer, description: 'What the site computed; the backend recomputes' }
+        - type: object
+          required: [type, q, conf, correct, at]
+          properties:
+            type: { const: calibration }
+            q: { type: string, description: 'Question id from the /lab/ bank' }
+            conf: { type: integer, minimum: 50, maximum: 99 }
+            correct: { type: boolean }
+            at: { type: string, description: 'YYYY-MM or a full date-time' }
+        - type: object
+          required: [type, id, score, at]
+          description: 'A finished drill on /train/ (graded in the browser; docs/PROGRESSION.md#drills)'
+          properties:
+            type: { const: drill }
+            id: { type: string, description: 'Drill id (content/drills/<id>.yaml)' }
+            score: { type: number, minimum: 0, maximum: 1 }
+            at: { type: string, format: date-time }
+            ungraded: { type: boolean, description: 'Only reflection questions: earns `drill` XP, never `drill_best`, and its score (0) is not a result' }
+
+    Progress:
+      type: object
+      required: [xp, level, next_level_xp, breakdown, read, checkin_days, streak]
+      properties:
+        xp: { type: integer }
+        level: { type: integer }
+        next_level_xp: { type: [integer, 'null'], description: 'XP needed for the next level; null at the top' }
+        next_exam: { type: [string, 'null'], description: 'Exam id gating the next level, if any' }
+        breakdown:
+          type: object
+          description: 'XP by source: checkin, read, calibration, drill, comment, upvote, report, exam'
+          additionalProperties: { type: integer }
+        read: { type: array, items: { type: string }, description: 'Piece keys credited as read' }
+        checkin_days: { type: integer }
+        streak: { type: integer, description: 'Current consecutive days' }
+
+    ExamState:
+      type: object
+      required: [id, title, level, status]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        level: { type: integer, description: 'Passing promotes to this level' }
+        status: { type: string, enum: [locked, available, cooldown, passed] }
+        missing: { type: [string, 'null'], description: 'Why it is locked, in Chinese, e.g. 还需 120 经验' }
+        best_score: { type: [number, 'null'] }
+        retry_at: { type: [string, 'null'], format: date-time }
+
+    ExamAttempt:
+      type: object
+      required: [attempt_id, exam_id, questions, pass_ratio]
+      properties:
+        attempt_id: { type: string }
+        exam_id: { type: string }
+        pass_ratio: { type: number }
+        time_limit: { type: [integer, 'null'], description: 'Seconds' }
+        expires_at: { type: [string, 'null'], format: date-time }
+        questions:
+          type: array
+          items:
+            type: object
+            required: [id, kind, q]
+            properties:
+              id: { type: string }
+              kind: { type: string, enum: [single, multi, truefalse] }
+              q: { type: string, description: 'Question text (Markdown subset)' }
+              options: { type: array, items: { type: string } }
+
+    ExamResult:
+      type: object
+      required: [passed, score, results, level_before, level_after]
+      properties:
+        passed: { type: boolean }
+        score: { type: number, description: 'Share correct, 0–1' }
+        results:
+          type: array
+          items:
+            type: object
+            required: [id, correct]
+            properties:
+              id: { type: string }
+              correct: { type: boolean }
+              explain: { type: [string, 'null'] }
+              ref: { type: [string, 'null'], description: 'Site path where the answer is explained, e.g. /library/x/#p-3' }
+        level_before: { type: integer }
+        level_after: { type: integer }
+        xp: { type: integer, description: 'Account XP after grading' }
+        retry_at: { type: [string, 'null'], format: date-time }
+
+    # ---- Comments ------------------------------------------------------------------------------
+
+    CommentSummary:
+      type: object
+      required: [piece, total, page, by_block]
+      properties:
+        piece: { type: string }
+        total: { type: integer }
+        page: { type: integer, description: 'Piece-level (chapter) comments' }
+        by_block:
+          type: object
+          description: 'p-N → number of visible comments on that paragraph (replies included)'
+          additionalProperties: { type: integer }
+
+    NewComment:
+      type: object
+      required: [piece, block, fingerprint, parent_id, body]
+      properties:
+        piece: { type: string }
+        block: { type: [string, 'null'], description: 'p-N, or null for a piece-level comment' }
+        fingerprint: { type: [string, 'null'], description: 'The block''s data-fp at the time of writing' }
+        parent_id: { type: [string, 'null'], description: 'Reply to this comment (a top-level one)' }
+        body: { type: string, minLength: 1, maxLength: 2000, description: 'Plain text; the site renders a small Markdown subset' }
+
+    Comment:
+      type: object
+      required: [id, piece, block, stale, parent_id, author, body, created, status, votes, my_vote, mine]
+      properties:
+        id: { type: string }
+        piece: { type: string }
+        block: { type: [string, 'null'] }
+        stale: { type: boolean, description: 'The paragraph changed since the comment was written' }
+        parent_id: { type: [string, 'null'] }
+        author:
+          type: object
+          required: [id, name, level]
+          properties:
+            id: { type: string }
+            name: { type: string }
+            level: { type: integer }
+        body: { type: string, description: 'Plain text as written; empty when deleted' }
+        created: { type: string, format: date-time }
+        edited: { type: [string, 'null'], format: date-time }
+        status: { type: string, enum: [visible, pending, deleted] }
+        votes: { type: integer }
+        my_vote: { type: integer, enum: [0, 1] }
+        mine: { type: boolean }
+        replies: { type: array, items: { $ref: '#/components/schemas/Comment' }, description: 'Top-level comments only' }
+
+    # ---- Points and translation requests -------------------------------------------------------
+
+    StaffCommentReport:
+      type: object
+      additionalProperties: false
+      required: [id, excerpt, author, url, reasons, first, last]
+      properties:
+        id: { type: string }
+        excerpt: { type: string, maxLength: 280 }
+        author:
+          type: object
+          additionalProperties: false
+          required: [id, name]
+          properties:
+            id: { type: string }
+            name: { type: string }
+        url: { type: string }
+        reasons: { type: object, additionalProperties: { type: integer, minimum: 1 } }
+        first: { type: string, format: date-time }
+        last: { type: string, format: date-time }
+    StaffCommentCounts:
+      type: object
+      additionalProperties: false
+      required: [count, oldest, week, month]
+      properties:
+        count: { type: integer, minimum: 0 }
+        oldest: { type: [string, 'null'], format: date-time }
+        week:
+          type: object
+          required: [decided, byDecision]
+          properties:
+            decided: { type: integer, minimum: 0 }
+            byDecision: { type: array, items: { type: object, required: [decision, count], properties: { decision: { type: string }, count: { type: integer, minimum: 1 } } } }
+        month:
+          type: object
+          required: [month, counts]
+          properties:
+            month: { type: string }
+            counts: { type: array, items: { type: object, required: [decision, reason, count], properties: { decision: { type: string }, reason: { type: [string, 'null'] }, count: { type: integer, minimum: 1 } } } }

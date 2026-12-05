@@ -1,0 +1,162 @@
+- id: noticing-confusion
+  en: noticing confusion
+  en_variants:
+  - notice your confusion
+  - noticing your confusion
+  zh: 察觉困惑
+  zh_avoid:
+  - 注意到困惑
+  kind: term
+  domain: rationality
+  note: 困惑感是信号：你的模型可能错了，或者某个"事实"其实是假的。
+  status: proposed
+- id: mysterious-answer
+  en: mysterious answer
+  en_variants:
+  - mysterious answers to mysterious questions
+  zh: 神秘的答案
+  kind: term
+  domain: rationality
+  note: 听起来像解释、实际上不做任何预测的"答案"，例如用"燃素""生命力"来解释现象。
+  status: proposed
+- id: bayes-theorem
+  en: Bayes' theorem
+  en_variants:
+  - Bayes's theorem
+  - Bayes theorem
+  - Bayes' rule
+  zh: 贝叶斯定理
+  zh_avoid:
+  - 贝叶斯公式
+  - 贝叶斯法则
+  kind: term
+  domain: rationality
+  note: 根据新证据更新概率的数学规则：后验 ∝ 先验 × 似然。
+  see_also:
+  - prior
+  - posterior
+  - likelihood-ratio
+  status: proposed
+- id: bayesian-update
+  en: Bayesian updating
+  en_variants:
+  - Bayesian update
+  - update on the evidence
+  zh: 更新
+  zh_variants:
+  - 贝叶斯更新
+  kind: term
+  domain: rationality
+  note: 看到新证据后调整信念的强弱，而不是只在"信"与"不信"之间切换。
+  highlight: false
+  status: proposed
+- id: prior
+  en: prior
+  en_variants:
+  - prior probability
+  - priors
+  zh: 先验
+  zh_variants:
+  - 先验概率
+  kind: term
+  domain: rationality
+  note: 看到新证据之前，对某个假设的概率估计。
+  status: proposed
+- id: posterior
+  en: posterior
+  en_variants:
+  - posterior probability
+  zh: 后验
+  zh_variants:
+  - 后验概率
+  kind: term
+  domain: rationality
+  note: 结合新证据之后的概率估计。
+  status: proposed
+- id: likelihood-ratio
+  en: likelihood ratio
+  zh: 似然比
+  kind: term
+  domain: rationality
+  note: 证据在两个假设下出现概率的比值，衡量证据有多大的区分力。
+  status: proposed
+- id: calibration
+  en: calibration
+  en_variants:
+  - calibrated
+  - well-calibrated
+  zh: 校准
+  zh_avoid:
+  - 概率校准
+  kind: term
+  domain: rationality
+  note: 你说"70% 把握"的事，长期来看是否真有大约 70% 成真。
+  status: proposed
+- id: map-and-territory
+  en: the map is not the territory
+  en_variants:
+  - map and territory
+  - map-territory distinction
+  zh: 地图不是疆域
+  zh_avoid:
+  - 地图并非疆域
+  - 地图不等于领土
+  kind: term
+  domain: rationality
+  note: 信念（地图）与现实（疆域）是两回事；信念可以出错，需要用证据去校正。
+  status: proposed
+- id: ai-alignment
+  en: AI alignment
+  en_variants:
+  - alignment
+  zh: AI 对齐
+  zh_variants:
+  - 人工智能对齐
+  - 对齐
+  kind: term
+  domain: ai-safety
+  note: 让 AI 系统的目标和行为符合人类的意图与价值。
+  status: proposed
+- id: instrumental-convergence
+  en: instrumental convergence
+  en_variants:
+  - convergent instrumental goals
+  zh: 工具性趋同
+  zh_avoid:
+  - 工具趋同
+  kind: term
+  domain: ai-safety
+  note: 无论最终目标是什么，获取资源、自我保存等子目标都对实现它有用。
+  status: proposed
+- id: orthogonality-thesis
+  en: orthogonality thesis
+  zh: 正交性论题
+  zh_avoid:
+  - 正交论
+  kind: term
+  domain: ai-safety
+  note: 智能水平与最终目标相互独立：极聪明的系统也可以追求任意目标。
+  status: proposed
+- id: rationality
+  en: rationality
+  zh: 理性
+  kind: term
+  domain: rationality
+  note: 在这个社区里指两件事：形成准确的信念（认知理性），以及做出能实现目标的选择（工具理性）。
+  see_also: []
+  status: proposed
+- id: agency
+  en: agency
+  zh: 能动性
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: false
+  en_variants:
+  - agencies
+  zh_variants:
+  - 主体性
+  - 自主行动能力
+  - 行动力
+  note: 不可数名词，指个体主动设定目标、克服阻力、对世界施加因果影响的能力（如 human agency, high agency, Robust Agency）。
+  domain: 理性主义 / 哲学心理学

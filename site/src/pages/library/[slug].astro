@@ -1,0 +1,24 @@
+---
+import Base from '../../layouts/Base.astro';
+import Reader from '../../components/Reader.astro';
+import { getSiteData } from '../../lib/content/load/index.ts';
+
+export function getStaticPaths() {
+  return getSiteData().articles.map((piece) => ({ params: { slug: piece.key.split('/')[1] }, props: { key: piece.key } }));
+}
+
+const data = getSiteData();
+const piece = data.pieces.get(Astro.props.key as string)!;
+---
+
+<Base title={piece.meta.title} description={piece.meta.summary ?? `${piece.meta.title}（${piece.meta.title_en}）中文译文`}>
+  <Reader
+    piece={piece}
+    data={data}
+    searchType="文章"
+    crumbs={[
+      { href: '/', label: '首页' },
+      { href: '/library/', label: '文库' },
+    ]}
+  />
+</Base>
