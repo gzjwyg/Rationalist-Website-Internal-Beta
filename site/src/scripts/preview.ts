@@ -1,7 +1,7 @@
 // Link previews, as on LessWrong: rest the pointer on a link to another piece (in an article, a
-// guide, a list, the pager) and a card shows what it is (title, byline, length, difficulty), its
-// summary and its opening, and whether this reader has read it. A LessWrong post we have not
-// translated gets a card that says so, with the original and a way to ask for a translation.
+// guide, a list, the pager) and a card shows what it is (title, byline, length), its summary and
+// its opening, and whether this reader has read it. A LessWrong post we have not translated gets a
+// card that says so, with a link to the original.
 //
 // Only where there is a pointer that can hover; on touch screens a tap simply follows the link.
 // Keyboard focus shows the card too, Escape hides it. Cards (the library's article cards) already
@@ -9,9 +9,7 @@
 
 import type { PiecePreview } from '../lib/preview.ts';
 import { previewPath } from '../lib/preview.ts';
-import { SIGN_IN } from '../config.ts';
-import { hasRead } from './progress.ts';
-import { escapeHtml as esc, getProgress } from './store.ts';
+import { escapeHtml as esc, getProgress, isRead } from './store.ts';
 
 const SHOW_AFTER = 300;
 const HIDE_AFTER = 250;
@@ -75,7 +73,7 @@ function kindLine(p: PiecePreview): string {
 }
 
 function readLine(p: PiecePreview): string {
-  if (hasRead(p.key)) return '<span class="pv-read done">已读完</span>';
+  if (isRead(p.url)) return '<span class="pv-read done">已读完</span>';
   const g = getProgress(p.url);
   if (g && g.total > 0 && g.block > 0) return `<span class="pv-read">读到 ${Math.min(99, Math.round((g.block / g.total) * 100))}%</span>`;
   return '';
@@ -86,7 +84,6 @@ export function pieceCard(p: PiecePreview): string {
     `<span>${esc(kindLine(p))}</span>`,
     p.author ? `<span>${esc(p.author)}</span>` : '',
     p.minutes ? `<span>约 ${p.minutes} 分钟</span>` : '',
-    `<span class="pv-diff d-${p.difficulty.d}" title="难度 ${p.difficulty.d}/5"><span aria-hidden="true">${'★'.repeat(p.difficulty.d)}<i>${'★'.repeat(5 - p.difficulty.d)}</i></span> ${esc(p.difficulty.label)}</span>`,
   ].join('');
   const opening = p.excerpt.length ? `<div class="pv-ex">${p.excerpt.map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : '';
   return (
@@ -101,12 +98,10 @@ export function pieceCard(p: PiecePreview): string {
 
 export function lessWrongCard(t: Extract<Target, { kind: 'lw' }>): string {
   const title = t.slug ? titleFromSlug(t.slug) : '';
-  const proposal = SIGN_IN ? `<a href="/requests/?source=${encodeURIComponent(t.href)}">提议翻译</a>` : '';
   return (
     `<div class="pv-meta"><span>${t.host === 'alignmentforum.org' ? 'AI Alignment Forum' : 'LessWrong'} 原文</span><span>本站还没有译文</span></div>` +
     (title ? `<p class="pv-title" lang="en">${esc(title)}</p>` : '') +
-    (SIGN_IN ? '<p class="pv-sum">想读中文版？可以提议翻译它，社区用积分支持，筹满后由认证译者翻译。</p>' : '') +
-    `<div class="pv-foot">${proposal}<a class="pv-go" href="${esc(t.href)}" target="_blank" rel="noopener">打开原文 ↗</a></div>`
+    `<div class="pv-foot"><a class="pv-go" href="${esc(t.href)}" target="_blank" rel="noopener">打开原文 ↗</a></div>`
   );
 }
 

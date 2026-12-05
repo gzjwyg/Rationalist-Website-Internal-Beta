@@ -1,0 +1,30 @@
+---
+// One piece in a list (home, library): a kicker line, the title in the display serif, the original
+// title, a two-line summary, then one quiet line of byline, length, date and translation status.
+import Badges from './Badges.astro';
+import type { Piece } from '../lib/content/types.ts';
+import { readingMinutes, shortDate } from '../lib/ui.ts';
+
+interface Props {
+  piece: Piece;
+  /** Above the title, e.g. 「小说 · 守塔人的假设」. */
+  kicker?: string;
+}
+const { piece, kicker } = Astro.props;
+const { meta } = piece;
+---
+
+<li data-topics={meta.topics.join('|')} data-status={meta.status} data-published={meta.published ?? ''} data-chars={piece.zhChars}>
+  <a class="entry" href={piece.url}>
+    {kicker && <p class="entry-kicker">{kicker}</p>}
+    <span class="entry-title">{meta.title}</span>
+    {meta.title_en && <span class="entry-en" lang="en">{meta.title_en}</span>}
+    {meta.summary && <p class="entry-sum">{meta.summary}</p>}
+    <p class="entry-meta">
+      {meta.author && <span>{meta.author}</span>}
+      {piece.zhChars > 0 && <span>约 {readingMinutes(piece)} 分钟</span>}
+      {meta.published && <time datetime={meta.published}>{shortDate(meta.published)}</time>}
+      <Badges piece={piece} />
+    </p>
+  </a>
+</li>

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
-vi.mock('./progress.ts', () => ({ hasRead: vi.fn() }));
-import { targetOf, titleFromSlug } from './preview.ts';
+import { describe, expect, it } from 'vitest';
+import { lessWrongCard, targetOf, titleFromSlug } from './preview.ts';
 import { prefetchable } from './prefetch.ts';
 
 const here = new URL('https://library.example.test/library/current/');
@@ -29,6 +28,12 @@ describe('preview eligibility', () => {
     expect(targetOf(link(href), here)).toEqual({ kind: 'lw', href, host: 'lesswrong.com', slug: 'a-small-idea' });
     expect(targetOf(link('https://www.lesswrong.com/about'), here)).toBeNull();
     expect(targetOf(link('javascript:alert(1)'), here)).toBeNull();
+  });
+
+  it('links an untranslated original without offering features this site does not have', () => {
+    const card = lessWrongCard({ kind: 'lw', href: 'https://www.lesswrong.com/posts/abc/example', host: 'lesswrong.com', slug: 'example' });
+    expect(card).toContain('打开原文');
+    expect(card).not.toMatch(/\/requests\/|积分|提议翻译/);
   });
 
   it('makes readable titles without failing on a malformed URL escape', () => {

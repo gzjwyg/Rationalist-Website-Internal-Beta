@@ -1,13 +1,11 @@
-import { SIGN_IN } from '../../config.ts';
-import type { AskContext } from '../../lib/api.ts';
-import { copyText, saveSession } from '../store.ts';
+import { copyText } from '../store.ts';
 
 import type { ReaderContext } from './context.ts';
 import { $, blockText, placeBelow } from './dom.ts';
 import { initChapterPress, positionChapterMenu } from './chapter-press.ts';
 
 export function init(ctx: ReaderContext) {
-  const { reader, data: d, url, title, pageUrl, askHref, toast } = ctx;
+  const { reader, data: d, title, pageUrl, toast } = ctx;
   // ---- paragraph menu --------------------------------------------------------
   const menu = ctx.menu;
   let current: HTMLElement | null = null;
@@ -89,21 +87,9 @@ export function init(ctx: ReaderContext) {
         selection.addRange(range);
       }
     } else if (act === 'card') ctx.openShare(zh, en);
-    else if (act === 'ask') {
-      const ctx: AskContext = { title, url: `${url}#${blk.id}`, block_id: blk.id, text_zh: zh, text_en: en };
-      saveSession('ask-context', ctx);
-      location.href = askHref;
-    } else if (act === 'report') ctx.openReport(blk);
-    else if (SIGN_IN && act === 'comment') document.dispatchEvent(new CustomEvent('rw:comment-block', { detail: blk }));
   });
 
   document.addEventListener('click', (e) => {
     if (!menu.hidden && !menu.contains(e.target as Node)) closeMenu();
   });
-
-  // Page-level "问 AI" button: carry the page as context.
-  $<HTMLAnchorElement>('[data-ask-page]', reader)?.addEventListener('click', () => {
-    saveSession('ask-context', { title, url } satisfies AskContext);
-  });
-
 }

@@ -1,0 +1,25 @@
+---
+// The three parts of 「更新」 as tabs, shared by pages/updates/**.
+interface Props {
+  current: 'content' | 'features' | 'roadmap';
+}
+const { current } = Astro.props;
+const TABS = [
+  { id: 'content', href: '/updates/', label: '内容更新' },
+  { id: 'features', href: '/updates/features/', label: '功能更新' },
+  { id: 'roadmap', href: '/updates/roadmap/', label: '路线图' },
+] as const;
+---
+
+<nav class="upd-tabs" aria-label="更新">
+  {TABS.map((t) => <a href={t.href} aria-current={t.id === current ? 'page' : undefined}>{t.label}</a>)}
+</nav>
+
+<style>
+  .upd-tabs { display: flex; gap: 1.5rem; margin: 2.5rem 0 0; border-bottom: 1px solid var(--border); font-size: 0.9375rem; overflow-x: auto; scrollbar-width: none; }
+  .upd-tabs a { position: relative; padding: 0 0 0.7rem; color: var(--text-3); text-decoration: none; white-space: nowrap; }
+  .upd-tabs a:hover { color: var(--text); }
+  .upd-tabs a[aria-current='page'] { color: var(--text); }
+  .upd-tabs a[aria-current='page']::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 1.5px; background: currentColor; }
+  .upd-tabs + :global(.page-head) { padding-top: 2rem; }
+</style>

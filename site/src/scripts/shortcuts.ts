@@ -21,7 +21,6 @@ function stepSize(by: number) {
 const KEYS: [string, string[][]][] = [
   ['全站', [['?', '显示这份说明'], ['/', '搜索'], ['+ -', '字号 大一号 / 小一号']]],
   ['阅读页', [['M', '切换 中文 / 对照 / 英文'], ['← →', '上一章 / 下一章'], ['Esc', '关闭弹出的菜单和窗口']]],
-  ['信息流', [['J K', '下一张 / 上一张'], ['L', '赞'], ['S', '收藏'], ['O', '打开']]],
 ];
 
 function typing(t: EventTarget | null) {
@@ -32,7 +31,7 @@ function typing(t: EventTarget | null) {
 function open() {
   if (document.querySelector('.keys-dlg')) return;
   const here = (group: string) =>
-    group === '全站' || (group === '阅读页' && document.querySelector('[data-reader]')) || (group === '信息流' && document.querySelector('[data-feed]'));
+    group === '全站' || (group === '阅读页' && document.querySelector('[data-reader]'));
   const dlg = document.createElement('dialog');
   dlg.className = 'keys-dlg';
   dlg.innerHTML = `<div class="dlg-body"><h2>键盘快捷键</h2>${KEYS.filter(([g]) => here(g))

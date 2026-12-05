@@ -1,8 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { getSiteData } from '../../lib/content/load/index.ts';
-import Difficulty from '../../components/Difficulty.astro';
-import { readXp, skillById } from '../../lib/progression.ts';
+import { readingMinutes } from '../../lib/ui.ts';
 
 export function getStaticPaths() {
   return getSiteData().guides.map((g) => ({ params: { slug: g.slug } }));
@@ -10,14 +9,7 @@ export function getStaticPaths() {
 
 const data = getSiteData();
 const guide = data.guides.find((g) => g.slug === Astro.params.slug)!;
-// The guide as a quest (docs/PROGRESSION.md#guides-as-quests): its pieces, their difficulty, the
-// XP on offer and the skills they train; optionally a drill taken before and after.
 const pieces = guide.items.map((i) => (i.pieceKey ? data.pieces.get(i.pieceKey) : undefined));
-const hosted = pieces.filter((p) => !!p);
-const ds = hosted.map((p) => p.difficulty.d);
-const offer = hosted.reduce((s, p) => s + readXp(p.zhChars, p.difficulty.d), 0);
-const skills = [...new Set(hosted.flatMap((p) => p.skills))];
-const drill = guide.drill ? data.drills.find((d) => d.id === guide.drill) : undefined;
 // An item that is a whole work or show counts as read once all its chapters or episodes are.
 const parts = guide.items.map((i) => {
   const whole = data.works.find((w) => w.url === i.url)?.chapters ?? data.shows.find((s) => s.url === i.url)?.episodes;
@@ -28,45 +20,28 @@ const parts = guide.items.map((i) => {
 <Base title={guide.title} description={guide.summary ?? guide.motivation}>
   <div class="narrow" data-pagefind-body data-pagefind-filter="类型:阅读指南">
     <header class="page-head">
-      <nav class="crumbs"><a href="/">首页</a> / <a href="/guides/">阅读指南</a></nav>
-      <p style="color:var(--accent);margin-bottom:0.25rem">{guide.motivation}</p>
+      <nav class="crumbs"><a href="/guides/">阅读指南</a></nav>
+      <p class="kicker">{guide.motivation}</p>
       <h1 data-pagefind-meta="title">{guide.title}</h1>
-      {guide.summary && <p style="margin-top:0.5rem">{guide.summary}</p>}
-      <p style="margin-top:0.75rem;font-size:0.875rem;color:var(--text-3)" data-pagefind-ignore>
-        读完 90% 的文章会自动打勾，也可以手动勾选。进度只保存在这台设备上。
-      </p>
+      {guide.summary && <p>{guide.summary}</p>}
+      <p class="guide-progress" data-pagefind-ignore><span data-guide-count>0</span> / {guide.items.length} 已读 · 读完 90% 会自动打勾，也可以手动勾选</p>
     </header>
 
-    <section class="quest" data-quest data-slug={guide.slug} data-title={guide.title} data-drill={drill?.id} data-drill-url={drill?.url} data-pagefind-ignore>
-      <div class="quest-top">
-        <span class="quest-kicker">任务线</span>
-        <span class="quest-count" data-quest-count>0/{guide.items.length}</span>
-      </div>
-      <div class="quest-bar"><i data-quest-bar></i></div>
-      <p class="quest-meta">
-        {ds.length > 0 && <span>难度 {'★'.repeat(Math.min(...ds))}{Math.max(...ds) > Math.min(...ds) && `–${'★'.repeat(Math.max(...ds))}`}</span>}
-        {offer > 0 && <span>读完可得约 +{offer} 经验</span>}
-        {skills.map((s) => <span class="quest-skill">{skillById.get(s)?.zh ?? s}</span>)}
-      </p>
-      {drill && <div class="quest-test" data-quest-test></div>}
-    </section>
-
-    <ol class="list" data-guide={guide.slug}>
+    <ol class="list guide-list" data-guide={guide.slug}>
       {
         guide.items.map((item, i) => (
           <li>
-            <div class="list-row" style="align-items:flex-start">
+            <div class="list-row">
               <span class="num">{i + 1}</span>
               <span class="t">
-                <a href={item.url} rel={item.external ? 'noopener' : undefined} target={item.external ? '_blank' : undefined}>
+                <a class="guide-title" href={item.url} rel={item.external ? 'noopener' : undefined} target={item.external ? '_blank' : undefined}>
                   {item.title}
                 </a>
                 {item.external && ' ↗'}
-                <small>{item.kindLabel}</small>
-                {pieces[i] && <Difficulty piece={pieces[i]} />}
-                {item.note && <span style="display:block;color:var(--text-2);font-size:0.9375rem;margin-top:0.25rem">{item.note}</span>}
+                <small>{[item.kindLabel, pieces[i] && pieces[i].zhChars > 0 && `约 ${readingMinutes(pieces[i])} 分钟`].filter(Boolean).join(' · ')}</small>
+                {item.note && <span class="guide-note">{item.note}</span>}
               </span>
-              <label style="white-space:nowrap;font-size:0.8125rem;color:var(--text-3)" data-pagefind-ignore>
+              <label class="guide-tick" data-pagefind-ignore>
                 <input type="checkbox" data-tick={item.url} data-parts={parts[i]} /> 已读
               </label>
             </div>
@@ -77,28 +52,36 @@ const parts = guide.items.map((i) => {
   </div>
 </Base>
 
+<style>
+  .guide-progress { margin-top: 1rem !important; font-size: 0.8125rem; color: var(--text-3) !important; }
+  .guide-list .list-row { align-items: flex-start; }
+  .guide-title { color: var(--text); text-decoration: none; font: 600 1.125rem/1.45 var(--font-display); font-synthesis-weight: none; }
+  .guide-title:hover { text-decoration: underline; text-underline-offset: 0.22em; }
+  .guide-note { display: block; margin-top: 0.35rem; color: var(--text-2); font-size: 0.9375rem; }
+  .guide-tick { display: flex; align-items: center; gap: 0.3rem; white-space: nowrap; font-size: 0.8125rem; color: var(--text-3); cursor: pointer; }
+  .guide-tick input { accent-color: var(--text); }
+</style>
+
 <script>
-  import { getProgress, load, save } from '../../scripts/store.ts';
-  import { initQuest } from '../../scripts/quest.ts';
+  import { isRead, load, save } from '../../scripts/store.ts';
   const list = document.querySelector<HTMLElement>('[data-guide]');
+  const count = document.querySelector<HTMLElement>('[data-guide-count]');
   if (list) {
     const key = `guide:${list.dataset.guide}`;
     const ticked = new Set(load<string[]>(key, []));
-    list.querySelectorAll<HTMLInputElement>('[data-tick]').forEach((box) => {
+    const boxes = [...list.querySelectorAll<HTMLInputElement>('[data-tick]')];
+    const update = () => count && (count.textContent = String(boxes.filter((b) => b.checked).length));
+    boxes.forEach((box) => {
       const url = box.dataset.tick!;
-      const read = (u: string) => {
-        const p = getProgress(u);
-        return !!(p && p.block >= Math.ceil(p.total * 0.9));
-      };
       const parts = box.dataset.parts?.split(' ').filter(Boolean) ?? [];
-      box.checked = ticked.has(url) || (parts.length ? parts.every(read) : read(url));
+      box.checked = ticked.has(url) || (parts.length ? parts.every(isRead) : isRead(url));
       box.addEventListener('change', () => {
         if (box.checked) ticked.add(url);
         else ticked.delete(url);
         save(key, [...ticked]);
-        quest?.update();
+        update();
       });
     });
+    update();
   }
-  const quest = list ? initQuest(document.querySelector<HTMLElement>('[data-quest]')!, list) : null;
 </script>

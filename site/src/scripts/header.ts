@@ -1,6 +1,5 @@
 // The site header: publishes its height as --hdr (sticky bars sit below it) and slides away while
 // the reader scrolls down, coming back on any scroll up, on focus, or while the settings are open.
-// Not on /feed/, whose one-card screens are measured with the header in place.
 
 export function initHeader() {
   const header = document.querySelector<HTMLElement>('.site-header')!;
@@ -21,8 +20,6 @@ export function initHeader() {
   nav.addEventListener('scroll', edges, { passive: true });
   new ResizeObserver(edges).observe(nav);
   edges();
-
-  if (document.body.classList.contains('feed-page')) return;
 
   const panel = document.getElementById('settings')!;
   let lastY = scrollY;

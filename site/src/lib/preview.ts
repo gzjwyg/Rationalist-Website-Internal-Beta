@@ -1,9 +1,8 @@
 // What a link preview shows of a piece (LessWrong-style hover previews, scripts/preview.ts): its
-// title, byline, length and difficulty, summary and its opening paragraphs. Written at build time
+// title, byline, length, summary and its opening paragraphs. Written at build time
 // to /data/preview/<url path>.json, one small file per piece, fetched only when a reader hovers.
 
 import type { Piece, SiteData } from './content/types.ts';
-import { difficultyRule } from './progression.ts';
 import { names, readingMinutes } from './ui.ts';
 
 export interface PiecePreview {
@@ -20,7 +19,6 @@ export interface PiecePreview {
   author?: string;
   translators?: string;
   minutes?: number;
-  difficulty: { d: number; label: string };
   summary?: string;
   /** Opening paragraphs, plain text. None for fiction chapters: an opening can give away the plot. */
   excerpt: string[];
@@ -87,7 +85,6 @@ export function previewOf(piece: Piece, data: SiteData): PiecePreview {
     ...(meta.author ? { author: meta.author } : {}),
     ...(meta.translators.length ? { translators: names(meta.translators) } : {}),
     ...(piece.zhChars > 0 ? { minutes: readingMinutes(piece) } : {}),
-    difficulty: { d: piece.difficulty.d, label: difficultyRule(piece.difficulty.d).zh },
     ...(meta.summary ? { summary: meta.summary } : {}),
     excerpt: piece.kind === 'chapter' ? [] : excerptOf(piece),
     ...(meta.published ? { published: meta.published.slice(0, 10) } : {}),

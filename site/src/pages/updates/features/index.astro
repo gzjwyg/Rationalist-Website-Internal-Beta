@@ -1,0 +1,70 @@
+---
+// 功能更新: what changed on the site itself, from src/data/changelog.yaml, newest first.
+import Base from '../../../layouts/Base.astro';
+import UpdatesNav from '../../../components/UpdatesNav.astro';
+import { CHANGELOG } from '../../../data/updates.ts';
+import { CHANGE_LABEL, CHANGE_TYPES } from '../../../lib/updates.ts';
+import { formatDate } from '../../../lib/ui.ts';
+
+// Within a release: new things first, then improvements, fixes and removals.
+const releases = CHANGELOG.map((r) => ({
+  ...r,
+  changes: [...r.changes].sort((a, b) => CHANGE_TYPES.indexOf(a.type) - CHANGE_TYPES.indexOf(b.type)),
+}));
+---
+
+<Base title="功能更新" description="网站功能的变化记录">
+  <div class="column">
+    <UpdatesNav current="features" />
+    <header class="page-head">
+      <h1>功能更新</h1>
+      <p>网站本身的变化：新功能、改进、修复和移除。接下来打算做的事见<a href="/updates/roadmap/">路线图</a>。</p>
+    </header>
+
+    <div class="releases">
+      {
+        releases.map((r) => (
+          <article class="release" id={r.id}>
+            <time class="release-date" datetime={r.date}>{formatDate(r.date)}</time>
+            <div class="release-body">
+              <h2 class="release-title">
+                <a href={`#${r.id}`}>{r.title}</a>
+              </h2>
+              {r.summary && <p class="release-sum">{r.summary}</p>}
+              <ul class="changes">
+                {r.changes.map((c) => (
+                  <li>
+                    <span class={`chg ${c.type}`}>{CHANGE_LABEL[c.type]}</span>
+                    <span>{c.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</Base>
+
+<style>
+  .releases { border-top: 1px solid var(--border); }
+  .release { display: grid; grid-template-columns: 9rem 1fr; gap: 1.5rem; padding: 2rem 0; border-bottom: 1px solid var(--border); scroll-margin-top: calc(var(--hdr, 56px) + 1rem); }
+  .release-date { padding-top: 0.3rem; color: var(--text-3); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  .release-title { margin: 0; font-size: 1.25rem; line-height: 1.45; }
+  .release-title a { color: var(--text); text-decoration: none; }
+  .release-title a:hover { text-decoration: underline; text-underline-offset: 0.22em; }
+  .release:target .release-title a { text-decoration: underline; text-decoration-color: var(--accent); }
+  .release-sum { margin: 0.5rem 0 0; color: var(--text-2); line-height: 1.75; }
+  .changes { list-style: none; margin: 1.1rem 0 0; padding: 0; display: grid; gap: 0.7rem; }
+  .changes li { display: grid; grid-template-columns: 2.75rem 1fr; gap: 0.6rem; line-height: 1.7; font-size: 0.9375rem; }
+  .chg { align-self: start; margin-top: 0.2rem; padding: 0.05rem 0; border: 1px solid var(--border); border-radius: 5px; text-align: center; font-size: 0.75rem; line-height: 1.5; color: var(--text-2); }
+  .chg.new { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, var(--border)); }
+  .chg.improved { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+  .chg.fixed { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, var(--border)); }
+  .chg.removed { color: var(--text-3); }
+  @media (max-width: 640px) {
+    .release { grid-template-columns: 1fr; gap: 0.35rem; padding: 1.5rem 0; }
+    .release-date { padding: 0; }
+  }
+</style>

@@ -1,4 +1,3 @@
-import { collect } from '../../lib/concepts.ts';
 import { getPref } from '../prefs.ts';
 
 import type { ReaderContext } from './context.ts';
@@ -9,8 +8,6 @@ interface TermInfo {
   note: string;
   avoid: string[];
   status: string;
-  /** A concept (kind: term), collected into 概念图鉴 when first looked up. */
-  concept: boolean;
 }
 
 export function init(ctx: ReaderContext) {
@@ -35,13 +32,6 @@ export function init(ctx: ReaderContext) {
       (avoided ? `<p class="avoid">此处原文用了「${esc(surface)}」，本站统一译作「${esc(t.zh)}」。</p>` : '') +
       (t.note ? `<p>${esc(t.note)}</p>` : '') +
       `<p><a href="/glossary/#${esc(id)}">在术语表中查看${t.status === 'proposed' ? '（译法待定）' : ''}</a></p>`;
-    // First look-up of a concept: it joins the reader's collection.
-    const n = t.concept ? collect(id) : null;
-    if (n) {
-      pop.insertAdjacentHTML('beforeend', `<p class="pop-collect">✦ 收入概念图鉴 · 第 ${n} 个 <a href="/me/#concepts">看图鉴</a></p>`);
-      el.classList.add('just-collected');
-      window.setTimeout(() => el.classList.remove('just-collected'), 1200);
-    }
     placeBelow(pop, el);
   };
   // With 术语提示 off, terms are plain text: no Tab stop, no button role.

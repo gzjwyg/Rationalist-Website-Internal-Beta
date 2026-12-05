@@ -1,11 +1,9 @@
-import { SIGN_IN } from '../../config.ts';
-import type { AskContext } from '../../lib/api.ts';
-import { copyText, saveSession } from '../store.ts';
+import { copyText } from '../store.ts';
 
 import type { ReaderContext } from './context.ts';
 
 export function init(ctx: ReaderContext) {
-  const { reader, data: d, url, title, pageUrl, askHref, toast } = ctx;
+  const { reader, data: d, title, pageUrl, toast } = ctx;
   // ---- selecting words: a small bar of actions for them, as on Medium, NewsBlur or 微信读书.
   // Within one paragraph; above the selection with a mouse, below it on touch screens (where the
   // system's own menu sits above). The paragraph menu (⋯) offers the same for keyboard users.
@@ -14,10 +12,7 @@ export function init(ctx: ReaderContext) {
   selBar.setAttribute('role', 'toolbar');
   selBar.setAttribute('aria-label', '选中文字');
   selBar.hidden = true;
-  selBar.innerHTML =
-    '<button type="button" data-sel="quote">复制引用</button>' +
-    (SIGN_IN ? '<button type="button" data-sel="comment">评论</button>' : '') +
-    '<button type="button" data-sel="ask">问 AI</button><button type="button" data-sel="report">报告问题</button>';
+  selBar.innerHTML = '<button type="button" data-sel="quote">复制引用</button>';
   reader.append(selBar);
   let picked: { blk: HTMLElement; text: string; lang: 'zh' | 'en' } | null = null;
   const hideBar = () => {
@@ -62,13 +57,6 @@ export function init(ctx: ReaderContext) {
     if (act === 'quote') {
       const q = p.lang === 'en' ? `“${p.text}”` : `「${p.text}」`;
       toast((await copyText(`${q}\n——《${title}》，${d.siteName}\n${pageUrl(p.blk.id)}`)) ? '已复制引用' : '复制失败');
-    } else if (SIGN_IN && act === 'comment') document.dispatchEvent(new CustomEvent('rw:comment-quote', { detail: { blk: p.blk, quote: p.text } }));
-    else if (act === 'ask') {
-      const ctx: AskContext = { title, url: `${url}#${p.blk.id}`, block_id: p.blk.id, ...(p.lang === 'en' ? { text_en: p.text } : { text_zh: p.text }) };
-      saveSession('ask-context', ctx);
-      location.href = askHref;
-    } else if (act === 'report') {
-      ctx.openReport(p.blk, p.text);
     }
   });
 

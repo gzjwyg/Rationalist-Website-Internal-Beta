@@ -11,7 +11,7 @@ export function init(ctx: ReaderContext) {
     const tag = (e.target as HTMLElement).tagName;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (e.target as HTMLElement).isContentEditable) return;
     // Not while a menu, popover, drawer or dialog is in use: the arrows belong to it.
-    const busy = !menu.hidden || !!document.querySelector('dialog[open], .cmt-drawer:not([hidden]), .toc-pop:not([hidden])') || !!(e.target as HTMLElement).closest('.menu, .popover');
+    const busy = !menu.hidden || !!document.querySelector('dialog[open], .toc-pop:not([hidden])') || !!(e.target as HTMLElement).closest('.menu, .popover');
     if (busy && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
     if (e.key === 'm' && reader.classList.contains('has-en')) {
       const order = ['zh', 'bi', 'en'];

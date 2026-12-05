@@ -14,7 +14,7 @@ export function getPref(name: PrefName): string {
   }
 }
 
-const THEME_COLOR: Record<string, string> = { light: '#fbfaf7', sepia: '#f4ecd8', dark: '#151514' };
+const THEME_COLOR: Record<string, string> = { light: '#fcfbf8', sepia: '#f4ecd8', dark: '#151514' };
 
 function apply(name: PrefName, value: string) {
   const d = document.documentElement.dataset;

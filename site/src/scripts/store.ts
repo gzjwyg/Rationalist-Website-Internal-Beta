@@ -20,28 +20,10 @@ export function save(key: string, value: unknown): void {
   }
 }
 
-export function loadSession<T>(key: string, fallback: T): T {
-  try {
-    const raw = sessionStorage.getItem(PREFIX + key);
-    return raw === null ? fallback : (JSON.parse(raw) as T);
-  } catch {
-    return fallback;
-  }
-}
-
-export function saveSession(key: string, value: unknown): void {
-  try {
-    if (value === null) sessionStorage.removeItem(PREFIX + key);
-    else sessionStorage.setItem(PREFIX + key, JSON.stringify(value));
-  } catch {
-    /* ignore */
-  }
-}
-
 // ---- reading progress -------------------------------------------------------
 
 export interface Progress {
-  /** The furthest paragraph seen: what counts for 读完 and experience. */
+  /** The furthest paragraph seen: what counts for 读完. */
   block: number;
   total: number;
   at: number;
@@ -72,36 +54,31 @@ export function setProgress(url: string, p: Progress, recent: Omit<RecentItem, '
   save('recent', list.slice(0, 20));
 }
 
-/** Chapters finished per work, and the "read up to" level used by Ask. */
-export function markChapterRead(work: string, spoilerKey: string, chapter: number): void {
+/** Chapters finished per work (✓ 已读 in the table of contents, 继续阅读 on the work page). */
+export function markChapterRead(work: string, chapter: number): void {
   const read = new Set(load<number[]>(`read:${work}`, []));
   read.add(chapter);
   save(`read:${work}`, [...read].sort((a, b) => a - b));
-  const level = load<number>(`spoiler:${spoilerKey}`, 0);
-  if (chapter > level) save(`spoiler:${spoilerKey}`, chapter);
 }
 
 export function readChapters(work: string): Set<number> {
   return new Set(load<number[]>(`read:${work}`, []));
 }
 
-/** null means "finished / no limit". */
-export function getSpoilerLevel(key: string): number | null {
-  return load<number | null>(`spoiler:${key}`, 0);
-}
-
-export function setSpoilerLevel(key: string, level: number | null): void {
-  save(`spoiler:${key}`, level);
+/** Read to at least 90%: what 已读 means everywhere on the site. */
+export function isRead(url: string): boolean {
+  const p = getProgress(url);
+  return !!p && p.total > 0 && p.block >= Math.ceil(p.total * 0.9);
 }
 
 // ---- small UI helpers -------------------------------------------------------
 
-/** A paragraph's text for quoting, sharing and asking: footnote markers dropped, and each formula
+/** A paragraph's text for quoting and sharing: footnote markers dropped, and each formula
  *  once, as TeX (KaTeX renders it twice, as MathML for screen readers and as HTML). */
 export function plainText(el: HTMLElement | null): string {
   if (!el) return '';
   const c = el.cloneNode(true) as HTMLElement;
-  c.querySelectorAll('.fnref, .blk-act, .blk-menu-key, .blk-cmt').forEach((x) => x.remove());
+  c.querySelectorAll('.fnref, .blk-act, .blk-menu-key').forEach((x) => x.remove());
   // A formula is quoted as its TeX source: the rendered text of a fraction or matrix reads wrong.
   c.querySelectorAll('.katex').forEach((k) => {
     const tex = k.querySelector('annotation[encoding="application/x-tex"]')?.textContent?.trim();

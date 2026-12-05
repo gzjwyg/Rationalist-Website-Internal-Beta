@@ -81,7 +81,7 @@ class Pages:
         if source.is_file():
             home = BeautifulSoup(source.read_bytes(),"html.parser")
             for path, text in [("/library/",f"{len(site.archive.groups)} 篇文章"),("/glossary/",f"{len(self.terms)} 个词条")]:
-                for node in home.select(f'.side-links a[href="{path}"] span'):
+                for node in home.select(f'.home-sections a[href="{path}"] [data-count]'):
                     node.string = text
             home.select_one("main").insert(0, "__PANEL_ENTRY__")
             self.home_template = str(home)

@@ -7,44 +7,46 @@ const data = getSiteData();
 ---
 
 <Base title="阅读指南" description="按你的兴趣选一条阅读路线">
-  <div class="wrap">
+  <div class="column">
     <header class="page-head">
       <h1>阅读指南</h1>
-      <p>不知道从哪里读起？按你的兴趣选一条路线，读过的会自动打勾。</p>
+      <p>不知道从哪里读起？按你的兴趣选一条路线。读过的篇目会自动打勾，进度只保存在这台设备上。</p>
     </header>
     {
       data.guides.length === 0 ? (
         <Empty what="阅读指南" />
       ) : (
-        <div class="cards">
+        <ul class="entries">
           {data.guides.map((g) => (
-            <a class="card" href={g.url} data-guide={g.slug} data-refs={g.items.map((i) => i.url).join('|')}>
-              <p style="margin:0 0 0.25rem;color:var(--accent);font-size:0.875rem">{g.motivation}</p>
-              <h2>{g.title}</h2>
-              {g.summary && <p>{g.summary}</p>}
-              <div class="meta">
-                {g.example && <span class="badge example">示例</span>}
-                <span>{g.items.length} 篇</span>
-                <span data-guide-progress />
-              </div>
-            </a>
+            <li>
+              <a class="entry" href={g.url} data-guide={g.slug} data-refs={g.items.map((i) => i.url).join('|')}>
+                <p class="entry-kicker">{g.motivation}</p>
+                <span class="entry-title">{g.title}</span>
+                {g.summary && <p class="entry-sum">{g.summary}</p>}
+                <p class="entry-meta">
+                  <span>{g.items.length} 篇</span>
+                  <span data-guide-progress hidden />
+                  {g.example && <span class="badge example">示例</span>}
+                </p>
+              </a>
+            </li>
           ))}
-        </div>
+        </ul>
       )
     }
   </div>
 </Base>
 
 <script>
-  import { getProgress, load } from '../../scripts/store.ts';
-  document.querySelectorAll<HTMLElement>('[data-guide]').forEach((card) => {
-    const urls = card.dataset.refs!.split('|').filter(Boolean);
-    const ticked = new Set(load<string[]>(`guide:${card.dataset.guide}`, []));
-    const done = urls.filter((u) => {
-      const p = getProgress(u);
-      return ticked.has(u) || (p && p.block >= Math.ceil(p.total * 0.9));
-    }).length;
-    const out = card.querySelector('[data-guide-progress]');
-    if (done && out) out.textContent = `已读 ${done}/${urls.length}`;
+  import { isRead, load } from '../../scripts/store.ts';
+  document.querySelectorAll<HTMLElement>('[data-guide]').forEach((entry) => {
+    const urls = entry.dataset.refs!.split('|').filter(Boolean);
+    const ticked = new Set(load<string[]>(`guide:${entry.dataset.guide}`, []));
+    const done = urls.filter((u) => ticked.has(u) || isRead(u)).length;
+    const out = entry.querySelector<HTMLElement>('[data-guide-progress]');
+    if (done && out) {
+      out.textContent = `已读 ${done}/${urls.length}`;
+      out.hidden = false;
+    }
   });
 </script>

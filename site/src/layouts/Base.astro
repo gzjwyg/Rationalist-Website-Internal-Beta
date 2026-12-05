@@ -1,8 +1,6 @@
 ---
 import '../styles/global.css';
-import { HOME_URL, NAV, SIGN_IN, SITE, nobodyUrl } from '../config.ts';
-import { getSiteData } from '../lib/content/load/index.ts';
-import { liveSkills } from '../lib/skills-live.ts';
+import { FOOTER_NAV, HOME_URL, NAV, SITE } from '../config.ts';
 
 interface Props {
   title?: string;
@@ -16,8 +14,6 @@ const { title, description = SITE.tagline, bodyClass, noindex = false } = Astro.
 const fullTitle = title ? `${title} · ${SITE.name}` : `${SITE.name} · ${SITE.tagline}`;
 const path = Astro.url.pathname;
 const current = NAV.find((n) => path.startsWith(n.href))?.href;
-// Skills that some piece trains, for the daily missions (scripts/missions.ts).
-const skillsLive = liveSkills(getSiteData()).join(' ');
 ---
 
 <!doctype html>
@@ -28,7 +24,7 @@ const skillsLive = liveSkills(getSiteData()).join(' ');
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
-    <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)" data-tc="light" />
+    <meta name="theme-color" content="#fcfbf8" media="(prefers-color-scheme: light)" data-tc="light" />
     <meta name="theme-color" content="#151514" media="(prefers-color-scheme: dark)" data-tc="dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title={`${SITE.name} 更新`} href="/rss.xml" />
@@ -47,7 +43,7 @@ const skillsLive = liveSkills(getSiteData()).join(' ');
           if (t && t !== 'auto') {
             d.theme = t;
             // The browser bar follows the chosen theme, not the system's (prefs.ts keeps it in sync).
-            var c = { light: '#fbfaf7', sepia: '#f4ecd8', dark: '#151514' }[t];
+            var c = { light: '#fcfbf8', sepia: '#f4ecd8', dark: '#151514' }[t];
             if (c) document.querySelectorAll('meta[data-tc]').forEach(function (m) { m.setAttribute('content', c); });
           }
           var z = s.getItem('rw:size');
@@ -64,16 +60,15 @@ const skillsLive = liveSkills(getSiteData()).join(' ');
     </script>
     <slot name="head" />
   </head>
-  <body class={bodyClass} data-skills-live={skillsLive}>
+  <body class={bodyClass}>
     <a class="skip-link" href="#main">跳到正文</a>
     <header class="site-header">
       <div class="wrap">
-        <a class="brand" href="/">{SITE.name}<small>{SITE.nameEn}</small></a>
+        <a class="brand" href="/">{SITE.name}</a>
         <nav class="site-nav" aria-label="主导航">
           {NAV.map((n) => <a href={n.href} aria-current={n.href === current ? 'page' : undefined}>{n.label}</a>)}
         </nav>
         <div class="header-tools">
-          <a class="lv-chip" href="/me/" data-lv-chip hidden><b>L0</b><span class="lv-bar"><i></i></span><span class="lv-pips" data-pips hidden aria-hidden="true"><i></i><i></i><i></i></span></a>
           <a class="icon-btn" href="/search/" aria-label="搜索" title="搜索">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
           </a>
@@ -125,35 +120,20 @@ const skillsLive = liveSkills(getSiteData()).join(' ');
     <footer class="site-footer">
       <div class="wrap">
         <nav aria-label="页脚">
-          <a href="/about/">关于本站</a>
-          <a href="/about/#status">翻译状态说明</a>
-          <a href="/glossary/">术语表</a>
-          <a href="/me/">我的进度</a>
-          {SIGN_IN && <a href="/requests/">翻译请求</a>}
-          <a href="/rss.xml">RSS 订阅</a>
-          <a href="/lab/gallery/">实验室</a>
+          {FOOTER_NAV.map((n) => <a href={n.href}>{n.label}</a>)}
           <button type="button" class="link-btn keys-link" data-keys>快捷键 <kbd>?</kbd></button>
         </nav>
-        <div>
+        <div class="fine">
           {SITE.icp && <a href="https://beian.miit.gov.cn/" rel="nofollow noopener" target="_blank">{SITE.icp}</a>}
-          <span>属于 <a href={HOME_URL}>理性主义</a>{SIGN_IN && <>，同一个账号也能登录 <a href={nobodyUrl('/')}>Nobody</a></>}。</span>
-          <span>非商业项目，译文版权归原作者</span>
+          <span>属于 <a href={HOME_URL}>理性主义</a> · 非商业项目，译文版权归原作者</span>
         </div>
       </div>
     </footer>
 
-    <!-- 鼠鼠, the assistant shared with Nobody, served by the shared account service (scripts/companion.ts). -->
-    <companion-dock data-pagefind-ignore></companion-dock>
-    <script is:inline type="module" src="/api/companion/v1/companion.js"></script>
-
     <script>
       import { bindPrefButtons } from '../scripts/prefs.ts';
-      import { initProgress } from '../scripts/progress.ts';
       import { initShortcuts } from '../scripts/shortcuts.ts';
       import { initHeader } from '../scripts/header.ts';
-      import { markChallenges } from '../scripts/challenge.ts';
-      import { initMissions } from '../scripts/missions.ts';
-      import { initCompanion } from '../scripts/companion.ts';
       import { initPreviews } from '../scripts/preview.ts';
       import { initPrefetch } from '../scripts/prefetch.ts';
 
@@ -216,14 +196,10 @@ const skillsLive = liveSkills(getSiteData()).join(' ');
       );
       document.addEventListener('keydown', (e) => e.key === 'Escape' && close());
       bindPrefButtons();
-      initProgress();
       initShortcuts();
       initHeader();
-      markChallenges();
-      initMissions();
       initPreviews();
       initPrefetch();
-      void initCompanion();
     </script>
   </body>
 </html>

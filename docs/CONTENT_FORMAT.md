@@ -8,7 +8,8 @@
 | 小说 | `content/fiction/<作品>/work.yaml` 是整书，子目录 `001/` 等各有章节元数据与正文 | [三章小说](../content/fiction/lighthouse) |
 | 播客 | `content/podcasts/<栏目>/show.yaml`，每期独立目录含元数据与按时间标记的正文 | [示例单集](../content/podcasts/thinking-out-loud/001-calibration) |
 | 术语 | `glossary/terms.yaml` 记录稳定 ID、译名和关联，`gemini-senses.json` 按同一 ID 补充义项 | [词形](../glossary/terms.yaml) · [义项](../glossary/gemini-senses.json) |
-| 其他入口 | `content/guides/`、`directory/`、`faq/`、`drills/`、`exams/` | [阅读指南](../content/guides) |
+| 阅读指南 | `content/guides/`；`directory/`、`faq/`、`drills/`、`exams/` 仍会在构建时校验，但当前前端不展示 | [阅读指南](../content/guides) |
+| 网站更新 | `site/src/data/changelog.yaml` 写功能更新，`roadmap.yaml` 写路线图；内容更新由 `published` / `updated` 自动生成 | [功能更新](../site/src/data/changelog.yaml) · [路线图](../site/src/data/roadmap.yaml) |
 
 **标题和校订状态。** 文章与章节使用 `title`、`title_en`、`rights`、`status` 等字段。状态支持 `machine_draft`、`reviewed`、`polished` 和 `unverified`。每份授权用 `rights/registry.yaml` 里的 ID 关联。示例权利登记仅适用于列明的项目原创内容。
 

@@ -5,7 +5,7 @@
 ```mermaid
 flowchart LR
     C["Markdown、YAML、术语与授权"] --> A["Astro 构建"]
-    A --> S["静态页面、信息流、Pagefind 索引"]
+    A --> S["静态页面、更新页、Pagefind 索引"]
     B["文章清单与各版 HTML"] --> G["Python 筛选网关"]
     S --> G
     U["浏览器"] --> P["线上 HTTPS 入口 Caddy"]
@@ -20,7 +20,8 @@ flowchart LR
 | --- | --- | --- |
 | 原生内容 | `content/`、`glossary/`、`rights/` | 作品、章节与单集的关系；双语正文、备注、术语和审核状态 |
 | 阅读前端 | `site/src/pages/`、`site/src/components/Reader.astro`、`site/src/scripts/reader/` | 静态页面、段落锚点和操作、移动端阅读、图文公式、浏览器内阅读进度 |
-| 编译产物 | `site/dist/` | HTML、带指纹的资源、信息流和搜索索引；可从源码重建 |
+| 网站更新 | `site/src/data/changelog.yaml`、`roadmap.yaml`、`site/src/lib/updates.ts` | 功能更新与路线图的手写数据，构建时校验；内容更新由各篇的 `published` / `updated` 自动生成 |
+| 编译产物 | `site/dist/` | HTML、带指纹的资源、链接预览数据和搜索索引；可从源码重建 |
 | 译稿包 | `samples/archive/`、`gateway/server.py` 的 `Archive` | 校验清单和每份阅读页的 SHA-256，将同一文章的不同译本关联起来 |
 | 组内协作 | `gateway/panel.py`、`team_pages.py`、`team.js` | 昵称、圈内外身份、筛查备注、文章与术语评分、建议收件箱和 CSV 导出 |
 | 统计 | `gateway/visits.js`、`dashboard.py` | 确认可见页面打开事件，分开统计文章、小说章节和播客单集 |
@@ -31,10 +32,11 @@ flowchart LR
 
 | 路径 | 进入方式 | 能做什么 |
 | --- | --- | --- |
-| `/` | 组内邀请后使用昵称或选择先浏览 | 欢迎页、推荐流和站内导航 |
+| `/` | 组内邀请后使用昵称或选择先浏览 | 筛选入口、继续阅读、最新内容、分区和网站动态 |
 | `/library/`、`/review/read/<版本>/` | 组内或管理员 | 检索译稿、切换版本、给大众度与推荐度分别打 1–5 分 |
 | `/library/<原生文章>/`、`/fiction/<作品>/<章>/` | 组内或管理员 | 原生阅读、双语对照、段落引用；小说支持长按、右键和键盘操作 |
 | `/glossary/`、`/review/results/` | 组内或管理员 | 查看词条、分组结果和基础性评分，0 表示非术语 |
+| `/guides/`、`/updates/`、`/updates/features/`、`/updates/roadmap/` | 组内或管理员 | 阅读指南；内容更新、功能更新和长期路线图 |
 | `/podcasts/`、示例栏目和单集页 | 公开 | 播放与同步台词 |
 | `/review/speed/` | 组内或管理员 | 测当前浏览器到该实例的延迟和上下行速度 |
 | `/review/dashboard/`、`/review/feedback/` | 本实例的管理员入口 | 用户与浏览量统计、文章/小说/播客排行、建议处理 |
@@ -48,6 +50,6 @@ flowchart LR
 
 ### 运行边界
 
-原生前端保留问答、训练与共享账户的界面和 API 契约。此内测网关运行 `/review/*` 和静态阅读服务，主站这一模式的开关是 `site/src/config.ts` 中的 `SIGN_IN = false`。本仓库默认运行无需模型密钥。若单独开发契约界面，可以在 `site/` 运行 `npm run mock` 和 `npm run dev`，此开发入口展示前端，完整筛选流程用 `beta.py`。
+阅读前端只包含已经完成的阅读功能。问答、训练与考核、共享账户、评论、翻译请求等尚未完成的界面已从前端移除，仍打算做的列在路线图（`site/src/data/roadmap.yaml`）；`api/` 下的接口契约保留，供以后对接主站服务。此内测网关运行 `/review/*` 和静态阅读服务。本仓库运行无需模型密钥。单独开发阅读前端可以在 `site/` 运行 `npm run dev`，完整筛选流程用 `beta.py`。
 
 对自建实例使用 HTTPS 时，将 `BETA_ORIGIN` 设为浏览器实际访问的域名再构建 Compose，Caddy 将请求转发至本机端口。状态卷保存 SQLite、入口摘要和会话签名材料。源码、内容和状态的生命周期相互独立。[Caddy 示例](../deploy/Caddyfile.example)

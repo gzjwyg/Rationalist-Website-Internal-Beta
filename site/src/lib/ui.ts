@@ -1,6 +1,7 @@
 // Display helpers shared by pages and components (build time only).
 
 import type { Person, Piece, Status } from './content/types.ts';
+import type { PieceKind } from './content/kinds.ts';
 
 export const STATUS_LABEL: Record<Status, string> = {
   machine_draft: '机翻草稿',
@@ -16,21 +17,7 @@ export const STATUS_HELP: Record<Status, string> = {
   unverified: '所提供的译本未注明校对情况。',
 };
 
-export const DIR_STATUS_LABEL: Record<string, string> = {
-  complete: '已完结',
-  ongoing: '连载中',
-  partial: '部分完成',
-  stalled: '已停更',
-};
-
-export const DIR_KIND_LABEL: Record<string, string> = {
-  article: '文章',
-  fiction: '小说',
-  podcast: '播客',
-  book: '书籍',
-  video: '视频',
-  other: '其他',
-};
+export const KIND_LABEL: Record<PieceKind, string> = { article: '文章', chapter: '小说', episode: '播客' };
 
 export function names(list: Person[]): string {
   return list.map((p) => p.name).join('、');
@@ -45,6 +32,12 @@ export function formatDate(d?: string): string {
   if (!d) return '';
   const m = d.match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? `${m[1]} 年 ${Number(m[2])} 月 ${Number(m[3])} 日` : d;
+}
+
+/** "2026-10-01" → "2026.10.01": dates in lists, where the long form would wrap. */
+export function shortDate(d?: string): string {
+  const m = d?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[1]}.${m[2]}.${m[3]}` : (d ?? '');
 }
 
 export function hostOf(url?: string): string {

@@ -2,7 +2,6 @@
 import Base from '../../../layouts/Base.astro';
 import { getSiteData } from '../../../lib/content/load/index.ts';
 import { STATUS_LABEL, names } from '../../../lib/ui.ts';
-import Difficulty from '../../../components/Difficulty.astro';
 
 export function getStaticPaths() {
   return getSiteData().works.map((w) => ({ params: { work: w.slug } }));
@@ -16,23 +15,20 @@ const translators = [...new Map(work.chapters.flatMap((c) => c.meta.translators)
 
 <Base title={meta.title} description={meta.description ?? `${meta.title} 中文译本`}>
   <div class="narrow">
-    <header class="page-head" data-pagefind-body data-pagefind-filter="类型:小说">
-      <nav class="crumbs" data-pagefind-ignore><a href="/">首页</a> / <a href="/fiction/">小说</a></nav>
+    <header class="page-head work-head" data-pagefind-body data-pagefind-filter="类型:小说">
+      <nav class="crumbs" data-pagefind-ignore><a href="/fiction/">小说</a></nav>
       <h1 data-pagefind-meta="title">{meta.title}</h1>
-      {meta.title_en && <p lang="en" style="color:var(--text-3)">{meta.title_en}</p>}
-      <p style="margin-top:0.75rem">
-        {meta.author && <>作者：{meta.author}　</>}
-        {translators.length > 0 && <>翻译：{names(translators)}</>}
+      {meta.title_en && <p class="work-en" lang="en">{meta.title_en}</p>}
+      {meta.description && <p class="work-desc">{meta.description}</p>}
+      <p class="work-by">
+        {meta.author && <span>{meta.author}</span>}
+        {translators.length > 0 && <span>翻译 {names(translators)}</span>}
+        <span>已译 {work.chapters.length} 章 · {meta.status === 'complete' ? '原作已完结' : '原作连载中'}</span>
       </p>
-      {meta.description && <p style="margin-top:0.75rem">{meta.description}</p>}
-      <p style="margin-top:1rem;display:flex;gap:0.5rem;flex-wrap:wrap" data-pagefind-ignore>
-        {work.chapters[0] && <a class="btn primary" href={work.chapters[0].url} data-continue>从第一章开始</a>}
-        <a class="btn" href={`/ask/?work=${meta.spoiler_key ?? work.slug}`}>边读边问</a>
-      </p>
+      {work.chapters[0] && <p class="work-go" data-pagefind-ignore><a class="btn primary" href={work.chapters[0].url} data-continue>从第一章开始</a></p>}
     </header>
 
-    <section class="section">
-      <h2>目录 <span style="font-size:0.875rem;font-weight:400;color:var(--text-3)">已译 {work.chapters.length} 章 · {meta.status === 'complete' ? '原作已完结' : '原作连载中'}</span></h2>
+    <section aria-label="目录">
       <ol class="list" data-chapters={work.slug}>
         {
           work.chapters.map((c) => (
@@ -43,9 +39,8 @@ const translators = [...new Map(work.chapters.flatMap((c) => c.meta.translators)
                   {c.meta.title}
                   {c.meta.title_en && <small lang="en">{c.meta.title_en}</small>}
                 </span>
-                <Difficulty piece={c} compact />
+                <span class="done" data-done hidden>已读</span>
                 <span class={`badge ${c.meta.status}`}>{STATUS_LABEL[c.meta.status]}</span>
-                <span class="done" data-done hidden>✓ 已读</span>
               </a>
             </li>
           ))
@@ -54,6 +49,14 @@ const translators = [...new Map(work.chapters.flatMap((c) => c.meta.translators)
     </section>
   </div>
 </Base>
+
+<style>
+  .work-en { margin-top: 0.4rem; color: var(--text-3); font: italic 1.0625rem/1.45 var(--font-latin-serif); }
+  .work-desc { margin-top: 1rem; font: 1.0625rem/1.8 var(--font-display); }
+  .work-by { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; margin-top: 1rem; font-size: 0.875rem; color: var(--text-3); }
+  .work-by span + span::before { content: '·'; margin-right: 0.75rem; }
+  .work-go { margin-top: 1.5rem; }
+</style>
 
 <script>
   import { getProgress, readChapters } from '../../../scripts/store.ts';

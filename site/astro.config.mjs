@@ -2,7 +2,7 @@
 import { defineConfig } from 'astro/config';
 import { parse as parseYaml } from 'yaml';
 
-/** `import rules from '…/api/progression.yaml'` → the parsed object, in pages and client scripts
+/** `import changelog from '…/data/changelog.yaml'` → the parsed object, in pages and client scripts
  *  alike, without shipping a YAML parser to the browser. */
 const yamlModules = {
   name: 'rw-yaml',
@@ -25,15 +25,6 @@ export default defineConfig({
   vite: {
     plugins: [yamlModules],
     server: {
-      // api/progression.yaml lives outside site/.
-      fs: { allow: ['..'] },
-      // `npm run mock` serves the API contract locally; the dev server forwards /api to it. It also
-      // plays the shared account service (/account). With the real services, set ACCOUNT_DEV_URL
-      // (for example http://127.0.0.1:8790) to send /account there instead.
-      proxy: {
-        '/api': { target: 'http://127.0.0.1:8787', changeOrigin: true },
-        '/account': { target: process.env.ACCOUNT_DEV_URL ?? 'http://127.0.0.1:8787' },
-      },
       watch: { ignored: ['**/dist/**'] },
     },
   },

@@ -7,29 +7,31 @@ const data = getSiteData();
 ---
 
 <Base title="播客" description="理性主义与理性小说相关播客的中文文字稿">
-  <div class="wrap">
+  <div class="column">
     <header class="page-head">
       <h1>播客</h1>
-      <p>理性主义与理性小说相关播客的中英对照文字稿。点击时间戳可以从那里开始播放。</p>
+      <p>理性主义相关播客的中英对照文字稿。点时间戳可以从那里开始播放，播放时会跟随高亮当前台词。</p>
     </header>
     {
       data.shows.length === 0 ? (
         <Empty what="播客" />
       ) : (
-        <div class="cards">
+        <ul class="entries">
           {data.shows.map((s) => (
-            <a class="card" href={s.url}>
-              <h3>{s.meta.title}</h3>
-              {s.meta.title_en && <p class="en" lang="en">{s.meta.title_en}</p>}
-              {s.meta.description && <p>{s.meta.description}</p>}
-              <div class="meta">
-                {s.example && <span class="badge example">示例</span>}
-                {s.meta.hosts.length > 0 && <span>主持：{s.meta.hosts.join('、')}</span>}
-                <span>{s.episodes.length} 集</span>
-              </div>
-            </a>
+            <li>
+              <a class="entry" href={s.url}>
+                <span class="entry-title">{s.meta.title}</span>
+                {s.meta.title_en && <span class="entry-en" lang="en">{s.meta.title_en}</span>}
+                {s.meta.description && <p class="entry-sum">{s.meta.description}</p>}
+                <p class="entry-meta">
+                  {s.meta.hosts.length > 0 && <span>主持 {s.meta.hosts.join('、')}</span>}
+                  <span>{s.episodes.length} 期</span>
+                  {s.example && <span class="badge example">示例</span>}
+                </p>
+              </a>
+            </li>
           ))}
-        </div>
+        </ul>
       )
     }
   </div>

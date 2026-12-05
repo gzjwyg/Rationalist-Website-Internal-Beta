@@ -23,7 +23,7 @@ const label = (c: typeof piece) => `第 ${c.meta.number} 章 ${c.meta.title}`;
     piece={piece}
     data={data}
     searchType="小说"
-    work={{ slug: work.slug, spoilerKey: work.meta.spoiler_key ?? work.slug }}
+    work={{ slug: work.slug }}
     crumbs={[
       { href: '/fiction/', label: '小说' },
       { href: work.url, label: work.meta.title },

@@ -2,12 +2,10 @@
 // Shared reading view for articles, fiction chapters and podcast episodes.
 import '../styles/reader.css';
 import Badges from './Badges.astro';
-import Difficulty from './Difficulty.astro';
 import type { Piece, SiteData } from '../lib/content/types.ts';
 import { formatTime } from '../lib/content/blocks.ts';
 import { formatDate, hostOf, names, readingMinutes } from '../lib/ui.ts';
-import { SIGN_IN, SITE } from '../config.ts';
-import { nextUp } from '../lib/next.ts';
+import { SITE } from '../config.ts';
 
 interface Link {
   href: string;
@@ -21,8 +19,8 @@ interface Props {
   crumbs: Link[];
   prev?: Link;
   next?: Link;
-  /** Fiction: work slug and spoiler key, so finishing a chapter updates "read up to". */
-  work?: { slug: string; spoilerKey: string };
+  /** Fiction: the work's slug, so finishing a chapter ticks it in the table of contents. */
+  work?: { slug: string };
   searchType: string;
 }
 
@@ -35,7 +33,7 @@ const termData = Object.fromEntries(
   piece.terms
     .map((id) => data.glossaryById.get(id))
     .filter((t) => !!t)
-    .map((t) => [t.id, { zh: t.zh, en: t.en, note: t.note ?? '', avoid: t.zh_avoid, status: t.status, concept: t.kind === 'term' }]),
+    .map((t) => [t.id, { zh: t.zh, en: t.en, note: t.note ?? '', avoid: t.zh_avoid, status: t.status }]),
 );
 
 const notesByBlock = new Map<number, typeof piece.notes>();
@@ -43,8 +41,6 @@ for (const n of piece.notes) notesByBlock.set(n.block, [...(notesByBlock.get(n.b
 // Footnote definitions are blocks too (their p-N anchors stay stable) but are shown together at the end.
 const body = piece.blocks.filter((b) => !b.fn);
 const footnotes = piece.blocks.filter((b) => b.fn).sort((a, b) => a.fn!.n - b.fn!.n);
-const unit = piece.kind === 'chapter' ? '章' : piece.kind === 'episode' ? '期' : '篇';
-const upNext = nextUp(piece, data);
 ---
 
 <article
@@ -52,16 +48,12 @@ const upNext = nextUp(piece, data);
   data-reader
   data-url={piece.url}
   data-key={piece.key}
-  data-chars={piece.zhChars}
-  data-difficulty={piece.difficulty.d}
-  data-skills={piece.skills.join(' ')}
   data-min={piece.zhChars > 0 ? readingMinutes(piece) : undefined}
   data-title={meta.title}
   data-title-en={meta.title_en}
   data-kind={piece.kind}
   data-total={piece.blocks.length}
   data-work={work?.slug}
-  data-spoiler-key={work?.spoilerKey}
   data-chapter={meta.number}
   data-source={meta.source_url}
   data-site={SITE.url}
@@ -76,22 +68,15 @@ const upNext = nextUp(piece, data);
       </nav>
       <h1 data-pagefind-meta="title">{meta.title}</h1>
       {meta.title_en && <p class="en-title" lang="en">{meta.title_en}</p>}
-      <p class="byline">
-        {meta.author && <span>作者：{meta.author}</span>}
-        {meta.translators.length > 0 && <span>翻译：{names(meta.translators)}</span>}
-        {meta.reviewers.length > 0 && <span>校对：{names(meta.reviewers)}</span>}
-        {piece.zhChars > 0 && <span>约 {readingMinutes(piece)} 分钟</span>}
-      </p>
-      <div class="badges"><Difficulty piece={piece} /><Badges piece={piece} /><button type="button" class="save-btn" data-save-piece aria-pressed="false">☆ 收藏</button></div>
       {meta.summary && <p class="summary">{meta.summary}</p>}
-      {piece.kind === 'chapter' && <p class="chapter-menu-hint" data-pagefind-ignore><span class="hint-touch">长按段落可复制引用、分享或查看更多操作。</span><span class="hint-hover">右键或长按段落可打开段落菜单。</span></p>}
-      {
-        meta.credits && (
-          <p class="credits">
-            由 {meta.credits.proposed_by} 提议，{meta.credits.translated_by} 翻译{SIGN_IN && <>，{meta.credits.backers} 位读者以 {meta.credits.points} 积分支持</>}
-          </p>
-        )
-      }
+      <p class="byline">
+        {meta.author && <span>{meta.author}</span>}
+        {meta.translators.length > 0 && <span>翻译 {names(meta.translators)}</span>}
+        {meta.reviewers.length > 0 && <span>校对 {names(meta.reviewers)}</span>}
+        {piece.zhChars > 0 && <span>约 {readingMinutes(piece)} 分钟</span>}
+        <Badges piece={piece} />
+      </p>
+      {meta.credits && <p class="credits">由 {meta.credits.proposed_by} 提议，{meta.credits.translated_by} 翻译</p>}
     </header>
   </div>
 
@@ -124,11 +109,6 @@ const upNext = nextUp(piece, data);
         )
       }
       <span class="time-left" data-left aria-live="off"></span>
-      <button type="button" class="settle" data-settle>
-        <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="tr" cx="18" cy="18" r="15"></circle><circle class="arc-a" cx="18" cy="18" r="15" pathLength="1"></circle><circle class="tr" cx="18" cy="18" r="10.5"></circle><circle class="arc-b" cx="18" cy="18" r="10.5" pathLength="1"></circle></svg>
-        <span data-settle-xp>结算</span>
-      </button>
-      <a class="btn" href="/ask/" data-ask-page>问 AI</a>
     </div>
     <div class="progress" data-progress></div>
   </div>
@@ -149,7 +129,6 @@ const upNext = nextUp(piece, data);
             </li>
           ))}
         </ol>
-        {SIGN_IN && <a class="st-discuss" href="#discuss">讨论</a>}
       </nav>
     )
   }
@@ -228,29 +207,6 @@ const upNext = nextUp(piece, data);
       )
     }
 
-    <section class="clear" id="clear" data-clear data-unit={unit} data-pagefind-ignore aria-labelledby="clear-h">
-      <h2 id="clear-h" class="sr-only">结算</h2>
-      <div data-clear-body></div>
-      <div class="clear-next" data-clear-next></div>
-      <script type="application/json" data-next-up set:html={JSON.stringify(upNext).replace(/</g, '\\u003c')} />
-    </section>
-
-    {SIGN_IN && <section class="discuss" id="discuss" data-discuss data-pagefind-ignore aria-labelledby="discuss-h">
-      <div class="discuss-head">
-        <h2 id="discuss-h">讨论 <small data-discuss-count></small></h2>
-        <div class="seg" role="group" aria-label="排序">
-          <button type="button" data-sort="new" aria-pressed="true">最新</button>
-          <button type="button" data-sort="top" aria-pressed="false">最热</button>
-        </div>
-      </div>
-      <p class="discuss-hint">这里讨论整{piece.kind === 'chapter' ? '章' : piece.kind === 'episode' ? '期节目' : '篇文章'}。想评论某一段，{piece.kind === 'chapter'
-        ? <>长按或右键打开段落菜单，选择「评论这一段」</>
-        : <><span class="hint-hover">点段落右侧的 <b>+</b> 或 <b>⋯</b> →「评论这一段」</span><span class="hint-touch">点段落右侧的 <b>⋯</b> →「评论这一段」</span></>}。</p>
-      <button type="button" class="btn discuss-all" data-all-paragraphs hidden></button>
-      <div data-discuss-compose></div>
-      <div class="cmt-list" data-discuss-list></div>
-    </section>}
-
     <footer class="piece-foot" data-pagefind-ignore>
       <slot name="after" />
       {
@@ -325,10 +281,7 @@ const upNext = nextUp(piece, data);
           )}
         </dl>
       </details>
-      <p class="report-line">
-        发现翻译问题？点击任意段落右侧的 <strong>⋯</strong> →「报告问题」，或
-        <button type="button" class="btn btn-sm" data-report-page>报告整篇问题</button>
-      </p>
+      {piece.kind === 'chapter' && <p class="piece-end chapter-menu-hint"><span class="hint-touch">长按段落可复制链接、引用或生成分享卡片。</span><span class="hint-hover">右键或长按段落可复制链接、引用或生成分享卡片。</span></p>}
     </footer>
   </div>
 
@@ -340,37 +293,9 @@ const upNext = nextUp(piece, data);
   <button type="button" role="menuitem" data-act="quote">复制引用（含出处）</button>
   {piece.kind === 'chapter' && <button type="button" role="menuitem" data-act="select">选择段落文字</button>}
   <button type="button" role="menuitem" data-act="card">生成分享卡片</button>
-  {SIGN_IN && <button type="button" role="menuitem" data-act="comment">评论这一段</button>}
-  <button type="button" role="menuitem" data-act="ask">就这段提问</button>
-  <button type="button" role="menuitem" data-act="report">报告问题</button>
 </div>
 
 <div class="popover" id="term-pop" role="dialog" aria-live="polite" hidden></div>
-
-<dialog id="report-dlg">
-  <form method="dialog" data-report-form>
-    <h2>报告问题</h2>
-    <blockquote data-report-quote></blockquote>
-    <label>
-      问题类型
-      <select class="input" name="kind">
-        <option value="mistranslation">翻译错误</option>
-        <option value="terminology">术语不一致</option>
-        <option value="typo">错别字或格式</option>
-        <option value="source_changed">原文已更新</option>
-        <option value="other">其他</option>
-      </select>
-    </label>
-    <label>说明 <textarea class="input" name="message" required maxlength="2000" placeholder="哪里有问题？"></textarea></label>
-    <label>建议译文（可选）<textarea class="input" name="suggestion" maxlength="2000"></textarea></label>
-    <label>联系方式（可选，方便我们回复）<input class="input" name="contact" maxlength="200" /></label>
-    <p data-report-status style="margin:0;font-size:0.875rem"></p>
-    <div class="actions">
-      <button class="btn" value="cancel" formnovalidate>取消</button>
-      <button class="btn primary" value="send" data-report-send>提交</button>
-    </div>
-  </form>
-</dialog>
 
 <dialog id="share-dlg">
   <div class="dlg-body">

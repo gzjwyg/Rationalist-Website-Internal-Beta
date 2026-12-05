@@ -1,14 +1,14 @@
 ---
 import Base from '../layouts/Base.astro';
 
-const types = ['文章', '小说', '播客', '术语', '阅读指南', '问答', '译文索引'];
+const types = ['文章', '小说', '播客', '术语', '阅读指南'];
 ---
 
 <Base title="搜索" description="搜索文章、小说、播客和术语" noindex>
   <div class="narrow">
     <header class="page-head">
       <h1>搜索</h1>
-      <p>中文、英文都可以搜。想问问题？试试<a href="/ask/">问答</a>。</p>
+      <p>中文、英文都可以搜。</p>
     </header>
     <form data-search-form role="search">
       <input class="input" type="search" name="q" placeholder="例如：贝叶斯、奇洛、alignment" autofocus data-q style="font-size:1.0625rem" />

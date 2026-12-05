@@ -49,8 +49,8 @@ python beta.py
 
 ```sh
 npm --prefix site run check:content
-npm --prefix site run api:check
 npm --prefix site run typecheck
+npm --prefix site run check:boundaries
 npm --prefix site test
 python -m unittest discover -s gateway -v
 ```

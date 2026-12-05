@@ -1,23 +1,22 @@
 ---
-import { SIGN_IN } from '../../config.ts';
 import Base from '../../layouts/Base.astro';
-import PieceCard from '../../components/PieceCard.astro';
+import Entry from '../../components/Entry.astro';
 import Empty from '../../components/Empty.astro';
 import { getSiteData } from '../../lib/content/load/index.ts';
 import { STATUS_LABEL } from '../../lib/ui.ts';
 import { STATUSES } from '../../lib/content/types.ts';
-import { RULES } from '../../lib/progression.ts';
 
 const data = getSiteData();
 const articles = data.articles;
 const topics = [...new Set(articles.flatMap((a) => a.meta.topics))].sort((a, b) => a.localeCompare(b, 'zh'));
+const statuses = STATUSES.filter((s) => articles.some((a) => a.meta.status === s));
 ---
 
 <Base title="文库" description="理性主义与 AI 安全文章的中文译文">
-  <div class="wrap">
+  <div class="column">
     <header class="page-head">
       <h1>文库</h1>
-      <p>理性主义与 AI 安全文章的中文译文。每篇都标明翻译状态，可中英对照阅读。没找到想读的？看看<a href="/directory/">译文索引</a>里其他平台的译本{SIGN_IN && <>，或者<a href="/requests/">提议翻译</a></>}。</p>
+      <p>理性主义与 AI 安全文章的中文译文。每篇都标明翻译状态，可以中英对照阅读。</p>
     </header>
 
     {
@@ -26,48 +25,39 @@ const topics = [...new Set(articles.flatMap((a) => a.meta.topics))].sort((a, b) 
       ) : (
         <>
           <div class="filters">
-            <div class="filter-row">
-              <span class="filter-label" id="filter-topic">主题</span>
-              <div class="chips" role="group" aria-labelledby="filter-topic" data-filter="topic">
-                <button type="button" class="chip" data-value="" aria-pressed="true">全部</button>
-                {topics.map((t) => (
-                  <button type="button" class="chip" data-value={t} aria-pressed="false">{t}</button>
-                ))}
+            {topics.length > 1 && (
+              <div class="filter-row">
+                <span class="filter-label" id="filter-topic">主题</span>
+                <div class="chips" role="group" aria-labelledby="filter-topic" data-filter="topic">
+                  <button type="button" class="chip" data-value="" aria-pressed="true">全部</button>
+                  {topics.map((t) => (
+                    <button type="button" class="chip" data-value={t} aria-pressed="false">{t}</button>
+                  ))}
+                </div>
               </div>
-            </div>
-            <div class="filter-row">
-              <span class="filter-label" id="filter-status">状态</span>
-              <div class="chips" role="group" aria-labelledby="filter-status" data-filter="status">
-                <button type="button" class="chip" data-value="" aria-pressed="true">全部</button>
-                {STATUSES.map((s) => (
-                  <button type="button" class="chip" data-value={s} aria-pressed="false">{STATUS_LABEL[s]}</button>
-                ))}
+            )}
+            {statuses.length > 1 && (
+              <div class="filter-row">
+                <span class="filter-label" id="filter-status">状态</span>
+                <div class="chips" role="group" aria-labelledby="filter-status" data-filter="status">
+                  <button type="button" class="chip" data-value="" aria-pressed="true">全部</button>
+                  {statuses.map((s) => (
+                    <button type="button" class="chip" data-value={s} aria-pressed="false">{STATUS_LABEL[s]}</button>
+                  ))}
+                </div>
               </div>
-            </div>
-            <div class="filter-row">
-              <span class="filter-label" id="filter-level">难度</span>
-              <div class="chips" role="group" aria-labelledby="filter-level" data-filter="level">
-                <button type="button" class="chip" data-value="" aria-pressed="true">全部</button>
-                <button type="button" class="chip chip-fit" data-value="fit" aria-pressed="false" title="正适合你或有点挑战：按你各项能力的熟练程度">适合我</button>
-                {RULES.difficulty.map((r) => (
-                  <button type="button" class="chip" data-value={String(r.d)} aria-pressed="false"><span class={`chip-stars d-${r.d}`} aria-hidden="true">{'★'.repeat(r.d)}</span> {r.zh}</button>
-                ))}
-              </div>
-            </div>
+            )}
             <div class="filter-row">
               <span class="filter-label" id="filter-sort">排序</span>
               <div class="chips" role="group" aria-labelledby="filter-sort" data-sort>
                 <button type="button" class="chip" data-value="new" aria-pressed="true">最新</button>
-                <button type="button" class="chip" data-value="easy" aria-pressed="false">由浅入深</button>
                 <button type="button" class="chip" data-value="short" aria-pressed="false">短篇优先</button>
               </div>
             </div>
           </div>
-          <div class="cards" data-cards>
-            {articles.map((a) => (
-              <PieceCard piece={a} />
-            ))}
-          </div>
+          <ul class="entries" data-entries>
+            {articles.map((a) => <Entry piece={a} kicker={a.meta.topics.join(' · ') || undefined} />)}
+          </ul>
           <p class="empty" data-none hidden>没有符合条件的文章。<button type="button" class="link-btn" data-clear>清除筛选</button></p>
         </>
       )
@@ -76,34 +66,28 @@ const topics = [...new Set(articles.flatMap((a) => a.meta.topics))].sort((a, b) 
 </Base>
 
 <script>
-  // Filters and sort live in the URL (?topic=&status=&level=&sort=), so Back and shared links keep
-  // them. Each chip shows how many articles it would leave, given the other filters.
-  const KEYS = ['topic', 'status', 'level'] as const;
+  // Filters and sort live in the URL (?topic=&status=&sort=), so Back and shared links keep them.
+  // Each chip shows how many articles it would leave, given the other filters.
+  const KEYS = ['topic', 'status'] as const;
   type Key = (typeof KEYS)[number];
   const params = new URLSearchParams(location.search);
-  const state: Record<Key, string> = { topic: params.get('topic') ?? '', status: params.get('status') ?? '', level: params.get('level') ?? '' };
+  const state: Record<Key, string> = { topic: params.get('topic') ?? '', status: params.get('status') ?? '' };
   let sort = params.get('sort') ?? 'new';
-  const grid = document.querySelector<HTMLElement>('[data-cards]');
-  const cards = [...document.querySelectorAll<HTMLElement>('[data-cards] > .card')];
+  const list = document.querySelector<HTMLElement>('[data-entries]');
+  const rows = [...document.querySelectorAll<HTMLElement>('[data-entries] > li')];
   const none = document.querySelector<HTMLElement>('[data-none]');
   const groups = [...document.querySelectorAll<HTMLElement>('[data-filter]')];
   const sortGroup = document.querySelector<HTMLElement>('[data-sort]');
 
-  const d = (c: HTMLElement) => c.querySelector<HTMLElement>('.diff')?.dataset;
-  const matches = (c: HTMLElement, key: Key, value: string) => {
-    if (!value) return true;
-    if (key === 'topic') return c.dataset.topics!.split('|').includes(value);
-    if (key === 'status') return c.dataset.status === value;
-    const diff = d(c);
-    return value === 'fit' ? diff?.vs === 'fit' || diff?.vs === 'stretch' : diff?.d === value;
-  };
-  const passes = (c: HTMLElement, s: Record<Key, string>) => KEYS.every((k) => matches(c, k, s[k]));
+  const matches = (row: HTMLElement, key: Key, value: string) =>
+    !value || (key === 'topic' ? row.dataset.topics!.split('|').includes(value) : row.dataset.status === value);
+  const passes = (row: HTMLElement, s: Record<Key, string>) => KEYS.every((k) => matches(row, k, s[k]));
 
   function apply() {
     let shown = 0;
-    for (const c of cards) {
-      c.hidden = !passes(c, state);
-      if (!c.hidden) shown++;
+    for (const row of rows) {
+      row.hidden = !passes(row, state);
+      if (!row.hidden) shown++;
     }
     if (none) none.hidden = shown > 0;
     for (const g of groups) {
@@ -111,7 +95,7 @@ const topics = [...new Set(articles.flatMap((a) => a.meta.topics))].sort((a, b) 
       g.querySelectorAll<HTMLButtonElement>('button[data-value]').forEach((b) => {
         const value = b.dataset.value!;
         b.setAttribute('aria-pressed', String(state[key] === value));
-        const n = cards.filter((c) => passes(c, { ...state, [key]: value })).length;
+        const n = rows.filter((row) => passes(row, { ...state, [key]: value })).length;
         let small = b.querySelector('small');
         if (!small) b.append((small = document.createElement('small')));
         small.textContent = String(n);
@@ -119,12 +103,10 @@ const topics = [...new Set(articles.flatMap((a) => a.meta.topics))].sort((a, b) 
       });
     }
     sortGroup?.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === sort)));
-    const order = [...cards].sort((a, b) => {
-      if (sort === 'easy') return Number(d(a)?.d ?? 0) - Number(d(b)?.d ?? 0) || (b.dataset.published ?? '').localeCompare(a.dataset.published ?? '');
-      if (sort === 'short') return Number(a.dataset.chars) - Number(b.dataset.chars);
-      return (b.dataset.published ?? '').localeCompare(a.dataset.published ?? '');
-    });
-    grid?.append(...order);
+    const order = [...rows].sort((a, b) =>
+      sort === 'short' ? Number(a.dataset.chars) - Number(b.dataset.chars) : (b.dataset.published ?? '').localeCompare(a.dataset.published ?? ''),
+    );
+    list?.append(...order);
     const q = new URLSearchParams();
     for (const k of KEYS) if (state[k]) q.set(k, state[k]);
     if (sort !== 'new') q.set('sort', sort);
@@ -148,7 +130,5 @@ const topics = [...new Set(articles.flatMap((a) => a.meta.topics))].sort((a, b) 
     for (const k of KEYS) state[k] = '';
     apply();
   });
-  // 适合我 depends on the reader's ranks, which the layout script marks on the cards first.
-  requestAnimationFrame(apply);
-  document.addEventListener('rw:credit', () => requestAnimationFrame(apply));
+  apply();
 </script>
