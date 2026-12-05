@@ -76,6 +76,21 @@ class RatingTests(unittest.TestCase):
             response.read()
             return response.status
 
+    def test_translation_link_index_is_private_and_uses_primary_versions(self):
+        url = "/review/translation-links.json"
+        def get(headers):
+            with closing(http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)) as conn:
+                conn.request("GET", url, headers=headers)
+                response = conn.getresponse()
+                return response.status, response.read(), response.getheader("ETag")
+
+        status, body, etag = get({"Cookie": self.cookie})
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body), {"https://example.org/one": f"/review/read/{PRIMARY}/",
+                                          "https://example.org/two": f"/review/read/{SECOND}/"})
+        self.assertEqual(get({"Cookie": self.cookie, "If-None-Match": etag})[:2], (304, b""))
+        self.assertEqual(get({"If-None-Match": etag})[0], 404)
+
     def test_legacy_record_optional_scores_and_clear(self):
         old = self.store.selections()[PRIMARY]
         self.assertEqual((old["state"], old["note"], old["updated"], old["popularity"], old["recommendation"]),

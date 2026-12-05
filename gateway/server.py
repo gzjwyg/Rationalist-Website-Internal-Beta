@@ -110,6 +110,15 @@ class Archive:
             raise ValueError("Archive article count mismatch")
         self.ordered = list(self.versions)
         self.positions = {key: i for i, key in enumerate(self.ordered)}
+        # Several translations can refer to one original. Use the catalogue's primary version.
+        targets = {}
+        for row in self.versions.values():
+            primary = self.groups[row["group"]]["versions"][0]
+            path = read_url(primary)
+            if targets.setdefault(row["url"], path) != path:
+                targets[row["url"]] = None
+        self.link_index = json.dumps(targets, separators=(",", ":")).encode()
+        self.link_index_etag = '"' + digest(self.link_index) + '"'
 
     def add(self, item):
         pid, source, collection = item["post_id"], item["source"], item["collection"]
@@ -532,6 +541,12 @@ class Handler(BaseHTTPRequestHandler):
             if self.site.panel and route.rstrip("/") in {"/library","/glossary","/review/results","/fiction","/podcasts","/guides","/updates","/updates/features","/updates/roadmap"}:
                 return self.reply(302,headers={"Location":"/"})
             return self.reply(404,"页面不存在。")
+        if route == "/review/translation-links.json":
+            archive = self.site.archive
+            headers = {"Cache-Control": "private, no-cache", "Vary": "Cookie", "ETag": archive.link_index_etag}
+            if self.headers.get("If-None-Match") == archive.link_index_etag:
+                return self.reply(304, headers=headers)
+            return self.reply(200, archive.link_index, "application/json", headers)
         if self.site.pages and route.rstrip("/") == "/glossary":
             return self.page(self.site.pages.glossary(self.site.panel.terms(member[0]) if member else {}),member)
         if self.site.pages and route in ("/glossary.json","/glossary.tsv"):

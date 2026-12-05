@@ -123,6 +123,7 @@
     const native = getComputedStyle(document.documentElement);
     for (const [attribute, variable] of Object.entries({
       "--rw-page": "--bg", "--rw-ink": "--text", "--rw-link": "--accent",
+      "--rw-site": "--link-site", "--rw-external": "--link-ext", "--rw-term": "--term",
       "--rw-font": "--reader-font"
     })) doc.documentElement.style.setProperty(attribute, native.getPropertyValue(variable));
     doc.documentElement.style.fontSize = native.fontSize;
@@ -130,6 +131,31 @@
   document.addEventListener("rw:pref", applyPreferences);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyPreferences);
   const sourcePage = document.querySelector(".rw-meta a[target]")?.href;
+  const pageKey = url => url.origin + url.pathname.replace(/\/$/, "") + url.search;
+  async function linkTranslations(candidates) {
+    if (!candidates.length) return;
+    let entries;
+    try {
+      const response = await fetch("/review/translation-links.json");
+      if (!response.ok) return;
+      entries = await response.json();
+    } catch { return; } // Original destinations already work, even offline.
+    const translations = new Map();
+    for (const [url, path] of Object.entries(entries)) {
+      let original;
+      try { original = new URL(url); } catch { continue; }
+      if (original.hash) continue;
+      const key = pageKey(original);
+      translations.set(key, translations.has(key) && translations.get(key) !== path ? null : path);
+    }
+    for (const [link, key] of candidates) {
+      const path = translations.get(key);
+      if (path) {
+        link.href = new URL(path, location.origin).href;
+        link.dataset.rwDest = "site";
+      }
+    }
+  }
   function formatReader() {
     const doc = frame.contentDocument;
     if (!doc?.body || doc.URL === "about:blank" || doc.getElementById("rw-reader-style")) return;
@@ -140,6 +166,11 @@
       body { display:flow-root; box-sizing:border-box; margin:0 auto; padding:0 0.25rem 1.5rem; width:100%; max-width:48rem; min-height:0; overflow-wrap:anywhere; font-family:var(--rw-font),sans-serif; font-size:1.065rem; }
       @media (max-width:48rem) { body { padding-inline:0; } }
       a { color:var(--rw-link); }
+      a[data-rw-dest] { text-decoration:underline; text-underline-offset:.22em; }
+      a[data-rw-dest="site"] { color:var(--rw-site); }
+      a[data-rw-dest="glossary"] { color:var(--rw-term); }
+      a[data-rw-dest="external"] { color:var(--rw-external); }
+      a[data-rw-dest="external"]::after { content:"↗"; display:inline-block; margin-left:.1em; font-size:.72em; }
       body > .export-nav, body > h1, body > p.meta, body > .export-notice,
       body > header:first-child, body > .trial-note, body > .translation-meta { display:none; }
       img, svg, video {max-width:100%; height:auto;} pre {overflow-x:auto;}
@@ -148,16 +179,26 @@
     doc.head.append(style);
     applyPreferences();
     if (sourcePage) {
+      const candidates = [];
       for (const link of doc.querySelectorAll("article a[href], main a[href]")) {
         const href = link.getAttribute("href");
         if (!href || href.startsWith("#")) continue;
         let dest;
-        try { dest = new URL(href, sourcePage); } catch { continue; }
+        const nativePath = /^\/(?!\/)/.test(href) && link.matches(".local,.gloss");
+        try { dest = new URL(href, nativePath ? location.origin : sourcePage); } catch { continue; }
         if (!["http:", "https:"].includes(dest.protocol)) continue;
         link.href = dest.href;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
+        if (dest.origin === location.origin) {
+          link.dataset.rwDest = /^\/glossary(?:\/|$)/.test(dest.pathname) ? "glossary" : "site";
+        } else {
+          link.dataset.rwDest = "external";
+          // Original comments and deep section links keep their exact destination.
+          if (!dest.hash) candidates.push([link, pageKey(dest)]);
+        }
       }
+      void linkTranslations(candidates);
     }
     function resize() {
       // Include the entire content box. Even a few scrollable pixels in the
