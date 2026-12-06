@@ -53,6 +53,9 @@
     form.addEventListener("input", e => { if (!composing && !e.isComposing && e.target.type === "search") refresh(280); });
     form.addEventListener("change", e => { if (e.target.tagName === "SELECT") refresh(0); });
     form.addEventListener("submit", e => { e.preventDefault(); refresh(0); });
+    // The form is already usable while the deferred script is downloading.
+    const initial = new URL(results.dataset.url, location.href).searchParams;
+    if ([...new FormData(form)].some(([key,value]) => value.trim() !== (initial.get(key) || ""))) refresh(0);
     window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
   }
 
