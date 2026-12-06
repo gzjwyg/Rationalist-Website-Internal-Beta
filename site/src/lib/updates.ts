@@ -144,11 +144,7 @@ export interface Release {
 
 export const STAGES = ['now', 'next', 'later'] as const;
 export type Stage = (typeof STAGES)[number];
-export const STAGE_LABEL: Record<Stage, { zh: string; hint: string }> = {
-  now: { zh: '进行中', hint: '正在做，近期会看到变化' },
-  next: { zh: '下一步', hint: '已经确定要做，排在当前工作之后' },
-  later: { zh: '远期', hint: '方向明确，时间和做法未定' },
-};
+export const STAGE_LABEL: Record<Stage, string> = { now: '短期', next: '中期', later: '长期' };
 
 export const TRACKS = ['feature', 'content'] as const;
 export type Track = (typeof TRACKS)[number];

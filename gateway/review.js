@@ -1,65 +1,59 @@
 (() => {
   const scoreNames = ["popularity", "recommendation"];
-  const catalog = document.querySelector(".rw-search");
-  if (catalog) {
-    if (/^#[A-Za-z0-9_-]{43}$/.test(location.hash)) {
-      history.replaceState(null, "", "/library/" + location.search);
-    }
-    const inputs = ["q", "source", "state", ...scoreNames].map(name => catalog.elements.namedItem(name)).filter(Boolean);
-    const params = new URLSearchParams(location.search);
-    for (const input of inputs) if (params.has(input.name)) input.value = params.get(input.name);
-    const rows = Array.from(document.querySelectorAll("[data-work]"), element => {
-      const title = element.querySelector("h2 a");
-      return {element, title, originalTitle: title.textContent, text: element.dataset.search.toLocaleLowerCase(),
-        source: element.dataset.source, versions: Array.from(element.querySelectorAll(".rw-version"))};
-    });
-    const count = document.getElementById("rw-count");
-    function matchesScore(value, filter) {
-      if (!filter) return true;
-      if (filter === "unrated") return !value;
-      if (filter === "rated") return Boolean(value);
-      if (filter.startsWith("min")) return Boolean(value) && Number(value) >= Number(filter.slice(3));
-      return value === filter;
-    }
-    function filter() {
-      const [query, source, state, popularity, recommendation] = inputs.map(input => input.value.trim());
-      const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
-      let visible = 0;
-      for (const row of rows) {
-        if ((source && row.source !== source) || !words.every(word => row.text.includes(word))) {
-          row.element.hidden = true;
-          continue;
-        }
-        let first;
-        for (const link of row.versions) {
-          const match = (!state || state === link.dataset.state)
-            && matchesScore(link.dataset.popularity, popularity)
-            && matchesScore(link.dataset.recommendation, recommendation);
-          link.hidden = !match;
-          if (match && !first) first = link;
-        }
-        row.element.hidden = !first;
-        if (first) {
-          if (row.versions.length > 1) {
-            row.title.href = first.getAttribute("href");
-            row.title.textContent = first.dataset.title || row.originalTitle;
-          }
-          visible++;
-        }
+  const form = document.querySelector("[data-list-form]");
+  if (form) {
+    let results = document.getElementById("list-results");
+    let timer, controller, generation = 0;
+    let composing = false;
+    const remember = () => {
+      try { sessionStorage.setItem(form.dataset.listForm, results.dataset.url); } catch {}
+    };
+    function legacyAnchor() {
+      const hash = location.hash.slice(1);
+      if (form.id === "term-filter" && /^[a-z0-9][a-z0-9-]*$/.test(hash) &&
+          hash.length <= 150 && !document.getElementById(hash)) {
+        location.replace("/glossary/?term=" + encodeURIComponent(hash));
+        return true;
       }
-      count.textContent = visible === rows.length ? rows.length + " 篇" : visible + " / " + rows.length + " 篇";
-      document.getElementById("rw-none").hidden = visible !== 0;
-      const next = new URLSearchParams();
-      for (const input of inputs) if (input.value.trim()) next.set(input.name, input.value.trim());
-      const url = "/library/" + (next.size ? "?" + next : "");
-      if (url !== location.pathname + location.search) history.replaceState(null, "", url);
-      try { sessionStorage.setItem("rat-screening-catalog", url); } catch {}
+      return false;
     }
-    catalog.addEventListener("input", filter);
-    catalog.addEventListener("change", filter);
-    catalog.addEventListener("submit", event => { event.preventDefault(); filter(); });
-    filter();
-    window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
+    if (!legacyAnchor()) {
+      const hash = /^#[A-Za-z0-9_-]{43}$/.test(location.hash) ? "" : location.hash;
+      history.replaceState(history.state, "", results.dataset.url + hash);
+      remember();
+    }
+    window.addEventListener("hashchange", legacyAnchor);
+    function refresh(delay) {
+      clearTimeout(timer);
+      controller?.abort();
+      const generationNow = ++generation;
+      const url = new URL(form.action);
+      for (const [key,value] of new FormData(form)) if (value.trim()) url.searchParams.set(key,value.trim());
+      timer = setTimeout(async () => {
+        controller = new AbortController();
+        results.setAttribute("aria-busy","true");
+        try {
+          const response = await fetch(url, {headers:{"X-List-Results":"1"},signal:controller.signal});
+          if (!response.ok || response.redirected) throw Error("unavailable");
+          const parsed = new DOMParser().parseFromString(await response.text(),"text/html");
+          const next = parsed.getElementById("list-results");
+          if (!next) throw Error("unavailable");
+          if (generationNow !== generation) return;
+          results.replaceWith(next);
+          results = next;
+          history.replaceState(history.state,"",results.dataset.url);
+          remember();
+        } catch (error) {
+          if (generationNow === generation && error.name !== "AbortError") location.assign(url);
+        }
+      }, delay);
+    }
+    form.addEventListener("compositionstart", () => { composing = true; });
+    form.addEventListener("compositionend", () => { composing = false; refresh(240); });
+    form.addEventListener("input", e => { if (!composing && !e.isComposing && e.target.type === "search") refresh(280); });
+    form.addEventListener("change", e => { if (e.target.tagName === "SELECT") refresh(0); });
+    form.addEventListener("submit", e => { e.preventDefault(); refresh(0); });
+    window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
   }
 
   try {

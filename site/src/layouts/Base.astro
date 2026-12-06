@@ -65,6 +65,7 @@ const current = NAV.find((n) => path.startsWith(n.href))?.href;
     <header class="site-header">
       <div class="wrap">
         <a class="brand" href="/">{SITE.name}</a>
+        <a class="header-updates" href="/updates/" aria-current={path.startsWith('/updates/') ? 'location' : undefined}>最近更新</a>
         <nav class="site-nav" aria-label="主导航">
           {NAV.map((n) => <a href={n.href} aria-current={n.href === current ? 'page' : undefined}>{n.label}</a>)}
         </nav>

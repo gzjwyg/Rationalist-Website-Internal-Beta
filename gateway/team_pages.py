@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 
 from bs4 import BeautifulSoup
+from listings import Listing, filters, option
 from panel import DIMENSIONS, LABELS, ROLES
 
 
@@ -94,7 +95,8 @@ class Pages:
         voter,role,nickname = member
         identity = f'{e(nickname)} · {ROLES[role]}' if voter else '浏览访客'
         action = '切换昵称' if voter else '昵称登录'
-        nav = (f'<nav class="panel-bar" aria-label="内部评审" data-guest="{int(not voter)}"><div><a href="/">主站首页</a><a href="/library/">文章筛选</a>'
+        updates = '<a href="/updates/">最近更新</a>' if 'class="site-head"' in page else ''
+        nav = (f'<nav class="panel-bar" aria-label="内部评审" data-guest="{int(not voter)}"><div><a href="/">主站首页</a>{updates}<a href="/library/">文章筛选</a>'
                f'<a href="/glossary/">术语筛选</a><a href="/review/results/">分组统计</a><a href="/review/proofreading/">校对广场</a>'
                f'<a href="/review/speed/">网络测速</a><span>{identity}</span><a href="/review/identify/">{action}</a>'
                '<button type="button" data-panel-leave>退出</button></div></nav>')
@@ -136,24 +138,45 @@ class Pages:
                               '<h1>改进建议</h1><p>按提交时间从新到旧排列。</p></header>'+listing+
                               '<output aria-live="polite"></output><nav aria-label="管理导航">'+" · ".join(links)+'</nav></section>')
 
-    def glossary(self, votes):
+    def glossary(self, votes, params=None, fragment=False):
+        params = params or {}
+        kinds = {"":"全部类别","term":"概念术语","name":"名称","title":"作品名"}
+        marks = {"":"不限","unrated":"未评",**{str(n):f"{n} 分" + (" · 非术语" if n==0 else "") for n in range(6)}}
+        query = filters(params, {"q":None,"kind":kinds,"score":marks})
+        words = query.get("q","").casefold().split()
+        matches = []
+        for term in self.terms.values():
+            score = votes.get(term["id"])
+            if query.get("kind",term["kind"]) != term["kind"]:
+                continue
+            if "score" in query and query["score"] != ("unrated" if score is None else str(score)):
+                continue
+            if words:
+                extra = term.get("gemini",{})
+                names = [term["id"],term["en"],term["zh"],extra.get("term",""),*term.get("en_variants",[]),
+                         *term.get("zh_variants",[]),*term.get("zh_avoid",[]),*extra.get("aliases",[])]
+                for sense in extra.get("senses",[]):
+                    names.extend([sense["zh"],*sense["allowed_variants"]])
+                searchable = " ".join(names).casefold()
+                if not all(w in searchable for w in words):
+                    continue
+            matches.append((term,score))
+        listing = Listing("/glossary/",query,params.get("page","1"),matches)
         rows = []
-        for t in self.terms.values():
-            tid=t["id"]; score=votes.get(tid); g=t.get("gemini",{})
-            aliases = [*t.get("en_variants",[]),*t.get("zh_variants",[]),*t.get("zh_avoid",[]),*g.get("aliases",[])]
-            for sense in g.get("senses",[]):
-                aliases += [sense["zh"],*sense["allowed_variants"]]
-            search = " ".join([tid,t["en"],t["zh"],g.get("term",""),*aliases])
-            rows.append(f'<li id="{e(tid)}" data-term data-kind="{e(t["kind"])}" data-score="{"" if score is None else score}" data-search="{e(search)}">'
-                        f'<a href="/glossary/{e(tid)}/"><strong>{e(t["zh"])}</strong> <span lang="en">{e(t["en"])}</span></a>'
-                        f'<small>{"未评" if score is None else str(score)+" 分"}</small></li>')
-        marks = "".join(f'<option value="{i}">{i} 分{" · 非术语" if i==0 else ""}</option>' for i in range(6))
-        main = f'''<section class="wrap rw-screen"><header class="page-head"><h1>术语筛选</h1><p>共 {len(rows)} 个词条。0 分表示非术语，1–5 分表示从进阶到基础。</p></header>
-        <form class="panel-search" id="term-filter"><label>查找词条<input name="q" type="search" placeholder="中文、英文或其他译名"></label>
-        <label>类别<select name="kind"><option value="">全部类别</option><option value="term">概念术语</option><option value="name">名称</option><option value="title">作品名</option></select></label>
-        <label>我的基础性评分<select name="score"><option value="">不限</option><option value="unrated">未评</option>{marks}</select></label></form>
-        <div class="rw-actions"><output id="term-count" aria-live="polite">{len(rows)} 条</output><nav><a href="/glossary.json" download>JSON</a><a href="/glossary.tsv" download>TSV</a></nav></div>
-        <ul class="panel-terms">{"".join(rows)}</ul><p id="term-none" hidden>没有匹配的词条。</p></section>'''
+        for t,score in listing.items:
+            tid = e(t["id"])
+            rows.append(f'<li id="{tid}" data-term><a href="/glossary/{tid}/"><strong>{e(t["zh"])}</strong> '
+                        f'<span lang="en">{e(t["en"])}</span></a><small>{"未评" if score is None else str(score)+" 分"}</small></li>')
+        tools = '<nav aria-label="导出术语"><a href="/glossary.json" download>JSON</a><a href="/glossary.tsv" download>TSV</a></nav>'
+        results = listing.results(rows,total=len(self.terms),unit="条",css="panel-terms",count_id="term-count",empty="没有匹配的词条。",tools=tools)
+        if fragment:
+            return results
+        categories = "".join(option(k,v,query.get("kind","")) for k,v in kinds.items())
+        scores = "".join(option(k,v,query.get("score","")) for k,v in marks.items())
+        main = f'''<section class="wrap rw-screen"><header class="page-head"><h1>术语筛选</h1><p>共 {len(self.terms)} 个词条。0 分表示非术语，1–5 分表示从进阶到基础。</p></header>
+        <form class="panel-search" action="/glossary/" method="get" data-list-form="panel-term-list" id="term-filter"><label>查找词条<input name="q" type="search" maxlength="180" value="{e(query.get("q",""))}" placeholder="中文、英文或其他译名"></label>
+        <label>类别<select name="kind">{categories}</select></label><label>我的基础性评分<select name="score">{scores}</select></label>
+        <button type="submit" class="btn">筛选</button></form>{results}</section>'''
         return self.site.wrap("术语筛选",main)
 
     def term(self, tid, voter):

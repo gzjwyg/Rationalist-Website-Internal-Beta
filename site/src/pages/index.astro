@@ -41,6 +41,23 @@ const now = byStage(ROADMAP.items).now;
       </p>
     </header>
 
+    <section class="section" aria-labelledby="h-site">
+      <div class="section-head">
+        <h2 class="section-title" id="h-site">最近更新</h2>
+        <a href="/updates/">查看更新 →</a>
+      </div>
+      {
+        release && (
+          <a class="home-release" href={`/updates/features/#${release.id}`}>
+            <time datetime={release.date}>{shortDate(release.date)}</time>
+            <span class="home-release-title">{release.title}</span>
+            {release.summary && <span class="home-release-sum">{release.summary}</span>}
+          </a>
+        )
+      }
+      {now.length > 0 && <p class="home-now">短期计划 · {now.map((i, n) => <>{n > 0 && '、'}<a href={`/updates/roadmap/#${i.id}`}>{i.title}</a></>)}</p>}
+    </section>
+
     <section class="section" data-continue hidden aria-labelledby="h-continue">
       <div class="section-head">
         <h2 class="section-title" id="h-continue">继续阅读</h2>
@@ -81,22 +98,7 @@ const now = byStage(ROADMAP.items).now;
       </div>
     </section>
 
-    <section class="section" aria-labelledby="h-site">
-      <div class="section-head">
-        <h2 class="section-title" id="h-site">网站动态</h2>
-        <a href="/updates/roadmap/">路线图 →</a>
-      </div>
-      {
-        release && (
-          <a class="home-release" href={`/updates/features/#${release.id}`}>
-            <time datetime={release.date}>{shortDate(release.date)}</time>
-            <span class="home-release-title">{release.title}</span>
-            {release.summary && <span class="home-release-sum">{release.summary}</span>}
-          </a>
-        )
-      }
-      {now.length > 0 && <p class="home-now">正在做：{now.map((i, n) => <>{n > 0 && '、'}<a href={`/updates/roadmap/#${i.id}`}>{i.title}</a></>)}</p>}
-    </section>
+
   </div>
 </Base>
 

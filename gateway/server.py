@@ -20,8 +20,10 @@ from urllib.parse import parse_qsl, quote, unquote, urlsplit
 
 from bs4 import BeautifulSoup
 from dashboard import DASHBOARD, PERIODS, dashboard_page, media_catalog
+from listings import Listing, filters, option
 from panel import Panel, ROLES
 from proofreading import Proofreading, ProofError
+from transcript import fold_transcript
 from team_pages import Pages, JOIN, counts, summary_table
 from import_terms import read_canonical
 
@@ -87,12 +89,27 @@ def rating_controls(name, current):
             f'<p id="{name}-hint">{hint}</p><div class="rw-score-options">{"".join(choices)}</div></fieldset>')
 
 
-def rating_filter(name):
-    options = "".join(f'<option value="{score}">{score} 分</option>' for score in range(1, 6))
-    minimums = "".join(f'<option value="min{score}">至少 {score} 分</option>' for score in range(2, 5))
-    return (f'<label>{RATINGS[name][0]}<select name="{name}"><option value="">不限</option>'
-            f'<option value="unrated">未评分</option><option value="rated">已评分</option>'
-            f'<optgroup label="指定分数">{options}</optgroup><optgroup label="最低分数">{minimums}</optgroup></select></label>')
+SCORE_FILTERS = {"unrated", "rated", "1", "2", "3", "4", "5", "min2", "min3", "min4"}
+
+
+def score_matches(score, criterion):
+    if not criterion:
+        return True
+    if criterion == "unrated":
+        return score is None
+    if score is None:
+        return False
+    if criterion == "rated":
+        return True
+    return score >= int(criterion[3:]) if criterion.startswith("min") else str(score) == criterion
+
+
+def rating_filter(name, current):
+    exact = "".join(option(str(n), f"{n} 分", current) for n in range(1, 6))
+    minimum = "".join(option(f"min{n}", f"至少 {n} 分", current) for n in range(2, 5))
+    return (f'<label>{RATINGS[name][0]}<select name="{name}">' + option("", "不限", current)
+            + option("unrated", "未评分", current) + option("rated", "已评分", current)
+            + f'<optgroup label="指定分数">{exact}</optgroup><optgroup label="最低分数">{minimum}</optgroup></select></label>')
 
 
 class Archive:
@@ -111,6 +128,11 @@ class Archive:
             raise ValueError("Archive article count mismatch")
         self.ordered = list(self.versions)
         self.positions = {key: i for i, key in enumerate(self.ordered)}
+        for group in self.groups.values():
+            versions = [self.versions[k] for k in group["versions"]]
+            group["search"] = " ".join(filter(None, [group["en"], group["book_title"], group["pid"], group["source"],
+                                                      *group["topics"], *(v["title"] for v in versions),
+                                                      *(v["author"] for v in versions)])).casefold()
         # Several translations can refer to one original. Use the catalogue's primary version.
         targets = {}
         for row in self.versions.values():
@@ -238,6 +260,8 @@ class Site:
         self.panel = panel
         self.proof = Proofreading(store.db, archive, self.web, f"/podcasts/{PODCAST_SHOW}/{PODCAST_EPISODE}/",
                                   PUBLIC_PODCAST / "episode.html") if panel else None
+        episode = PUBLIC_PODCAST / "episode.html"
+        self.episode_html = fold_transcript(episode.read_text("utf-8")) if episode.is_file() else None
         self.media_catalog = media_catalog(self.web)
         if panel:
             panel.traffic.register_media(self.media_catalog)
@@ -298,50 +322,63 @@ class Site:
             return kind, path
         return "page", None
 
-    def catalog(self, choices=None):
-        admin_link = '<a href="/review/dashboard/">站务后台</a><a href="/review/participants/">参与成员</a><a href="/review/feedback/">改进建议</a>' if self.panel and choices is None else ''
+    def catalog(self, choices=None, params=None, fragment=False):
+        params = params or {}
+        query = filters(params, {"q":None, "source":SOURCES, "state":STATES,
+                                 "popularity":SCORE_FILTERS, "recommendation":SCORE_FILTERS})
+        admin = choices is None and self.panel
         if choices is None:
             choices = self.store.selections()
-        rows = []
+        words = query.get("q","").casefold().split()
+        matches = []
         for group in self.archive.groups.values():
-            versions = [self.archive.versions[i] for i in group["versions"]]
-            links, statuses = [], []
-            primary = versions[0]
-            for v in versions:
-                selection = choices.get(v["id"], EMPTY_DECISION)
-                state = selection["state"]
-                statuses.append(state)
-                attrs = [f'data-state="{esc(state)}"']
-                if v["title"] != primary["title"]:
-                    attrs.append(f'data-title="{esc(v["title"])}"')
+            if query.get("source",group["source_key"]) != group["source_key"] or not all(w in group["search"] for w in words):
+                continue
+            versions = []
+            for key in group["versions"]:
+                pick = choices.get(key, EMPTY_DECISION)
+                if query.get("state",pick["state"]) == pick["state"] and all(
+                        score_matches(pick[n],query.get(n)) for n in RATINGS):
+                    versions.append((self.archive.versions[key],pick))
+            if versions:
+                matches.append((group,versions))
+        listing = Listing("/library/", query, params.get("page","1"), matches)
+        rows = []
+        for group, versions in listing.items:
+            primary = versions[0][0]
+            links = []
+            for v, pick in versions:
+                attrs = [f'data-state="{esc(pick["state"])}"']
                 scores = []
                 for name, (label, _) in RATINGS.items():
-                    if selection[name] is not None:
-                        attrs.append(f'data-{name}="{selection[name]}"')
-                        scores.append(f'{label} {selection[name]}')
+                    if pick[name] is not None:
+                        attrs.append(f'data-{name}="{pick[name]}"')
+                        scores.append(f'{label} {pick[name]}')
                 summary = f'<small class="rw-version-scores">{" · ".join(scores)}</small>' if scores else ""
                 links.append(f'<a href="{read_url(v["id"])}" class="rw-version" {" ".join(attrs)}>'
-                             f'{esc(v["kind"])} · {STATES[state]}{summary}</a>')
-            author = group["author"] if group["author"] not in ("Unknown", None) else ""
-            tags = " · ".join([s for s in [group["source"],author,"、".join(group["topics"])] if s])
-            extra = group["book_title"] if group["book_title"] != group["title"] else ""
-            search = " ".join(filter(None,[group["title"],group["en"],extra,group["pid"],tags]+[v["title"] for v in versions[1:]]))
-            rows.append(f'<li data-work data-source="{esc(group["source_key"])}" data-state="{esc(" ".join(statuses))}" data-search="{esc(search)}">'
-                        f'<div><h2><a href="{read_url(primary["id"])}">{esc(primary["title"])}</a></h2><p lang="en">{esc(group["en"])}</p>'
-                        f'<p class="rw-meta">{esc(tags)}</p></div><div class="rw-versions">{"".join(links)}</div></li>')
-        options = "".join(f'<option value="{key}">{name}</option>' for key,name in SOURCES.items())
-        total, n = len(rows), len(self.archive.versions)
-        picks = [c for key,c in choices.items() if key in self.archive.versions]
+                             f'{esc(v["kind"])} · {STATES[pick["state"]]}{summary}</a>')
+            author = group["author"] if group["author"] not in ("Unknown",None) else ""
+            tags = " · ".join(filter(None,[group["source"],author,"、".join(group["topics"])]))
+            rows.append(f'<li data-work data-source="{esc(group["source_key"])}"><div><h2><a href="{read_url(primary["id"])}">'
+                        f'{esc(primary["title"])}</a></h2><p lang="en">{esc(group["en"])}</p><p class="rw-meta">{esc(tags)}</p>'
+                        f'</div><div class="rw-versions">{"".join(links)}</div></li>')
+        total = len(self.archive.groups)
+        admin_link = '<a href="/review/dashboard/">站务后台</a><a href="/review/participants/">参与成员</a><a href="/review/feedback/">改进建议</a>' if admin else ''
+        tools = f'<nav aria-label="文库工具">{admin_link}<a href="/review/speed/" data-no-prefetch>网络测速</a><a href="/review/selections.csv" download>导出筛选结果</a></nav>'
+        results = listing.results(rows,total=total,unit="篇",css="rw-list",count_id="rw-count",empty="没有符合条件的文章。",tools=tools)
+        if fragment:
+            return results
+        sources = "".join(option(k,v,query.get("source","")) for k,v in {"":"全部来源",**SOURCES}.items())
+        states = "".join(option(k,v,query.get("state","")) for k,v in {"":"全部状态",**STATES}.items())
+        picks = [v for k,v in choices.items() if k in self.archive.versions]
         reviewed = sum(c["state"] != "pending" for c in picks)
-        rated = sum(all(c[name] is not None for name in RATINGS) for c in picks)
-        filters = "".join(rating_filter(name) for name in RATINGS)
-        main = f'''<section class="wrap rw-screen"><header class="page-head"><h1>译稿筛查</h1><p>{total} 篇文章，{n} 份完整译稿。已标记入选或暂缓 {reviewed} 份，完成两项评分 {rated} 份。</p></header>
-        <form class="rw-search" action="/library/"><label>查找文章<input name="q" type="search" placeholder="标题、作者、主题或文章 ID"></label>
-        <label>来源<select name="source"><option value="">全部来源</option>{options}</select></label>
-        <label>筛查状态<select name="state"><option value="">全部状态</option><option value="pending">待筛</option><option value="keep">入选</option><option value="later">暂缓</option></select></label>{filters}</form>
-        <div class="rw-actions"><output id="rw-count" aria-live="polite">{total} 篇</output><nav aria-label="文库工具">{admin_link}<a href="/review/speed/" data-no-prefetch>网络测速</a><a href="/review/selections.csv" download>导出筛选结果</a></nav></div>
-        <ul class="rw-list">{"".join(rows)}</ul><p id="rw-none" hidden>没有符合条件的文章。</p></section>'''
-        return self.wrap("译稿筛查", main)
+        rated = sum(all(c[n] is not None for n in RATINGS) for c in picks)
+        scores = "".join(rating_filter(n,query.get(n,"")) for n in RATINGS)
+        main = f'''<section class="wrap rw-screen"><header class="page-head"><h1>译稿筛查</h1><p>{total} 篇文章，{len(self.archive.versions)} 份完整译稿。已标记入选或暂缓 {reviewed} 份，完成两项评分 {rated} 份。</p></header>
+        <form class="rw-search" action="/library/" method="get" data-list-form="rat-screening-catalog"><label>查找文章<input name="q" type="search" maxlength="180" value="{esc(query.get("q",""))}" placeholder="标题、作者、主题或文章 ID"></label>
+        <label>来源<select name="source">{sources}</select></label><label>筛查状态<select name="state">{states}</select></label>{scores}
+        <button class="btn" type="submit">筛选</button></form>{results}</section>'''
+        return self.wrap("译稿筛查",main)
 
     def reader(self, key, choices=None, group_stats="", reviewer="owner"):
         v = self.archive.versions[key]
@@ -500,6 +537,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.visit = None
         route = unquote(urlsplit(self.path).path)
+        if route in ("/library/index.html","/glossary/index.html"):
+            route = route.removesuffix("index.html")
         if route == "/review/health":
             return self.reply(200,b"ok","text/plain")
         if route in PODCAST_ASSETS:
@@ -532,7 +571,7 @@ class Handler(BaseHTTPRequestHandler):
         if podcast_page and (podcast_page == "episode.html" or not (member or owner)):
             path = PUBLIC_PODCAST / podcast_page
             if path.is_file():
-                markup = path.read_text("utf-8")
+                markup = self.site.episode_html if podcast_page == "episode.html" else path.read_text("utf-8")
                 return self.page(markup, member) if member or owner else self.reply(200, markup)
         if self.site.panel and route.rstrip("/") == "/review/feedback":
             if not owner:
@@ -577,7 +616,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(304, headers=headers)
             return self.reply(200, archive.link_index, "application/json", headers)
         if self.site.pages and route.rstrip("/") == "/glossary":
-            return self.page(self.site.pages.glossary(self.site.panel.terms(member[0]) if member else {}),member)
+            params = dict(parse_qsl(urlsplit(self.path).query))
+            if params.get("term") in self.site.pages.terms:
+                return self.reply(302,headers={"Location":"/glossary/"+quote(params["term"],safe="")+"/"})
+            partial = self.headers.get("X-List-Results") == "1"
+            markup = self.site.pages.glossary(self.site.panel.terms(member[0]) if member else {},params,partial)
+            return self.reply(200,markup) if partial else self.page(markup,member)
         if self.site.pages and route in ("/glossary.json","/glossary.tsv"):
             return self.reply(200,self.site.pages.json if route.endswith(".json") else self.site.pages.tsv,
                               "application/json; charset=utf-8" if route.endswith(".json") else "text/tab-separated-values; charset=utf-8")
@@ -590,7 +634,10 @@ class Handler(BaseHTTPRequestHandler):
         if self.site.pages and route == "/review/results.csv":
             return self.reply(200,self.site.pages.export(),"text/csv; charset=utf-8",{"Content-Disposition":'attachment; filename="cohort-results.csv"'})
         if route.rstrip("/") in {"","/library","/catalog","/directory","/search","/review","/guides/archive-catalog"} or (not member and route.rstrip("/")=="/feed"):
-            return self.page(self.site.catalog(self.site.panel.articles(member[0]) if member else None),member)
+            params = dict(parse_qsl(urlsplit(self.path).query))
+            partial = self.headers.get("X-List-Results") == "1"
+            markup = self.site.catalog(self.site.panel.articles(member[0]) if member else None,params,partial)
+            return self.reply(200,markup) if partial else self.page(markup,member)
         if route == "/review/selections.csv":
             return self.reply(200,self.site.export(self.site.panel.articles(member[0]) if member else None),"text/csv; charset=utf-8",{"Content-Disposition":'attachment; filename="screening.csv"'})
         if route in ("/review/speed", "/review/speed/"):

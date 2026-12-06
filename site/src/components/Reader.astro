@@ -2,6 +2,7 @@
 // Shared reading view for articles, fiction chapters and podcast episodes.
 import '../styles/reader.css';
 import Badges from './Badges.astro';
+import ReadingBlocks from './ReadingBlocks.astro';
 import type { Piece, SiteData } from '../lib/content/types.ts';
 import { formatTime } from '../lib/content/blocks.ts';
 import { formatDate, hostOf, names, readingMinutes } from '../lib/ui.ts';
@@ -40,6 +41,27 @@ const notesByBlock = new Map<number, typeof piece.notes>();
 for (const n of piece.notes) notesByBlock.set(n.block, [...(notesByBlock.get(n.block) ?? []), n]);
 // Footnote definitions are blocks too (their p-N anchors stay stable) but are shown together at the end.
 const body = piece.blocks.filter((b) => !b.fn);
+const transcript = piece.kind === 'episode';
+const sections: (typeof body)[] = [];
+if (transcript) {
+  const editorial = body.some(b => b.heading);
+  let part: typeof body = [];
+  let firstTime = 0;
+  for (const block of body) {
+    if (part.length && (block.heading || (!editorial && (part.length >= 12 || (block.start ?? firstTime) - firstTime >= 300)))) {
+      sections.push(part);
+      part = [];
+    }
+    if (!part.length) firstTime = block.start ?? 0;
+    part.push(block);
+  }
+  if (part.length) sections.push(part);
+} else sections.push(body);
+function partTitle(blocks: typeof body) {
+  const first = blocks[0];
+  const text = first?.zhText || first?.enText || '台词';
+  return first?.heading || text.length <= 30 ? text : text.slice(0,30) + '…';
+}
 const footnotes = piece.blocks.filter((b) => b.fn).sort((a, b) => a.fn!.n - b.fn!.n);
 // Note links take the colours of links in the text (reader.css): in-site in blue, the rest purple.
 const inSite = (href: string) => /^\/(?!\/)/.test(href);
@@ -157,9 +179,10 @@ const inSite = (href: string) => /^\/(?!\/)/.test(href);
         </details>
       )
     }
-    <div class="blocks">
+    {sections.map(blocks => (
+    <ReadingBlocks transcript={transcript} title={transcript ? partTitle(blocks) : ''} start={transcript ? blocks.find(b => b.start !== undefined)?.start : undefined}>
       {
-        body.map((b) => (
+        blocks.map((b) => (
           <section class:list={['blk', { 'no-en': !b.enHtml, 'is-fig': b.fig, 'is-head': b.heading }]} id={b.id} data-n={b.n} data-fp={b.fp} data-start={b.start}>
             {b.start !== undefined && (
               <button type="button" class="ts" data-seek={b.start} data-pagefind-ignore>
@@ -190,7 +213,8 @@ const inSite = (href: string) => /^\/(?!\/)/.test(href);
           </section>
         ))
       }
-    </div>
+    </ReadingBlocks>
+    ))}
 
     {
       footnotes.length > 0 && (

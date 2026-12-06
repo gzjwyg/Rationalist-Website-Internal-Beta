@@ -5,55 +5,66 @@ import UpdateDay from '../../components/UpdateDay.astro';
 import Base from '../../layouts/Base.astro';
 import UpdatesNav from '../../components/UpdatesNav.astro';
 import { getSiteData } from '../../lib/content/load/index.ts';
+import { CHANGELOG } from '../../data/updates.ts';
 import { KIND_LABEL, STATUS_LABEL } from '../../lib/ui.ts';
 import { byDay, chapterRange, contentUpdates } from '../../lib/updates.ts';
 import type { ContentUpdate } from '../../lib/updates.ts';
 
-const updates = contentUpdates(getSiteData());
-const days = byDay(updates);
-const kinds = (['article', 'chapter', 'episode'] as const).filter((k) => updates.some((u) => u.kind === k));
 const folded = (u: ContentUpdate) => (u.chapters?.length ?? 0) > 1;
-const title = (u: ContentUpdate) => (folded(u) ? `${u.group} ${chapterRange(u.chapters!)}` : u.title);
-const kicker = (u: ContentUpdate) =>
-  [KIND_LABEL[u.kind], !folded(u) && u.group, !folded(u) && u.chapters && chapterRange(u.chapters)].filter(Boolean).join(' · ');
+const kindsLabel = { ...KIND_LABEL, feature: '功能' };
+const content = contentUpdates(getSiteData()).map(u => {
+  const title = folded(u) ? `${u.group} ${chapterRange(u.chapters!)}` : u.title;
+  return { ...u, title,
+    headline: (u.type === 'updated' ? '修订 · ' : '') + (!folded(u) && u.group ? u.group + ' · ' : '') + title,
+    kicker: [KIND_LABEL[u.kind], !folded(u) && u.group, !folded(u) && u.chapters && chapterRange(u.chapters)].filter(Boolean).join(' · '),
+    titleEn: folded(u) ? undefined : u.titleEn, summary: folded(u) ? undefined : u.summary };
+});
+const features = CHANGELOG.map(r => ({
+  date: r.date, kind: 'feature' as const, type: 'updated' as const, title: r.title, headline: r.title,
+  url: `/updates/features/#${r.id}`, titleEn: undefined, summary: r.summary ?? r.changes[0]?.text,
+  kicker: '网站功能', status: undefined,
+}));
+const updates = [...features, ...content].sort((a,b) => b.date.localeCompare(a.date));
+const days = byDay(updates);
+const kinds = (['article','chapter','episode','feature'] as const).filter(k => updates.some(u => u.kind === k));
 ---
 
-<Base title="最近更新" description="新发布和修订的译文，按日期排列">
+<Base title="最近更新" description="文章、小说、播客与网站功能的每日更新">
   <div class="column">
     <UpdatesNav current="content" />
     <header class="page-head">
       <h1>最近更新</h1>
-      <p>新发布和修订过的文章、小说章节与播客单集，按日期排列。也可以用 <a href="/rss.xml">RSS</a> 订阅。</p>
+      <p>按日期查看文章、小说、播客和网站功能。点当天的标题可展开详情，也可以用 <a href="/rss.xml">RSS</a> 订阅内容更新。</p>
       <p class="upd-since" data-since hidden></p>
     </header>
 
     {
       updates.length === 0 ? (
-        <p class="empty">还没有标注发布日期的内容。</p>
+        <p class="empty">暂时没有更新。</p>
       ) : (
         <>
           {kinds.length > 1 && (
             <div class="chips upd-filter" role="group" aria-label="类别" data-kinds>
               <button type="button" class="chip" data-value="" aria-pressed="true">全部</button>
               {kinds.map((k) => (
-                <button type="button" class="chip" data-value={k} aria-pressed="false">{KIND_LABEL[k]}</button>
+                <button type="button" class="chip" data-value={k} aria-pressed="false">{kindsLabel[k]}</button>
               ))}
             </div>
           )}
           {days.map((day) => (
-            <UpdateDay date={day.date} count={day.items.length}>
+            <UpdateDay date={day.date} headlines={day.items.map(u => ({ kind: u.kind, title: u.headline }))}>
               <ol class="upd-list">
                 {day.items.map((u) => (
                   <li class="upd" data-date={u.date} data-kind={u.kind}>
                     <div class="upd-body">
                       <p class="upd-kicker">
-                        <span class={`upd-type ${u.type}`}>{u.type === 'new' ? '发布' : '修订'}</span>
-                        <span>{kicker(u)}</span>
+                        <span class={`upd-type ${u.type}`}>{u.kind === 'feature' ? '更新' : u.type === 'new' ? '发布' : '修订'}</span>
+                        <span>{u.kicker}</span>
                         <span class="upd-new" data-new hidden>新</span>
                       </p>
-                      <a class="upd-title" href={u.url}>{title(u)}</a>
-                      {u.titleEn && !folded(u) && <span class="upd-en" lang="en">{u.titleEn}</span>}
-                      {u.summary && !folded(u) && <p class="upd-sum">{u.summary}</p>}
+                      <a class="upd-title" href={u.url}>{u.title}</a>
+                      {u.titleEn && <span class="upd-en" lang="en">{u.titleEn}</span>}
+                      {u.summary && <p class="upd-sum">{u.summary}</p>}
                       {u.status === 'machine_draft' && <p class="upd-note">{STATUS_LABEL[u.status]}，尚未人工校对</p>}
                     </div>
                   </li>
@@ -98,7 +109,7 @@ const kicker = (u: ContentUpdate) =>
     fresh.forEach((r) => (r.querySelector<HTMLElement>('[data-new]')!.hidden = false));
     const since = document.querySelector<HTMLElement>('[data-since]');
     if (since && fresh.length) {
-      since.textContent = `自你上次查看以来，有 ${fresh.length} 项新内容。`;
+      since.textContent = `自你上次查看以来，有 ${fresh.length} 项更新。`;
       since.hidden = false;
     }
   }
@@ -115,6 +126,9 @@ const kicker = (u: ContentUpdate) =>
     document.querySelectorAll<HTMLDetailsElement>('[data-day]').forEach((day) => {
       const count = day.querySelectorAll('.upd:not([hidden])').length;
       day.hidden = count === 0;
+      for (const headline of day.querySelectorAll<HTMLElement>('[data-headline]')) {
+        headline.hidden = !!kind && headline.dataset.kind !== kind;
+      }
       day.querySelector<HTMLElement>('[data-day-count]')!.textContent = `${count} 项`;
     });
   });

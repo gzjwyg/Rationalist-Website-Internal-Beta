@@ -33,6 +33,9 @@ export class ReaderContext {
   position = () => {
     const edge = ($('.reader-bar')?.getBoundingClientRect().bottom ?? 0) + 8;
     const at = this.blocks.find((b) => b.getBoundingClientRect().bottom > edge);
+    if (!at && this.data.kind === 'episode') {
+      return Number(this.reader.querySelector<HTMLElement>('.blk.playing')?.dataset.n) || 0;
+    }
     return at ? Number(at.dataset.n) || 0 : this.total;
   };
   shownSidenote = (label: string) => this.reader.querySelector<HTMLElement>(`.sidenotes:not([hidden]) .sidenote[data-fn="${CSS.escape(label)}"]`);

@@ -196,6 +196,8 @@
       const block = blocks.filter((_,i) => hashes[i] === hash)[Number(nth)-1];
       if (!block) throw Error('当前正文已找不到这条改稿的原段。');
       opener = block;
+      const part = block.closest('details[data-transcript-part]');
+      if (part) part.open = true;
       block.scrollIntoView({block:'center'});
       await loadParagraph(match[1], Number(match[2]), match[3]);
     } catch (err) { if (seq === serial) error(err); }
@@ -224,7 +226,7 @@
     if (blocks.length) {
       const hint = node('p', '长按或右键点段落可校对。','proof-hint');
       const link = node('a','校对广场'); link.href=base; hint.append(' ',link);
-      const near = frame || document.querySelector(kind==='native' ? '.blocks' : '#transcript + .cue');
+      const near = frame || document.querySelector(kind==='native' ? '[data-transcript-part], .blocks' : 'details[data-transcript-part], .cue');
       near?.before(hint);
     }
     void follow();

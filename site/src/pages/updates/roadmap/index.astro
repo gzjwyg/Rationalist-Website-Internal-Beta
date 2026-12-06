@@ -11,14 +11,12 @@ const stages = byStage(ROADMAP.items);
 const count = (track: string) => ROADMAP.items.filter((i) => i.track === track).length;
 ---
 
-<Base title="路线图" description="接下来要做的事：进行中、下一步和远期计划">
+<Base title="路线图" description="理性文库的短期、中期和长期计划">
   <div class="wrap">
     <UpdatesNav current="roadmap" />
     <header class="page-head">
       <h1>路线图</h1>
-      <p>
-        接下来打算做的事，按远近分成三组，并分成<b class="track-word feature">功能</b>（网站能做什么）和<b class="track-word content">内容</b>（译文、术语表和阅读指南）两条线。这是当前的打算而不是承诺，顺序会随内测反馈调整。做完的功能写进<a href="/updates/features/">功能更新</a>，上线的内容会出现在<a href="/updates/">最近更新</a>。
-      </p>
+      <p>按短期、中期和长期查看内容与功能计划。已上线的事项可在<a href="/updates/features/">功能更新</a>和<a href="/updates/">更新总览</a>中查看。</p>
       <p class="road-updated">更新于 <time datetime={ROADMAP.updated}>{formatDate(ROADMAP.updated)}</time></p>
     </header>
 
@@ -35,10 +33,9 @@ const count = (track: string) => ROADMAP.items.filter((i) => i.track === track).
           <section class={`road-col ${stage}`} aria-labelledby={`stage-${stage}`}>
             <header class="road-head">
               <h2 id={`stage-${stage}`}>
-                {STAGE_LABEL[stage].zh}
+                {STAGE_LABEL[stage]}
                 <small data-count>{stages[stage].length}</small>
               </h2>
-              <p>{STAGE_LABEL[stage].hint}</p>
             </header>
             <ul class="road-items">
               {stages[stage].map((item) => (

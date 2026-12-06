@@ -81,3 +81,10 @@
   .rw-reading .page-head h1 { font-size:1.6rem; }
   .rw-pick button { justify-self:start; }
 }
+
+.list-pages { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.25rem; margin:1.4rem 0 .4rem; font-variant-numeric:tabular-nums; }
+.list-pages :is(a,[aria-current]) { display:inline-grid; place-items:center; min-width:2.4rem; min-height:2.6rem; padding:0 .45rem; border-radius:.35rem; }
+.list-pages a { color:var(--accent); }
+.list-pages [aria-current] { background:var(--text); color:var(--bg); }
+#list-results[aria-busy=true] output { opacity:.7; }
+.rw-search button[type=submit] { justify-self:start; }

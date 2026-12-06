@@ -186,35 +186,12 @@
     finally { leave.disabled = false; }
   });
   if (document.getElementById("member-list") && location.hash) history.replaceState(null, "", location.pathname);
-  const filter = document.getElementById("term-filter");
-  if (filter) {
-    const params = new URLSearchParams(location.search);
-    for (const key of ["q","kind","score"]) if (params.has(key)) filter.elements[key].value=params.get(key);
-    const terms = Array.from(document.querySelectorAll("[data-term]"));
-    function update() {
-      const {q,kind,score}=filter.elements;
-      const words=q.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-      let n=0;
-      for(const row of terms) {
-        const d=row.dataset;
-        const match=(!kind.value || d.kind===kind.value) && (!score.value || (score.value==="unrated" ? d.score==="" : d.score===score.value)) && words.every(w=>d.search.toLocaleLowerCase().includes(w));
-        row.hidden=!match;
-        if(match)n++;
-      }
-      document.getElementById("term-count").textContent=n+" / "+terms.length+" 条";
-      document.getElementById("term-none").hidden=n!==0;
-      const next=new URLSearchParams();
-      for(const input of [q,kind,score]) if(input.value)next.set(input.name,input.value);
-      const url="/glossary/"+(next.size?"?"+next:"");
-      history.replaceState(null,"",url+location.hash);
-      sessionStorage.setItem("panel-term-list",url);
+  try {
+    const back = sessionStorage.getItem("panel-term-list");
+    if (back && /^\/glossary\/(?:\?|$)/.test(back)) {
+      for (const link of document.querySelectorAll("[data-glossary-return]")) link.href = back;
     }
-    filter.addEventListener("input",update);filter.addEventListener("change",update);
-    filter.addEventListener("submit",event=>{event.preventDefault();update();});update();
-    window.addEventListener("pageshow",event=>{if(event.persisted)location.reload();});
-  }
-  const back=sessionStorage.getItem("panel-term-list");
-  if(back && /^\/glossary\/(?:\?|$)/.test(back)) for(const a of document.querySelectorAll("[data-glossary-return]"))a.setAttribute("href",back);
+  } catch {}
   function totals(groups) {
     for(const [dim,roles] of Object.entries(groups)) for(const [role,v] of Object.entries(roles)){
       const cell=document.querySelector('[data-tally="'+dim+'-'+role+'"]');

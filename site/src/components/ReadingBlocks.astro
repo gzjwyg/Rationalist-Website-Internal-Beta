@@ -1,0 +1,16 @@
+---
+import { formatTime } from '../lib/content/blocks.ts';
+interface Props { transcript: boolean; title: string; start?: number }
+const {transcript, title, start} = Astro.props;
+---
+{transcript ? (
+  <details class="transcript-part" data-transcript-part>
+    <summary>{start !== undefined && <time>{formatTime(start)}</time>}<span data-part-title>{title}</span></summary>
+    <div class="blocks"><slot /></div>
+  </details>
+) : <div class="blocks"><slot /></div>}
+<style>
+  .transcript-part { border-bottom:1px solid var(--border); }
+  summary { padding:.85rem 0; cursor:pointer; font-weight:600; }
+  summary time { display:inline-block; min-width:3.5rem; margin-inline:.3rem .55rem; color:var(--text-2); font-weight:500; font-variant-numeric:tabular-nums; }
+</style>

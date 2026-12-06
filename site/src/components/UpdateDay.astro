@@ -1,18 +1,24 @@
 ---
 import { formatDate } from '../lib/ui.ts';
-interface Props { date: string; count: number }
-const { date, count } = Astro.props;
+interface Props { date: string; headlines: { title: string; kind?: string }[] }
+const { date, headlines } = Astro.props;
 ---
 <details class="update-day" data-day id={`day-${date}`}>
-  <summary><time datetime={date}>{formatDate(date)}</time><span data-day-count>{count} 项</span><span class="day-arrow" aria-hidden="true">⌄</span></summary>
+  <summary>
+    <time datetime={date}>{formatDate(date)}</time><span data-day-count>{headlines.length} 项</span><span class="day-arrow" aria-hidden="true">⌄</span>
+    <span class="day-titles">{headlines.map(h => <strong data-headline data-kind={h.kind}>{h.title}</strong>)}</span>
+  </summary>
   <slot />
 </details>
 <style>
   details { border-bottom: 1px solid var(--border); }
   details[hidden] { display: none; }
-  summary { display: flex; align-items: center; gap: .75rem; min-height: 3.2rem; cursor: pointer; list-style: none; }
+  summary { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .22rem .65rem; padding: .9rem 0; cursor: pointer; list-style: none; }
   summary::-webkit-details-marker { display: none; }
-  summary time { font-weight: 600; }
+  summary time { font-size: .85rem; color: var(--text-2); }
+  .day-titles { grid-column: 1 / -1; display:grid; gap:.18rem; min-width:0; }
+  .day-titles strong { font:600 1.1rem/1.5 var(--font-display); overflow-wrap:anywhere; }
+  .day-titles [hidden] { display:none; }
   [data-day-count] { margin-inline-start: auto; font-size: .875rem; color: var(--text-2); }
   .day-arrow { display: inline-flex; align-items: center; justify-content: center; width: 1.4rem; }
   details[open] .day-arrow { transform: rotate(180deg); }

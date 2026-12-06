@@ -193,6 +193,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .site-header .wrap { display: flex; align-items: center; gap: 28px; height: 56px; }
 .brand { font-size: 19px; color: var(--text); text-decoration: none; white-space: nowrap; letter-spacing: 0.06em; }
 .brand:hover { color: var(--text); }
+.header-updates { display:inline-flex; align-items:center; min-height:40px; white-space:nowrap; color:var(--accent); font-size:.9375rem; font-weight:650; text-decoration:none; }
+.header-updates:hover, .header-updates[aria-current] { text-decoration:underline; text-underline-offset:.25em; }
 .site-nav { display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
 .site-nav::-webkit-scrollbar { display: none; }
 .site-nav.more-right { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }

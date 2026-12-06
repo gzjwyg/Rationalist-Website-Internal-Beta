@@ -24,7 +24,7 @@ const releases = CHANGELOG.map((r) => ({
     <div class="releases">
       {
         byDay(releases).map((day) => (
-          <UpdateDay date={day.date} count={day.items.length}>
+          <UpdateDay date={day.date} headlines={day.items.map(r => ({ title: r.title }))}>
             {day.items.map((r) => (
           <article class="release" id={r.id}>
             <div class="release-body">

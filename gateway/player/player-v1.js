@@ -8,6 +8,8 @@
   const ends = cues.map(cue => Number(cue.dataset.endMs) / 1000);
   let active = -1;
   let pendingSeek = null;
+  let followedPart = null;
+  let autoOpened = null;
 
   function indexAt(seconds) {
     let lo = 0;
@@ -37,7 +39,20 @@
       if (index >= 0) cues[index].setAttribute("aria-current", "true");
       active = index;
     }
-    if (index >= 0 && follow.checked && (reposition || (changed && !audio.paused))) reveal(cues[index]);
+    if (index < 0 || !follow.checked || !(reposition || (changed && !audio.paused))) return;
+    const cue = cues[index];
+    const part = cue.closest("details[data-transcript-part]");
+    if (part) {
+      const moved = part !== followedPart;
+      if (moved && autoOpened && autoOpened !== part) {
+        autoOpened.open = false;
+        autoOpened = null;
+      }
+      if (!part.open && (moved || reposition)) { part.open = true; autoOpened = part; }
+      followedPart = part;
+      if (!part.open) return;
+    }
+    reveal(cue);
   }
 
   function report(message) {
@@ -55,8 +70,14 @@
     } else {
       pendingSeek = seconds;
     }
-    const chapters = target.closest("details");
+    const chapters = target.closest("details.chapters");
     if (chapters) chapters.open = false;
+    if (chapters && !follow.checked) {
+      const cue = cues[Number(target.dataset.jump)];
+      const part = cue.closest("details[data-transcript-part]");
+      if (part) part.open = true;
+      reveal(cue);
+    }
     synchronize(Boolean(chapters));
     audio.play().catch(error => {
       if (error.name !== "AbortError") report("请点播放器的播放键继续收听。");
@@ -69,12 +90,21 @@
     }
     synchronize();
   });
-  for (const name of ["timeupdate", "seeking", "seeked", "ended"]) {
+  for (const name of ["timeupdate", "seeked", "ended"]) {
     audio.addEventListener(name, () => synchronize());
   }
-  audio.addEventListener("playing", () => { report(""); synchronize(); });
+  audio.addEventListener("seeking", () => synchronize(true));
+  audio.addEventListener("playing", () => { report(""); synchronize(true); });
   audio.addEventListener("error", () => report("音频暂时无法载入，请刷新后重试。"));
   follow.addEventListener("change", () => synchronize(follow.checked));
+  function openCueLink() {
+    if (!/^#cue-\d+$/.test(location.hash)) return;
+    const target = document.getElementById(location.hash.slice(1));
+    const part = target?.closest("details[data-transcript-part]");
+    if (part) { part.open = true; target.scrollIntoView({block:"center"}); }
+  }
+  window.addEventListener("hashchange", openCueLink);
+  openCueLink();
   if (audio.error) report("音频暂时无法载入，请刷新后重试。");
   synchronize();
 })();

@@ -40,3 +40,8 @@ time, .cue button { font-variant-numeric: tabular-nums; }
 .cue button { font: inherit; font-size: .88rem; cursor: pointer; border: 0; border-radius: .25rem; background: transparent; padding: .24rem .3rem .24rem 0; text-decoration: underline; text-underline-offset: .2em; }
 .end { margin-top: 2rem; border-top: 1px solid var(--edge); padding-top: 1rem; }
 @media (max-width: 36rem) { .cue { margin-inline: -.35rem; padding-inline: .4rem; } }
+
+.transcript-part { border-bottom:1px solid var(--edge); }
+.transcript-part > summary { padding:.82rem .2rem; cursor:pointer; font-weight:650; }
+.transcript-part > summary time { display:inline-block; min-width:3.6rem; margin-inline:.25rem .55rem; color:var(--muted); font-size:.88em; font-weight:500; }
+.transcript-part[open] { padding-bottom:.7rem; }

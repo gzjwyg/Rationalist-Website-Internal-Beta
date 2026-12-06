@@ -20,7 +20,7 @@ export function init(ctx: ReaderContext) {
 
   const commit = () => {
     const now = position();
-    if (moved && now !== pos) {
+    if (moved && now > 0 && now !== pos) {
       pos = now;
       dirty = true;
     }
