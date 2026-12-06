@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 
 from bs4 import BeautifulSoup
-from listings import Listing, filters, option
+from listings import Listing, detail_url, filters, option
 from panel import DIMENSIONS, LABELS, ROLES
 
 
@@ -165,7 +165,8 @@ class Pages:
         rows = []
         for t,score in listing.items:
             tid = e(t["id"])
-            rows.append(f'<li id="{tid}" data-term><a href="/glossary/{tid}/"><strong>{e(t["zh"])}</strong> '
+            href = e(listing.detail("/glossary/"+t["id"]+"/"))
+            rows.append(f'<li id="{tid}" data-term><a href="{href}"><strong>{e(t["zh"])}</strong> '
                         f'<span lang="en">{e(t["en"])}</span></a><small>{"未评" if score is None else str(score)+" 分"}</small></li>')
         tools = '<nav aria-label="导出术语"><a href="/glossary.json" download>JSON</a><a href="/glossary.tsv" download>TSV</a></nav>'
         results = listing.results(rows,total=len(self.terms),unit="条",css="panel-terms",count_id="term-count",empty="没有匹配的词条。",tools=tools)
@@ -179,7 +180,7 @@ class Pages:
         <button type="submit" class="btn">筛选</button></form>{results}</section>'''
         return self.site.wrap("术语筛选",main)
 
-    def term(self, tid, voter):
+    def term(self, tid, voter, context=""):
         t=self.terms[tid]; g=t.get("gemini",{}); mine=self.panel.terms(voter).get(tid) if voter else None
         parts=[]
         for title, key in [("英文别名","en_variants"),("中文别名","zh_variants"),("主站不采用的译名","zh_avoid")]:
@@ -198,9 +199,12 @@ class Pages:
         if related:
             parts.append('<p>参见 '+ '、'.join(f'<a href="/glossary/{e(x["id"])}/">{e(x["zh"])}</a>' for x in related)+'</p>')
         pos=self.order.index(tid)
-        nav='<a href="/glossary/" data-glossary-return>返回术语表</a>'
+        back = e("/glossary/" + ("?" + context if context else ""))
+        nav=f'<a href="{back}" data-glossary-return>返回术语表</a>'
         for offset,label in [(-1,"上一词"),(1,"下一词")]:
-            if 0 <= pos+offset < len(self.order): nav+=f'<a href="/glossary/{e(self.order[pos+offset])}/">{label}</a>'
+            if 0 <= pos+offset < len(self.order):
+                href = e(detail_url("/glossary/"+self.order[pos+offset]+"/",context))
+                nav+=f'<a href="{href}">{label}</a>'
         control=""
         if voter:
             opts=[]

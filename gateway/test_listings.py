@@ -39,8 +39,11 @@ class ListTests(unittest.TestCase):
         self.assertEqual([len(d.select("[data-work]")) for d in (first,second,last)],[25,25,11])
         self.assertNotIn("另译标题",str(first))
         self.assertFalse(set(a["href"] for a in first.select(".rw-version")) & set(a["href"] for a in second.select(".rw-version")))
+        context = parse_qs(urlsplit(second.select_one("li h2 a")["href"]).query)["list"][0]
+        reader = BeautifulSoup(self.site.reader("completed_lw-work25",context=context),"html.parser")
+        self.assertEqual(reader.select_one("[data-return]")["href"],"/library/?page=2")
         matches = get({"q":"作 者 另译","source":"lesswrong","state":"keep","popularity":"min3","recommendation":"5","page":"3"})
-        self.assertEqual([a["href"] for a in matches.select("li h2 a")],["/review/read/trial_001-work60/"])
+        self.assertEqual([urlsplit(a["href"]).path for a in matches.select("li h2 a")],["/review/read/trial_001-work60/"])
         self.assertEqual(matches.select_one("li h2 a").string,"另译标题")
         self.assertEqual(matches.select_one('[name=popularity] [selected]')["value"],"min3")
         self.assertNotIn("page",parse_qs(urlsplit(matches.select_one("#list-results")["data-url"]).query))

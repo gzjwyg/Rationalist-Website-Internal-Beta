@@ -1,6 +1,6 @@
 """Server-rendered, shareable pages of catalogue results."""
 from html import escape
-from urllib.parse import urlencode
+from urllib.parse import parse_qsl, urlencode
 
 PAGE_SIZE = 25
 
@@ -21,6 +21,17 @@ def filters(params, allowed):
     return result
 
 
+def detail_url(path, context):
+    return path + ("?" + urlencode({"list":context}) if context else "")
+
+
+def return_context(raw, allowed):
+    if len(raw) > 4096:
+        return ""
+    fields = {k:v for k,v in parse_qsl(raw) if k in allowed and 0 < len(v) <= 180}
+    return urlencode(fields)
+
+
 class Listing:
     def __init__(self, path, query, requested, matches):
         self.path, self.query = path, query
@@ -36,6 +47,9 @@ class Listing:
         if number != 1:
             query["page"] = number
         return self.path + ("?" + urlencode(query) if query else "")
+
+    def detail(self, path):
+        return detail_url(path, self.url(self.page).partition("?")[2])
 
     def navigation(self):
         if self.pages == 1:

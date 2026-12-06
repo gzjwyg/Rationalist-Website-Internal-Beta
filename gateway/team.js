@@ -189,7 +189,7 @@
   try {
     const back = sessionStorage.getItem("panel-term-list");
     if (back && /^\/glossary\/(?:\?|$)/.test(back)) {
-      for (const link of document.querySelectorAll("[data-glossary-return]")) link.href = back;
+      for (const link of document.querySelectorAll('[data-glossary-return][href="/glossary/"]')) link.href = back;
     }
   } catch {}
   function totals(groups) {

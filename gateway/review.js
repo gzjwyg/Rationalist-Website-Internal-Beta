@@ -59,7 +59,7 @@
   try {
     const url = sessionStorage.getItem("rat-screening-catalog");
     if (url && /^\/library\/(?:\?|$)/.test(url)) {
-      document.querySelectorAll("[data-return]").forEach(link => link.setAttribute("href", url));
+      document.querySelectorAll('[data-return][href="/library/"]').forEach(link => link.setAttribute("href", url));
     }
   } catch {}
   function setupVoting(pick) {

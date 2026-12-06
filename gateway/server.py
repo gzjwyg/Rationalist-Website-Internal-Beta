@@ -20,7 +20,7 @@ from urllib.parse import parse_qsl, quote, unquote, urlsplit
 
 from bs4 import BeautifulSoup
 from dashboard import DASHBOARD, PERIODS, dashboard_page, media_catalog
-from listings import Listing, filters, option
+from listings import Listing, detail_url, filters, option, return_context
 from panel import Panel, ROLES
 from proofreading import Proofreading, ProofError
 from transcript import fold_transcript
@@ -355,11 +355,11 @@ class Site:
                         attrs.append(f'data-{name}="{pick[name]}"')
                         scores.append(f'{label} {pick[name]}')
                 summary = f'<small class="rw-version-scores">{" · ".join(scores)}</small>' if scores else ""
-                links.append(f'<a href="{read_url(v["id"])}" class="rw-version" {" ".join(attrs)}>'
+                links.append(f'<a href="{esc(listing.detail(read_url(v["id"])))}" class="rw-version" {" ".join(attrs)}>'
                              f'{esc(v["kind"])} · {STATES[pick["state"]]}{summary}</a>')
             author = group["author"] if group["author"] not in ("Unknown",None) else ""
             tags = " · ".join(filter(None,[group["source"],author,"、".join(group["topics"])]))
-            rows.append(f'<li data-work data-source="{esc(group["source_key"])}"><div><h2><a href="{read_url(primary["id"])}">'
+            rows.append(f'<li data-work data-source="{esc(group["source_key"])}"><div><h2><a href="{esc(listing.detail(read_url(primary["id"])))}">'
                         f'{esc(primary["title"])}</a></h2><p lang="en">{esc(group["en"])}</p><p class="rw-meta">{esc(tags)}</p>'
                         f'</div><div class="rw-versions">{"".join(links)}</div></li>')
         total = len(self.archive.groups)
@@ -380,15 +380,16 @@ class Site:
         <button class="btn" type="submit">筛选</button></form>{results}</section>'''
         return self.wrap("译稿筛查",main)
 
-    def reader(self, key, choices=None, group_stats="", reviewer="owner"):
+    def reader(self, key, choices=None, group_stats="", reviewer="owner", context=""):
         v = self.archive.versions[key]
         pick = (self.store.selections() if choices is None else choices).get(key, EMPTY_DECISION)
         group = self.archive.groups[v["group"]]
         pos = self.archive.positions[key]
         order = self.archive.ordered
-        prev = f'<a href="{read_url(order[pos-1])}">上一份</a>' if pos else ""
-        nxt = f'<a href="{read_url(order[pos+1])}">下一份</a>' if pos+1 < len(order) else ""
-        alternates = " · ".join(f'<a href="{read_url(other)}">切换到{esc(self.archive.versions[other]["kind"])}</a>' for other in group["versions"] if other != key)
+        back = esc("/library/" + ("?" + context if context else ""))
+        prev = f'<a href="{esc(detail_url(read_url(order[pos-1]),context))}">上一份</a>' if pos else ""
+        nxt = f'<a href="{esc(detail_url(read_url(order[pos+1]),context))}">下一份</a>' if pos+1 < len(order) else ""
+        alternates = " · ".join(f'<a href="{esc(detail_url(read_url(other),context))}">切换到{esc(self.archive.versions[other]["kind"])}</a>' for other in group["versions"] if other != key)
         options = "".join(f'<option value="{k}"{" selected" if pick["state"]==k else ""}>{s}</option>' for k,s in STATES.items())
         scores = "".join(rating_controls(name, pick[name]) for name in RATINGS)
         control = f'''<form class="rw-pick" data-version="{esc(key)}" data-reviewer="{esc(reviewer)}" method="post" action="/review/decision">
@@ -397,10 +398,10 @@ class Site:
         <button type="submit" class="btn primary" disabled>保存</button><output aria-live="polite"></output></form>''' if reviewer else '<p><a href="/review/identify/">用昵称登录后评分</a></p>'
         author = v["author"] if v["author"] and v["author"].strip().lower() not in ("unknown", "n/a") else "作者待核实"
         published = ("原文发布于 " + esc(v["posted_at"][:10])) if v["posted_at"] else "原文发布日期待补"
-        main = f'''<section class="wrap rw-screen rw-reading rw-article"><nav class="rw-reader-nav" aria-label="译稿导航"><a href="/library/" data-return>返回目录</a>{prev}{nxt}{alternates}<a href="/review/speed/" data-no-prefetch>网络测速</a></nav>
+        main = f'''<section class="wrap rw-screen rw-reading rw-article"><nav class="rw-reader-nav" aria-label="译稿导航"><a href="{back}" data-return>返回目录</a>{prev}{nxt}{alternates}<a href="/review/speed/" data-no-prefetch>网络测速</a></nav>
         <header class="page-head"><h1>{esc(v["title"])}</h1><p>{esc(v["en"])}</p><p class="rw-meta">{esc(author)} · {esc(v["source"])} · {published} · {esc(v["kind"])} · {esc(v["review"])} · <a href="{esc(v["url"])}" target="_blank" rel="noopener noreferrer">原文 ↗</a></p></header>{control}{group_stats}
         <iframe id="rw-body" title="中文正文" src="/review/text/{quote(key)}/" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
-        <nav class="rw-reader-nav"><a href="/library/" data-return>返回目录</a>{prev}{nxt}</nav></section>'''
+        <nav class="rw-reader-nav"><a href="{back}" data-return>返回目录</a>{prev}{nxt}</nav></section>'''
         return self.wrap(v["title"], main)
 
     def export(self, choices=None):
@@ -628,7 +629,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.site.pages and (term_match:=re.fullmatch(r"/glossary/([a-z0-9-]+)/?",route)):
             if term_match[1] not in self.site.pages.terms:
                 return self.reply(404)
-            return self.page(self.site.pages.term(term_match[1], member[0] if member else None),member)
+            params = dict(parse_qsl(urlsplit(self.path).query))
+            context = return_context(params.get("list",""),{"q","kind","score","page"})
+            return self.page(self.site.pages.term(term_match[1], member[0] if member else None,context),member)
         if self.site.pages and route.rstrip("/") == "/review/results":
             return self.page(self.site.pages.results(dict(parse_qsl(urlsplit(self.path).query))),member)
         if self.site.pages and route == "/review/results.csv":
@@ -656,7 +659,9 @@ class Handler(BaseHTTPRequestHandler):
             if kind == "read":
                 personal = self.site.panel.articles(member[0]) if member else None
                 block = summary_table(counts(self.site.panel.stats("article",key),"article",key)) if member else ""
-                return self.page(self.site.reader(key,personal,block,member[0] if member else "owner"),member)
+                params = dict(parse_qsl(urlsplit(self.path).query))
+                context = return_context(params.get("list",""),{"q","source","state","popularity","recommendation","page"})
+                return self.page(self.site.reader(key,personal,block,member[0] if member else "owner",context),member)
             path,sha = self.site.archive.files[key]
             return self.reply(200,path.read_bytes(),headers={"X-Reader-SHA256":sha,"Content-Security-Policy":
                 "default-src 'none'; img-src https: http: data:; style-src 'unsafe-inline'; font-src data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; sandbox allow-same-origin allow-popups allow-popups-to-escape-sandbox"})
