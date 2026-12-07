@@ -564,7 +564,7 @@ class Handler(BaseHTTPRequestHandler):
             if period not in PERIODS or len(query) > 120 or not re.fullmatch("[1-9][0-9]{0,6}", number):
                 return self.reply(400, "统计筛选条件无效。")
             return self.reply(200, dashboard_page(self.site, period, query, int(number)),
-                              headers={"Content-Security-Policy":"default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"})
+                              headers={**POLICY, "Content-Security-Policy":"default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"})
         if self.site.panel and not owner and self.command == "GET":
             self.visit = self.site.visit_kind(route)
         podcast_page = PODCAST_PAGES.get(route.rstrip("/"))

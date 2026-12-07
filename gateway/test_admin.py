@@ -50,6 +50,7 @@ class AdminTests(unittest.TestCase):
             self.assertTrue(page.select_one("form[method=post] input[type=password]"))
             self.assertIsNone(page.select_one("#coverage"))
             self.assertIn("no-store",headers["Cache-Control"])
+            self.assertEqual(headers["Referrer-Policy"],"same-origin")
         self.assertEqual(self.request("/review/dashboard/login",form={"password":"wrong"})[0],401)
         self.assertEqual(self.request("/review/dashboard/login",form={"password":self.password},origin="https://other.invalid")[0],403)
         admin = self.login()

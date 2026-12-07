@@ -19,7 +19,9 @@ SESSION_SECONDS = 12 * 3600
 WINDOW = 15 * 60
 VERIFY_SLOTS = BoundedSemaphore(2)
 VERIFIER = re.compile(r"scrypt-v1:([0-9a-f]{32}):([0-9a-f]{64})")
-POLICY = {"Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}
+# Native POST forms need their same-origin Origin header for the gateway's CSRF check.
+POLICY = {"Referrer-Policy":"same-origin",
+          "Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}
 
 
 def derive(password, salt):
