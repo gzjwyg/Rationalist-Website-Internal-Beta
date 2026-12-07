@@ -37,7 +37,7 @@ class AdminTests(unittest.TestCase):
         self.assertEqual(status,303)
         self.assertEqual(headers["Location"],"/review/dashboard/")
         cookie = headers["Set-Cookie"]
-        for prop in ("Secure","HttpOnly","Path=/","SameSite=Strict",f"Max-Age={SESSION_SECONDS}"):
+        for prop in ("Secure","HttpOnly","Path=/","SameSite=Lax",f"Max-Age={SESSION_SECONDS}"):
             self.assertIn(prop,cookie)
         self.assertTrue(cookie.startswith(ADMIN_COOKIE+"="))
         return cookie.split(";")[0]

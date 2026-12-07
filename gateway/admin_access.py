@@ -113,7 +113,7 @@ class AdminAccess:
 
 
 def admin_cookie(token):
-    return f"{ADMIN_COOKIE}={token}; Path=/; Max-Age={SESSION_SECONDS if token else 0}; HttpOnly; Secure; SameSite=Strict"
+    return f"{ADMIN_COOKIE}={token}; Path=/; Max-Age={SESSION_SECONDS if token else 0}; HttpOnly; Secure; SameSite=Lax"
 
 
 def login_page(message=""):
