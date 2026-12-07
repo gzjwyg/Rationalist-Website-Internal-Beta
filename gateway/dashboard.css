@@ -53,3 +53,17 @@ tbody th { font-weight: 500; }
 .pager span { margin-right: auto; }
 @media (max-width: 46rem) { .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } .paired { display: block; } }
 @media (max-width: 30rem) { .metrics > div { padding: .6rem; } .section-head { align-items: flex-start; } form label { width: 100%; } input { flex: 1; } th, td { padding-inline: .2rem; } }
+.sign-out { margin: 0 0 0 auto; }
+.sign-out button { background: transparent; color: var(--link); }
+.jump-links { display: flex; flex-wrap: wrap; gap: .15rem .8rem; margin-top: 1rem; }
+.jump-links a, .periods a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.comparison { margin: .4rem 0; }
+.coverage { padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 1rem; }
+.coverage li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
+.coverage progress { grid-column: 1 / -1; width: 100%; accent-color: var(--active); }
+.login { max-width: 28rem; padding-top: clamp(2.5rem, 12vh, 8rem); }
+.login form { display: grid; margin-top: 1.5rem; gap: .5rem; }
+.login input, .login button { width: 100%; min-height: 2.8rem; font-size: 1rem; }
+.login label { font-weight: 650; }
+.login-error { margin-top: 1rem; font-weight: 600; }
+.login button { margin-top: .3rem; }

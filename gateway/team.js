@@ -158,6 +158,10 @@
       const response = await fetch("/review/feedback/status", {method:"POST", headers:{"Content-Type":"application/json"},
         body:JSON.stringify({id:Number(button.dataset.feedbackId), handled})});
       if (!response.ok) throw new Error();
+      if (new URLSearchParams(location.search).get("status")) {
+        location.reload();
+        return;
+      }
       button.setAttribute("aria-pressed", String(handled));
       button.textContent = handled ? "重新标为待处理" : "标为已处理";
       button.closest("li").querySelector("[data-status]").textContent = handled ? "已处理" : "待处理";

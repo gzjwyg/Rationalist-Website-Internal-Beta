@@ -34,13 +34,20 @@ def local_access(state):
 
 def main():
     parser = argparse.ArgumentParser(description="运行本地内测站或查看本实例的入口")
-    parser.add_argument("command", choices=["serve", "links"], nargs="?", default="serve")
+    parser.add_argument("command", choices=["serve", "links", "admin-password"], nargs="?", default="serve")
     args = parser.parse_args()
     os.umask(0o077)
     state = Path(os.environ.get("REVIEW_STATE", ROOT / ".beta-state" / "review")).resolve()
     port = int(os.environ.get("REVIEW_PORT", "18961"))
     origin = os.environ.get("REVIEW_ORIGIN", f"http://localhost:{port}").rstrip("/")
     local_access(state)
+    if args.command == "admin-password":
+        sys.path.insert(0, str(ROOT / "gateway"))
+        from admin_access import generate, install_verifier
+        password, verifier = generate()
+        install_verifier(state, verifier)
+        print(f"站务后台  {origin}/review/dashboard/\n管理员密码  {password}")
+        return
     if args.command == "links":
         access = json.loads((state / "local-access.json").read_bytes())
         print(f"组内入口  {origin}/#{access['group']}")

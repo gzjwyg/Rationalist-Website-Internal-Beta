@@ -15,6 +15,8 @@ docker compose exec beta python beta.py links
 
 Docker 默认只把端口映射到本机，命名卷 `beta-state` 保存该实例的评分和建议。下次运行 `docker compose up -d` 会接着使用已有状态。
 
+要用密码从手机访问后台，在实例的终端运行 `docker compose exec beta python beta.py admin-password`。在手机上打开该网站的 `/review/dashboard/` 并输入命令显示的密码。密码会话有效 12 小时，可在后台退出。再次运行命令会换发密码，并使旧密码登录的会话失效。直接运行项目时用 `python beta.py admin-password`。部署在单一受信任的 Caddy 反向代理后、且网关只接受该代理的流量时，可设置 `REVIEW_PROXY_CLIENT_IP=1`，按客户端地址限制密码尝试。
+
 ## 在本机直接运行
 
 需要 Python 3.10 或更新版本，以及符合前端锁文件要求的 Node.js，推荐使用 Node 24 和随附的 npm。以下命令均在仓库根目录执行。

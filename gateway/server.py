@@ -12,16 +12,16 @@ import secrets
 import sqlite3
 import time
 from contextlib import closing, contextmanager
-from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import BoundedSemaphore
 from urllib.parse import parse_qsl, quote, unquote, urlsplit
 
 from bs4 import BeautifulSoup
+from admin_access import AdminAccess, POLICY, WINDOW, admin_cookie, login_page
 from dashboard import DASHBOARD, PERIODS, dashboard_page, media_catalog
 from listings import Listing, detail_url, filters, option, return_context
-from panel import Panel, ROLES
+from panel import Panel, ROLES, cookie_digest
 from proofreading import Proofreading, ProofError
 from transcript import fold_transcript
 from team_pages import Pages, JOIN, counts, summary_table
@@ -179,6 +179,7 @@ class Store:
     def __init__(self, folder, link_hash):
         self.path = folder / "screening.sqlite3"
         self.link_hash = link_hash
+        self.admin = AdminAccess(self.db, folder)
         with self.db() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS decisions(version TEXT PRIMARY KEY, state TEXT NOT NULL, note TEXT NOT NULL, updated INTEGER NOT NULL);
@@ -208,17 +209,14 @@ class Store:
         return session
 
     def allowed(self, raw):
-        jar = SimpleCookie()
-        try:
-            jar.load(raw or "")
-            val = jar[COOKIE].value
-        except (CookieError, KeyError, ValueError):
-            return False
-        if not re.fullmatch(r"[A-Za-z0-9_-]{43}", val):
+        if self.admin.allowed(raw):
+            return True
+        token = cookie_digest(raw, COOKIE)
+        if not token:
             return False
         with self.db() as db:
             return bool(db.execute("SELECT 1 FROM sessions WHERE digest=? AND gate=? AND expires>?",
-                                   (digest(val.encode()), self.link_hash, int(time.time()))).fetchone())
+                                   (token, self.link_hash, int(time.time()))).fetchone())
 
     def selections(self):
         with self.db() as db:
@@ -432,7 +430,8 @@ GATE = """<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="vi
   const destination = dashboard ? "/review/dashboard/" : ["/review/speed", "/review/participants", "/review/feedback"].includes(path) ? path + "/" : "/library/";
   history.replaceState(null, "", location.pathname);
   const msg = document.querySelector("#msg");
-  if (!token) { msg.textContent = dashboard ? "站务后台仅限管理员。请用管理员专属入口在此浏览器打开。" : "请使用你的专属测试链接打开文库。"; return; }
+  if (!token && dashboard) { location.replace("/review/dashboard/"); return; }
+  if (!token) { msg.textContent = "请使用你的专属测试链接打开文库。"; return; }
   try {
     const r = await fetch("/review/enter", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({token})});
     if (r.ok) location.replace(destination);
@@ -475,7 +474,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.server.site
 
     def member(self):
-        if not self.site.panel:
+        if not self.site.panel or self.site.store.admin.allowed(self.headers.get("Cookie")):
             return None
         return self.site.panel.session(self.headers.get("Cookie"),COOKIE)
 
@@ -549,7 +548,7 @@ class Handler(BaseHTTPRequestHandler):
                 if mime == "audio/mpeg":
                     return self.public_audio(asset)
                 return self.reply(200, asset.read_bytes(), mime, {"Cache-Control": "public, max-age=300"})
-        if self.site.panel and route in ("/review/assets/team.js","/review/assets/team.css","/review/assets/visits.js","/review/assets/dashboard.css","/review/assets/proofreading.js","/review/assets/proofreading.css"):
+        if self.site.panel and route in ("/review/assets/team.js","/review/assets/team.css","/review/assets/visits.js","/review/assets/dashboard.css","/review/assets/admin-entry.js","/review/assets/proofreading.js","/review/assets/proofreading.css"):
             asset = ASSETS / route.rsplit("/",1)[1]
             return self.reply(200,asset.read_bytes(),"text/css; charset=utf-8" if asset.suffix==".css" else "application/javascript; charset=utf-8")
         raw_cookie = self.headers.get("Cookie")
@@ -559,7 +558,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, GATE)
         if self.site.panel and route.rstrip("/") == DASHBOARD.rstrip("/"):
             if not owner:
-                return self.reply(200, GATE)
+                return self.reply(200, login_page(), headers=POLICY)
             params = dict(parse_qsl(urlsplit(self.path).query))
             period, query, number = params.get("range", "week"), params.get("q", "").strip(), params.get("page", "1")
             if period not in PERIODS or len(query) > 120 or not re.fullmatch("[1-9][0-9]{0,6}", number):
@@ -577,10 +576,12 @@ class Handler(BaseHTTPRequestHandler):
         if self.site.panel and route.rstrip("/") == "/review/feedback":
             if not owner:
                 return self.reply(200,GATE)
-            before = dict(parse_qsl(urlsplit(self.path).query)).get("before")
-            if before is not None and not re.fullmatch("[1-9][0-9]{0,17}", before):
+            params = dict(parse_qsl(urlsplit(self.path).query))
+            before, status, query = params.get("before"), params.get("status",""), params.get("q","").strip()
+            if ((before is not None and not re.fullmatch("[1-9][0-9]{0,17}", before))
+                    or status not in ("","open","done") or len(query)>120):
                 return self.reply(400)
-            return self.page(self.site.pages.feedback(int(before) if before else None),None)
+            return self.page(self.site.pages.feedback(int(before) if before else None,status,query),None)
         if self.site.panel and route.rstrip("/")=="/review/participants":
             return self.page(self.site.pages.participants(),None) if owner else self.reply(200,GATE)
         if self.site.panel and (route=="/" or route.rstrip("/")=="/review/identify"):
@@ -687,6 +688,8 @@ class Handler(BaseHTTPRequestHandler):
         route = urlsplit(self.path).path
         if self.headers.get("Origin") != self.site.origin:
             return self.reply(403)
+        if self.site.panel and route in (DASHBOARD + "login", DASHBOARD + "logout"):
+            return self.admin_form(route)
         if route == "/review/speed/upload":
             if self.headers.get("X-Review-Speed") != "1" or not (self.member() or self.site.store.allowed(self.headers.get("Cookie"))):
                 return self.reply(403)
@@ -839,6 +842,30 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200,json.dumps(counts(self.site.panel.stats("article",key),"article",key)),"application/json")
         self.site.store.save(key,state,note,ratings)
         return self.reply(204)
+
+    def admin_form(self, route):
+        if route.endswith("/logout"):
+            self.site.store.admin.logout(self.headers.get("Cookie"), COOKIE)
+            return self.reply(303, headers={"Location":DASHBOARD, "Set-Cookie":admin_cookie("")})
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 2048 or self.headers.get_content_type() != "application/x-www-form-urlencoded":
+                return self.reply(400)
+            fields = parse_qsl(self.rfile.read(size).decode(), strict_parsing=True, max_num_fields=1, errors="strict")
+            if len(fields) != 1 or fields[0][0] != "password" or not 1 <= len(fields[0][1]) <= 256:
+                return self.reply(400, login_page("请输入管理员密码。"), headers=POLICY)
+        except (ValueError, UnicodeError):
+            return self.reply(400)
+        address = self.client_address[0]
+        if os.environ.get("REVIEW_PROXY_CLIENT_IP") == "1":
+            # Caddy supplies the immediate client as the rightmost forwarded hop.
+            address = self.headers.get("X-Forwarded-For", address).rsplit(",", 1)[-1].strip()
+        status, token = self.site.store.admin.login(fields[0][1], address)
+        if token:
+            return self.reply(303, headers={"Location": DASHBOARD, "Set-Cookie": admin_cookie(token)})
+        messages = {401: "密码不正确，请重新输入。", 429: "登录尝试过多，请稍后再试。", 503: "当前尚未配置管理员密码。"}
+        headers = {**POLICY, **({"Retry-After":str(WINDOW)} if status == 429 else {})}
+        return self.reply(status, login_page(messages[status]), headers=headers)
 
     def speed_transfer(self, length, *, upload):
         if length not in {str(size) for size in SPEED_SIZES}:

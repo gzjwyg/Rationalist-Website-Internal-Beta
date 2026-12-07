@@ -198,6 +198,84 @@ def media_section(category, catalog, report):
             f' · 独立访客 <b>{uv:,}</b> 位 · {label}栏目页浏览 <b>{index_pv:,}</b> 次</p>{historical}{body}</section>')
 
 
+def operations(site, period, today):
+    """Existing ballots are latest values. Proof votes have no timestamp."""
+    days = PERIODS[period][1]
+    midnight = datetime.combine(today, datetime.min.time(), TZ)
+    start = int((midnight-timedelta(days=days-1)).timestamp()) if days else 0
+    end = int((midnight+timedelta(days=1)).timestamp())
+    span = (start, end)
+    with site.store.db() as db:
+        db.execute("BEGIN")
+        ballots = db.execute("""
+            SELECT p.role,count(DISTINCT v.voter),sum(v.dimension='popularity'),
+                   sum(v.dimension='recommendation'),sum(v.dimension='foundation'),
+                   sum(v.dimension='foundation' AND v.score=0)
+            FROM panel_votes v JOIN panel_people p USING(voter)
+            WHERE v.updated>=? AND v.updated<? GROUP BY p.role""", span).fetchall()
+        feedback = db.execute("SELECT count(*),coalesce(sum(handled=0),0) FROM site_feedback WHERE created>=? AND created<?", span).fetchone()
+        if site.proof:
+            edits = db.execute("""
+                SELECT count(*),coalesce(sum(votes=0),0),coalesce(sum(votes),0) FROM (
+                SELECT e.id,count(v.edit) votes FROM proof_edits e LEFT JOIN proof_votes v ON v.edit=e.id
+                WHERE e.created>=? AND e.created<? GROUP BY e.id)""", span).fetchone()
+            queue = db.execute("""
+                SELECT page,anchor,sentence,revision,title,original,revised FROM proof_edits e
+                WHERE e.created>=? AND e.created<? AND NOT EXISTS (SELECT 1 FROM proof_votes v WHERE v.edit=e.id)
+                ORDER BY e.created,e.id LIMIT 5""", span).fetchall()
+        else:
+            edits, queue = (0,0,0), []
+    by_role = {role:values for role,*values in ballots}
+    rows = []
+    for key, name in (("inside","圈内人"),("outside","圈外人")):
+        cells = "".join(f"<td>{n:,}</td>" for n in by_role.get(key,(0,0,0,0,0)))
+        rows.append(f'<tr><th scope="row">{name}</th>{cells}</tr>')
+    work = []
+    for page, anchor, sentence, revision, title, old, new in queue:
+        href = escape(f"{page}#proof-{anchor}-{sentence}-{revision}")
+        work.append(f'<li><a href="{href}">{escape(title)} · 第 {sentence+1} 句</a>'
+                    f'<p><small>原句</small> {escape(old[:120])}</p><p><small>改稿</small> {escape(new[:120])}</p></li>')
+    waiting = ('<ol class="reports">' + "".join(work) + '</ol>') if work else '<p>本期改稿均已有评判。</p>' if edits[0] else '<p>这段时间还没有提交改稿。</p>'
+    return (f'<section id="collaboration"><div class="section-head"><h2>筛选参与</h2><a href="/review/results/">查看分组评分结果</a></div>'
+            '<p class="meta">按所选时段内最后保存的有效评分统计。同一成员对同一稿件、同一维度只计一票。术语的 0 分计入总票数。</p>'
+            '<div class="trend-table"><table><thead><tr><th>身份</th><th>评分人数</th><th>大众度票</th><th>推荐度票</th><th>术语票</th><th>其中 0 分</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table></div></section>'
+            f'<section id="proof-queue"><div class="section-head"><h2>校对进度</h2><a href="/review/proofreading/">校对广场</a></div>'
+            f'<p>本期提交 <b>{edits[0]:,}</b> 条改稿，其中 <b>{edits[1]:,}</b> 条仍待首票。已收到 <b>{edits[2]:,}</b> 票评判。</p>'
+            '<p class="meta">按改稿提交时间归入本期，评判票数显示当前累计值。优先显示等待最久的五条。</p>'
+            f'{waiting}</section>'), feedback
+
+
+def reading_coverage(site, reads, media):
+    inventory = [("文章", len(site.article_index), sum(key in reads for key in site.article_index), "#articles")]
+    for key, label in (("fiction","小说作品"), ("podcasts","播客节目")):
+        works = [path for path,p in site.media_catalog.items() if p.category==key and p.level=="series"]
+        inventory.append((label, len(works), sum(path in media.series for path in works), f"#{key}-stats"))
+    rows = []
+    for label, count, seen, link in inventory:
+        bar = f'<progress max="{count}" value="{seen}" aria-label="{label}访问覆盖"></progress>' if count else ""
+        rows.append(f'<li><a href="{link}">{label}</a><span><b>{seen:,}</b> / {count:,}</span>{bar}</li>')
+    return ('<section id="coverage"><h2>内容触达</h2><p class="meta">本期有正文浏览的篇目或作品 / 当前在架总数。'
+            '小说按打开章节、播客按打开单集计算。</p><ul class="coverage">'+"".join(rows)+'</ul></section>')
+
+
+def previous_traffic(site, period, today, started, totals):
+    days = PERIODS[period][1]
+    if not days:
+        return ""
+    end = today-timedelta(days=days)
+    begin = end-timedelta(days=days-1)
+    if started > datetime.combine(begin, datetime.min.time(), TZ):
+        return '<p class="meta">上一时段的访问记录尚未覆盖完整，暂不计算变化。</p>'
+    with site.store.db() as db:
+        prev = db.execute("SELECT count(DISTINCT visitor),count(*) FROM traffic_views WHERE day BETWEEN ? AND ?",
+                          (begin.isoformat(), end.isoformat())).fetchone()
+    def change(delta):
+        return "持平" if delta == 0 else f"{delta:+,}"
+    return (f'<p class="comparison">相较 {begin:%m-%d} 至 {end:%m-%d}，独立访客 {change(totals[0]-prev[0])}，'
+            f'网页浏览量 {change(totals[1]-prev[1])}。本期含今天截至当前的访问。</p>')
+
+
 def dashboard_page(site, period, query, page):
     started, since, today, totals, daily, reads, roles, feedback, media = site.panel.traffic.snapshot(period)
     esc = escape
@@ -216,6 +294,9 @@ def dashboard_page(site, period, query, page):
                ('<a href="#fiction-stats">小说章节浏览量</a>', media.categories.get("fiction", (0, 0))[0], "章节阅读页打开次数"),
                ('<a href="#podcasts-stats">播客单集浏览量</a>', totals[3], "单集页面打开次数")]
     cards = "".join(f'<div><dt>{name}</dt><dd>{value:,}<small>{hint}</small></dd></div>' for name, value, hint in metrics)
+    work, period_feedback = operations(site, period, today)
+    inventory = reading_coverage(site, reads, media)
+    comparison = previous_traffic(site, period, today, started, totals)
     # Keep the on-page trend compact even when the selected period spans years.
     trend_start = max(since, today - timedelta(days=29))
     trend = []
@@ -257,17 +338,21 @@ def dashboard_page(site, period, query, page):
                 '此前的小说访问已计入全站浏览量。</p>') if media.started else ""
     return f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>站务后台 · 理性文库</title><link rel="stylesheet" href="/review/assets/dashboard.css"></head>
-<body><header class="mast"><div><a href="/library/">理性文库</a><span>管理后台</span></div></header><main>
+<body><header class="mast"><div><a href="/library/">理性文库</a><span>管理后台</span>
+<form class="sign-out" method="post" action="{DASHBOARD}logout"><button type="submit">退出管理</button></form></div></header><main>
 <div class="heading"><h1>站务后台</h1><a class="refresh" href="{link(number=page)}">刷新数据</a></div>
 <p class="meta">更新于 {now}（北京时间）</p>
+<nav class="jump-links" aria-label="后台栏目"><a href="#activity">访问</a><a href="#coverage">内容触达</a><a href="#feedback">建议</a>
+<a href="#collaboration">筛选</a><a href="#proof-queue">校对</a><a href="#articles">文章排行</a><a href="#fiction-stats">小说</a><a href="#podcasts-stats">播客</a></nav>
 <section aria-labelledby="activity"><div class="section-head"><h2 id="activity">网站访问</h2><nav class="periods" aria-label="统计时段">{periods}</nav></div>
-<dl class="metrics">{cards}</dl><p class="meta">访问统计始于 {started:%Y-%m-%d %H:%M}。同一浏览器在所选时段算一位访客，刷新页面会增加浏览量。管理员浏览、正文内嵌框和资源加载均已排除。</p>
+<dl class="metrics">{cards}</dl>{comparison}<p class="meta">访问统计始于 {started:%Y-%m-%d %H:%M}。同一浏览器在所选时段算一位访客，刷新页面会增加浏览量。管理员浏览、正文内嵌框和资源加载均已排除。</p>
 {coverage}<details><summary>逐日明细（{trend_start:%m-%d} 至 {today:%m-%d}）</summary>
 <div class="trend-table"><table><thead><tr><th scope="col">日期</th><th scope="col">访客</th><th scope="col">网页</th><th scope="col">文章</th><th scope="col">小说章节</th><th scope="col">播客单集</th></tr></thead><tbody>{''.join(trend)}</tbody></table></div></details></section>
-<div class="paired"><section aria-labelledby="feedback"><div class="section-head"><h2 id="feedback">收到的建议</h2><a href="/review/feedback/">查看和处理全部建议</a></div>
-<p class="meta">累计 {feedback[0]} 条 · 待处理 {feedback[1]} 条 · 已处理 {feedback[0]-feedback[1]} 条</p>{received}</section>
+{inventory}<div class="paired"><section aria-labelledby="feedback"><div class="section-head"><h2 id="feedback">收到的建议</h2><a href="/review/feedback/">查看和处理全部建议</a></div>
+<p>本期收到 <b>{period_feedback[0]:,}</b> 条，其中 {period_feedback[1]:,} 条待处理。</p>
+<p class="meta">累计 {feedback[0]} 条 · <a href="/review/feedback/?status=open">待处理 {feedback[1]} 条</a> · <a href="/review/feedback/?status=done">已处理 {feedback[0]-feedback[1]} 条</a> · 以下为最近五条</p>{received}</section>
 <section aria-labelledby="people"><h2 id="people">已注册昵称</h2><p class="large">{inside+outside:,}</p><p>圈内人 {inside:,} 人 · 圈外人 {outside:,} 人</p><a href="/review/participants/">查看成员名单</a></section></div>
-{media_section("fiction", site.media_catalog, media)}{media_section("podcasts", site.media_catalog, media)}
+{work}{media_section("fiction", site.media_catalog, media)}{media_section("podcasts", site.media_catalog, media)}
 <section id="articles"><h2>文章浏览排行</h2><p class="meta">同一篇文章的不同译稿合并统计。</p>
 <form action="{DASHBOARD}#articles" method="get"><input type="hidden" name="range" value="{period}"><label for="article-query">查找文章</label>
 <input id="article-query" type="search" name="q" value="{esc(query)}" placeholder="输入标题或文章 ID" maxlength="120"><button type="submit">查询</button></form>{article_table}</section>

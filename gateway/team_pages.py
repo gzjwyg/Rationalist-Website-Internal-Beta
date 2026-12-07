@@ -117,8 +117,16 @@ class Pages:
         <ul id="member-list">{members}</ul>
         <p><a href="/review/dashboard/">站务后台</a> · <a href="/review/feedback/">查看改进建议</a> · <a href="/library/">返回译稿目录</a></p></section>''')
 
-    def feedback(self, before):
-        entries = self.panel.feedback_list(before)
+    def feedback(self, before, status="", query=""):
+        entries = self.panel.feedback_list(before, status, query)
+        params = {k:v for k,v in (("status",status),("q",query)) if v}
+        def url(**extra):
+            target = urlencode({**params, **extra})
+            return "/review/feedback/" + ("?" + e(target) if target else "")
+        choices = "".join(option(k,v,status) for k,v in (("","全部"),("open","待处理"),("done","已处理")))
+        form = (f'<form method="get" action="/review/feedback/" class="panel-search"><label>处理状态 <select name="status">{choices}</select></label> '
+                f'<label>搜索建议 <input type="search" name="q" maxlength="120" value="{e(query)}" placeholder="建议内容、页面或昵称"></label> '
+                '<button class="btn" type="submit">筛选</button></form>')
         items = []
         for item, path, title, message, created, handled, author, nickname in entries[:50]:
             name = nickname or ("管理员" if author == "owner" else "访客")
@@ -130,12 +138,12 @@ class Pages:
                 {"重新标为待处理" if handled else "标为已处理"}</button></li>''')
         links = ['<a href="/review/dashboard/">站务后台</a>', '<a href="/review/participants/">参与成员</a>', '<a href="/library/">文章目录</a>']
         if before is not None:
-            links.append('<a href="/review/feedback/">返回最新建议</a>')
+            links.append(f'<a href="{url()}">返回最新建议</a>')
         if len(entries) > 50:
-            links.append(f'<a href="?before={entries[49][0]}">更早的建议</a>')
-        listing = '<ol class="feedback-list">'+"".join(items)+'</ol>' if items else '<p>目前还没有建议。</p>'
+            links.append(f'<a href="{url(before=entries[49][0])}">更早的建议</a>')
+        listing = '<ol class="feedback-list">'+"".join(items)+'</ol>' if items else '<p>没有符合条件的建议。</p>'
         return self.site.wrap("改进建议", '<section class="wrap rw-screen" id="feedback-inbox"><header class="page-head">'
-                              '<h1>改进建议</h1><p>按提交时间从新到旧排列。</p></header>'+listing+
+                              '<h1>改进建议</h1><p>按提交时间从新到旧排列。</p></header>'+form+listing+
                               '<output aria-live="polite"></output><nav aria-label="管理导航">'+" · ".join(links)+'</nav></section>')
 
     def glossary(self, votes, params=None, fragment=False):

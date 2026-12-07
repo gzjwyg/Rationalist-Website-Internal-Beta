@@ -96,13 +96,17 @@ class Panel:
             previous = db.execute("SELECT author,page,title,message FROM site_feedback WHERE request_id=?", (key,)).fetchone()
             return previous == fields
 
-    def feedback_list(self, before=None):
+    def feedback_list(self, before=None, status="", query=""):
         # The monotonically increasing id keeps older pages stable while new reports arrive.
+        handled = {"open":0, "done":1}.get(status)
         with self.db() as db:
             return db.execute("SELECT f.id,f.page,f.title,f.message,f.created,f.handled,f.author,c.label "
                               "FROM site_feedback f LEFT JOIN panel_codes c ON c.voter=f.author "
-                              "WHERE (? IS NULL OR f.id < ?) ORDER BY f.id DESC LIMIT 51",
-                              (before, before)).fetchall()
+                              "WHERE (? IS NULL OR f.id < ?) AND (? IS NULL OR f.handled=?) "
+                              "AND (instr(lower(f.message),lower(?)) OR instr(lower(f.title),lower(?)) "
+                              "OR instr(lower(f.page),lower(?)) OR instr(lower(coalesce(c.label,'')),lower(?))) "
+                              "ORDER BY f.id DESC LIMIT 51",
+                              (before, before, handled, handled, query, query, query, query)).fetchall()
 
     def mark_feedback(self, item, handled):
         if type(item) is not int or not 0 < item < 2**63 or type(handled) is not bool:
