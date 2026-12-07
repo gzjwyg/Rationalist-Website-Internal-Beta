@@ -281,6 +281,9 @@ const inSite = (href: string) => /^\/(?!\/)/.test(href);
               <dd>
                 {rights.license === 'permission' ? `已获${rights.holder ?? '作者'}授权` : rights.license}
                 {rights.granted && `（${formatDate(rights.granted)}）`}
+                {rights.evidence && /^https?:\/\//.test(rights.evidence) && <> · <a href={rights.evidence} rel="noopener" target="_blank">查看来源</a></>}
+                {rights.license.startsWith('CC BY 4.0') && <> · <a href="https://creativecommons.org/licenses/by/4.0/">许可条款</a></>}
+                {rights.license.includes('CC BY-ND 3.0') && <> · <a href="https://creativecommons.org/licenses/by-nd/3.0/">许可条款</a></>}
               </dd>
             </>
           )}
