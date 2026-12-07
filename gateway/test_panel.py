@@ -46,6 +46,38 @@ class PanelTests(unittest.TestCase):
     def ballot(self, cookie, reviewer, score, ip="192.0.2.1"):
         return self.call("/review/term-vote", cookie, {"id":"test","foundation":score,"reviewer":reviewer}, ip)
 
+    def test_open_home_admits_readers_and_keeps_nicknames_and_owner_separate(self):
+        self.assertNotIn("Set-Cookie", self.call("/")[2])
+        self.site.open_entry = True
+        with closing(http.client.HTTPConnection("127.0.0.1", self.srv.server_port)) as conn:
+            conn.request("HEAD", "/")
+            head = conn.getresponse()
+            self.assertEqual(head.status, 200)
+            self.assertIsNone(head.getheader("Set-Cookie"))
+        status, body, headers = self.call("/")
+        self.assertEqual(status, 200)
+        self.assertIn("用昵称参与评分".encode(), body)
+        self.assertNotIn(b'id="panel-join"', body)
+        guest = headers["Set-Cookie"].split(";")[0]
+        self.assertEqual(self.panel.session(guest,"__Host-rat-review"), (None,None,None))
+        self.assertNotIn("Set-Cookie",self.call("/", guest)[2])
+        self.assertIn(b"data-work", self.call("/library/", guest)[1])
+        self.assertFalse(self.store.allowed(guest))
+        self.assertNotIn(b'id="coverage"', self.call("/review/dashboard/", guest)[1])
+        self.assertEqual(self.ballot(guest,"",4)[0], 403)
+        self.assertIn(b'data-invited="yes"',self.call("/review/identify/")[1])
+        def login(cookie, **extra):
+            return self.call("/review/nickname", cookie, {"nickname":"验收人",**extra})
+        self.assertTrue(json.loads(login(guest)[1])["needs_role"])
+        named = login(guest,role="outside")[2]["Set-Cookie"].split(";")[0]
+        voter = self.reviewer(named)
+        self.assertEqual(self.ballot(named,voter,3)[0],200)
+        returning = login(guest)[2]["Set-Cookie"].split(";")[0]
+        self.assertEqual(self.reviewer(returning),voter)
+        self.assertEqual(self.panel.terms(voter),{"test":3})
+        self.assertFalse(self.store.allowed(named))
+        self.assertIn(b'href="/review/dashboard/"',self.call("/",self.owner)[1])
+
     def test_feedback_access_context_retries_and_moderation(self):
         guest = self.call("/review/browse",data={"token":"internal-invite"})[2]["Set-Cookie"].split(";")[0]
         member,_ = self.nickname("测试成员","outside")

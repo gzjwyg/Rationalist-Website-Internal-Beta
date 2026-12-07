@@ -253,8 +253,9 @@ class Store:
 
 
 class Site:
-    def __init__(self, archive, store, web, origin, panel=None, glossary=None):
+    def __init__(self, archive, store, web, origin, panel=None, glossary=None, *, open_entry=False):
         self.archive, self.store, self.web, self.origin = archive, store, web.resolve(), origin
+        self.open_entry = open_entry
         self.panel = panel
         self.proof = Proofreading(store.db, archive, self.web, f"/podcasts/{PODCAST_SHOW}/{PODCAST_EPISODE}/",
                                   PUBLIC_PODCAST / "episode.html") if panel else None
@@ -478,7 +479,7 @@ class Handler(BaseHTTPRequestHandler):
             return None
         return self.site.panel.session(self.headers.get("Cookie"),COOKIE)
 
-    def page(self, markup, member):
+    def page(self, markup, member, headers=None):
         if self.site.pages:
             markup = self.site.pages.decorate(markup, member)
             page = self.site.proof.route(unquote(urlsplit(self.path).path)) if self.site.proof else None
@@ -489,7 +490,7 @@ class Handler(BaseHTTPRequestHandler):
                           f'<script defer src="/review/assets/proofreading.js" data-page="{esc(page)}" '
                           f'data-kind="{kind}" data-actor="{esc(actor)}"></script>')
                 markup = markup.replace("</head>", assets + "</head>", 1)
-        return self.reply(200, markup)
+        return self.reply(200, markup, headers=headers)
 
     def session_cookie(self, session):
         return {"Set-Cookie":f"{COOKIE}={session}; Max-Age={DAYS if session else 0}; Path=/; HttpOnly; Secure; SameSite=Lax"}
@@ -585,10 +586,18 @@ class Handler(BaseHTTPRequestHandler):
         if self.site.panel and route.rstrip("/")=="/review/participants":
             return self.page(self.site.pages.participants(),None) if owner else self.reply(200,GATE)
         if self.site.panel and (route=="/" or route.rstrip("/")=="/review/identify"):
-            if member and route=="/":
-                return self.page(self.site.pages.home(),member)
+            headers = None
+            if self.site.open_entry and not (member or owner):
+                # Issue the same read-only session as the existing “先浏览” button.
+                # HEAD describes the landing page without creating a session.
+                if self.command == "GET":
+                    session = self.site.panel.browse("", invited=True)
+                    headers = self.session_cookie(session)
+                member = (None, None, None)
+            if route=="/" and (member or (owner and self.site.open_entry)):
+                return self.page(self.site.pages.home(member), member, headers)
             invited = owner or member
-            return self.reply(200,JOIN.replace("__INVITED__","yes" if invited else "no"))
+            return self.reply(200,JOIN.replace("__INVITED__","yes" if invited else "no"),headers=headers)
         if member and route.rstrip("/")=="/review":
             return self.reply(200,GATE)
         if not member and not owner:
@@ -913,7 +922,8 @@ def main():
                   (state/"panel-code.key").read_bytes())
     snapshot = ASSETS/"terms.json"
     glossary = json.loads(snapshot.read_bytes()) if snapshot.is_file() else read_canonical(Path(os.environ.get("REVIEW_GLOSSARY","/app/glossary")))
-    site = Site(archive, store, Path(os.environ.get("REVIEW_WEB","/app/www")), os.environ["REVIEW_ORIGIN"],panel,glossary)
+    site = Site(archive, store, Path(os.environ.get("REVIEW_WEB","/app/www")), os.environ["REVIEW_ORIGIN"],panel,glossary,
+                open_entry=os.environ.get("REVIEW_OPEN_ENTRY") == "1")
     with ThreadingHTTPServer((os.environ.get("REVIEW_BIND","127.0.0.1"),int(os.environ.get("REVIEW_PORT","18961"))),Handler) as srv:
         srv.site = site
         print(f"Loaded {len(archive.groups)} articles, {len(archive.versions)} reader versions",flush=True)

@@ -12,6 +12,13 @@
 # 构建时会检查格式（src/lib/updates.ts），写错会停止构建并指出是哪一项。
 
 - date: 2026-12-07
+  id: 2026-12-open-beta-home
+  title: 主域名直接进入测试版
+  changes:
+    - type: improved
+      text: 打开主站即可浏览文章、小说和播客。需要评分时点「用昵称参与评分」，已有昵称可继续使用原来的记录。
+
+- date: 2026-12-07
   id: 2026-12-steward-dashboard
   title: 站务后台新增内容触达、筛选参与和校对进度
   changes:

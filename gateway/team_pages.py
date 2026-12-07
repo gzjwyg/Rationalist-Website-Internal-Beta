@@ -95,15 +95,21 @@ class Pages:
         voter,role,nickname = member
         identity = f'{e(nickname)} · {ROLES[role]}' if voter else '浏览访客'
         action = '切换昵称' if voter else '昵称登录'
+        leave = '<button type="button" data-panel-leave>退出</button>' if voter or not self.site.open_entry else ''
         updates = '<a href="/updates/">最近更新</a>' if 'class="site-head"' in page else ''
         nav = (f'<nav class="panel-bar" aria-label="内部评审" data-guest="{int(not voter)}"><div><a href="/">主站首页</a>{updates}<a href="/library/">文章筛选</a>'
                f'<a href="/glossary/">术语筛选</a><a href="/review/results/">分组统计</a><a href="/review/proofreading/">校对广场</a>'
                f'<a href="/review/speed/">网络测速</a><span>{identity}</span><a href="/review/identify/">{action}</a>'
-               '<button type="button" data-panel-leave>退出</button></div></nav>')
+               f'{leave}</div></nav>')
         return re.sub(r"(<main\b[^>]*>)", lambda m:m[0]+nav, page, count=1, flags=re.I)
 
-    def home(self):
-        enter = (f'<section class="panel-home"><h2>内部协作筛选</h2><p><a href="/library/">评文章 · {len(self.site.archive.groups)} 篇</a>'
+    def home(self, member=None):
+        identity_link = ''
+        if member is None:
+            identity_link = '<a href="/review/dashboard/">站务后台</a>'
+        elif not member[0]:
+            identity_link = '<a href="/review/identify/">用昵称参与评分</a>'
+        enter = (f'<section class="panel-home"><h2>内部协作筛选</h2><p>{identity_link}<a href="/library/">评文章 · {len(self.site.archive.groups)} 篇</a>'
                  f'<a href="/glossary/">评术语 · {len(self.terms)} 条</a><a href="/review/results/">查看两组结果</a><a href="/review/proofreading/">校对广场</a></p></section>')
         if self.home_template:
             return self.home_template.replace("__PANEL_ENTRY__",enter,1)

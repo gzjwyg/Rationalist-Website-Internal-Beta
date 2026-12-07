@@ -6,6 +6,7 @@ services:
         SITE_URL: ${BETA_ORIGIN:-http://localhost:18961}
     environment:
       REVIEW_ORIGIN: ${BETA_ORIGIN:-http://localhost:18961}
+      REVIEW_OPEN_ENTRY: ${REVIEW_OPEN_ENTRY:-0}
     ports:
       - "127.0.0.1:18961:18961"
     volumes:
