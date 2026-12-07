@@ -15,7 +15,7 @@ from panel import cookie_digest
 
 
 ADMIN_COOKIE = "__Host-rat-admin"
-SESSION_SECONDS = 12 * 3600
+SESSION_SECONDS = 400 * 86400  # Browser lifetime, renewed on dashboard visits.
 WINDOW = 15 * 60
 VERIFY_SLOTS = BoundedSemaphore(2)
 VERIFIER = re.compile(r"scrypt-v1:([0-9a-f]{32}):([0-9a-f]{64})")
@@ -70,7 +70,7 @@ class AdminAccess:
         if not verifier:
             return False
         with self.db() as db:
-            return bool(db.execute("SELECT 1 FROM admin_sessions WHERE digest=? AND credential=? AND expires>?",
+            return bool(db.execute("SELECT 1 FROM admin_sessions WHERE digest=? AND credential=? AND (expires=0 OR expires>?)",
                                    (token, hashlib.sha256(verifier.encode()).hexdigest(), int(time.time()))).fetchone())
 
     def login(self, password, address):
@@ -101,9 +101,9 @@ class AdminAccess:
             credential = hashlib.sha256(verifier.encode()).hexdigest()
             with self.db() as db:
                 db.execute("DELETE FROM admin_attempts WHERE bucket=?", (bucket,))
-                db.execute("DELETE FROM admin_sessions WHERE expires<=? OR credential!=?", (now, credential))
+                db.execute("DELETE FROM admin_sessions WHERE (expires!=0 AND expires<=?) OR credential!=?", (now, credential))
                 db.execute("INSERT INTO admin_sessions VALUES(?,?,?)",
-                           (hashlib.sha256(token.encode()).hexdigest(), credential, now+SESSION_SECONDS))
+                           (hashlib.sha256(token.encode()).hexdigest(), credential, 0))
             return 303, token
         finally:
             VERIFY_SLOTS.release()

@@ -17,7 +17,7 @@ Docker 默认只把端口映射到本机，命名卷 `beta-state` 保存该实�
 
 主站已启用开放测试入口。直接打开首页即可浏览，点「用昵称参与评分」可登录，首次使用该昵称时选择圈内人或圈外人。部署同样的入口时设置 `REVIEW_OPEN_ENTRY=1`。独立部署默认使用组内邀请链接。
 
-要用密码从手机访问后台，在实例的终端运行 `docker compose exec beta python beta.py admin-password`。在手机上打开该网站的 `/review/dashboard/` 并输入命令显示的密码。密码会话有效 12 小时，可在后台退出。再次运行命令会换发密码，并使旧密码登录的会话失效。直接运行项目时用 `python beta.py admin-password`。部署在单一受信任的 Caddy 反向代理后、且网关只接受该代理的流量时，可设置 `REVIEW_PROXY_CLIENT_IP=1`，按客户端地址限制密码尝试。
+要用密码从手机访问后台，在实例的终端运行 `docker compose exec beta python beta.py admin-password`。在手机上打开该网站的 `/review/dashboard/` 并输入命令显示的密码。新密码会话在服务端持续有效，访问后台会续期浏览器 Cookie。退出、换发密码或清除浏览器数据后需要重新登录。再次运行命令会换发密码，并使旧密码登录的会话失效。直接运行项目时用 `python beta.py admin-password`。部署在单一受信任的 Caddy 反向代理后、且网关只接受该代理的流量时，可设置 `REVIEW_PROXY_CLIENT_IP=1`，按客户端地址限制密码尝试。
 
 ## 在本机直接运行
 

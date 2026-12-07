@@ -18,7 +18,7 @@ from threading import BoundedSemaphore
 from urllib.parse import parse_qsl, quote, unquote, urlsplit
 
 from bs4 import BeautifulSoup
-from admin_access import AdminAccess, POLICY, WINDOW, admin_cookie, login_page
+from admin_access import ADMIN_COOKIE, AdminAccess, POLICY, WINDOW, admin_cookie, login_page
 from dashboard import DASHBOARD, PERIODS, dashboard_page, media_catalog
 from listings import Listing, detail_url, filters, option, return_context
 from panel import Panel, ROLES, cookie_digest
@@ -564,8 +564,12 @@ class Handler(BaseHTTPRequestHandler):
             period, query, number = params.get("range", "week"), params.get("q", "").strip(), params.get("page", "1")
             if period not in PERIODS or len(query) > 120 or not re.fullmatch("[1-9][0-9]{0,6}", number):
                 return self.reply(400, "统计筛选条件无效。")
+            renewal = {}
+            if self.site.store.admin.allowed(raw_cookie):
+                from http.cookies import SimpleCookie
+                renewal = {"Set-Cookie":admin_cookie(SimpleCookie(raw_cookie)[ADMIN_COOKIE].value)}
             return self.reply(200, dashboard_page(self.site, period, query, int(number)),
-                              headers={**POLICY, "Content-Security-Policy":"default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"})
+                              headers={**POLICY, **renewal, "Content-Security-Policy":"default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"})
         if self.site.panel and not owner and self.command == "GET":
             self.visit = self.site.visit_kind(route)
         podcast_page = PODCAST_PAGES.get(route.rstrip("/"))
