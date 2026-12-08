@@ -1,4 +1,5 @@
 import { getProgress, markChapterRead, setProgress } from '../store.ts';
+import { minutesLabel } from '../../lib/ui.ts';
 
 import type { ReaderContext } from './context.ts';
 import { $ } from './dom.ts';
@@ -47,6 +48,15 @@ export function init(ctx: ReaderContext) {
     { rootMargin: '0px 0px -40% 0px' },
   );
   blocks.forEach((b) => seen.observe(b));
+
+  // Once the title has scrolled up under the bars, the reader bar names the piece, as the sticky
+  // header of Wikipedia's Vector 2022 skin does, so a reader deep in a long text knows where they are.
+  const head = $<HTMLElement>('.piece-head h1', reader);
+  const barTitle = $<HTMLElement>('[data-bar-title]', reader);
+  if (head && barTitle)
+    new IntersectionObserver(([e]) => barTitle.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top < 0), {
+      rootMargin: '-120px 0px 0px 0px',
+    }).observe(head);
   window.setInterval(commit, 3000);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && commit());
   window.addEventListener('pagehide', commit);
@@ -62,7 +72,7 @@ export function init(ctx: ReaderContext) {
     const pct = span > 0 ? Math.min(1, Math.max(0, -rect.top / span)) : 1;
     bar.style.width = `${(pct * 100).toFixed(1)}%`;
     if (!leftEl || minutes < 2) return;
-    const text = pct < 0.02 ? '' : pct > 0.97 ? '读完了' : `剩约 ${Math.max(1, Math.ceil(minutes * (1 - pct)))} 分钟`;
+    const text = pct < 0.02 ? '' : pct > 0.97 ? '读完了' : `剩${minutesLabel(Math.max(1, Math.ceil(minutes * (1 - pct))))}`;
     if (text !== leftText) leftEl.textContent = leftText = text;
   };
   window.addEventListener('scroll', onScroll, { passive: true });

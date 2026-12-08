@@ -3,7 +3,7 @@
 // title, a two-line summary, then one quiet line of byline, length, date and translation status.
 import Badges from './Badges.astro';
 import type { Piece } from '../lib/content/types.ts';
-import { readingMinutes, shortDate } from '../lib/ui.ts';
+import { minutesLabel, readingMinutes, shortDate } from '../lib/ui.ts';
 
 interface Props {
   piece: Piece;
@@ -22,7 +22,7 @@ const { meta } = piece;
     {meta.summary && <p class="entry-sum">{meta.summary}</p>}
     <p class="entry-meta">
       {meta.author && <span>{meta.author}</span>}
-      {piece.zhChars > 0 && <span>约 {readingMinutes(piece)} 分钟</span>}
+      {piece.zhChars > 0 && <span>{minutesLabel(readingMinutes(piece))}</span>}
       {meta.published && <time datetime={meta.published}>{shortDate(meta.published)}</time>}
       <Badges piece={piece} />
     </p>

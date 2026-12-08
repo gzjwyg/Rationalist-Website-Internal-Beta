@@ -154,6 +154,9 @@ body {
   line-height: 1.7;
   overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
+  /* A thin space between Chinese and Latin letters or digits where the text has none, as
+     中文文案排版指北 (chinese-copywriting-guidelines) asks for. Browsers without it ignore it. */
+  text-autospace: normal;
   /* The page fills at least the window, so on a short page the footer sits at the bottom. */
   min-height: 100svh;
   display: flex;
@@ -304,6 +307,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .page-head { padding: 3rem 0 1.75rem; }
 .page-head h1 { margin: 0 0 0.5rem; font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem); line-height: 1.25; }
 .page-head p { margin: 0; color: var(--text-2); max-width: 40rem; }
+/* Titles break into lines of even length; running text avoids a last line of one or two characters. */
+:is(.page-head h1, .piece-head h1, .entry-title, .section-title, .display) { text-wrap: balance; }
+:is(.page-head p, .piece-head .summary, .entry-sum, .upd-sum, .release-sum) { text-wrap: pretty; }
 .page-head .kicker { margin: 0 0 0.35rem; color: var(--text-3); font-size: 0.875rem; }
 @media (max-width: 720px) { .page-head { padding: 1.75rem 0 1.25rem; } }
 

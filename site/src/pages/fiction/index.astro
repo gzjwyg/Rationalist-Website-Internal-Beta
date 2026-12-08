@@ -5,6 +5,7 @@ import Base from '../../layouts/Base.astro';
 import Empty from '../../components/Empty.astro';
 import { getSiteData } from '../../lib/content/load/index.ts';
 import { LENGTH_LABEL, LENGTH_NOTE, WORK_LENGTHS } from '../../lib/content/shelves.ts';
+import { charCount } from '../../lib/ui.ts';
 
 const data = getSiteData();
 const shelves = WORK_LENGTHS.map((length) => ({ length, works: data.works.filter((w) => w.meta.length === length) }));
@@ -43,7 +44,7 @@ const shelves = WORK_LENGTHS.map((length) => ({ length, works: data.works.filter
                       {w.meta.description && <p class="entry-sum">{w.meta.description}</p>}
                       <p class="entry-meta">
                         {w.meta.author && <span>{w.meta.author}</span>}
-                        <span>已译 {w.chapters.length} 章</span>
+                        <span>已译 {w.chapters.length} 章 · {charCount(w.chapters.reduce((n, c) => n + c.zhChars, 0))}</span>
                         <span>{w.meta.status === 'complete' ? '原作已完结' : '原作连载中'}</span>
                         <span data-read-count hidden />
                         {w.example && <span class="badge example">示例</span>}

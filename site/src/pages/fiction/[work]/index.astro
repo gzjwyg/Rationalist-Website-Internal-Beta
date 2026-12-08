@@ -1,7 +1,7 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import { getSiteData } from '../../../lib/content/load/index.ts';
-import { STATUS_LABEL, names } from '../../../lib/ui.ts';
+import { STATUS_LABEL, charCount, names } from '../../../lib/ui.ts';
 import { LENGTH_LABEL } from '../../../lib/content/shelves.ts';
 
 export function getStaticPaths() {
@@ -24,7 +24,7 @@ const translators = [...new Map(work.chapters.flatMap((c) => c.meta.translators)
       <p class="work-by">
         {meta.author && <span>{meta.author}</span>}
         {translators.length > 0 && <span>翻译 {names(translators)}</span>}
-        <span>已译 {work.chapters.length} 章 · {meta.status === 'complete' ? '原作已完结' : '原作连载中'}</span>
+        <span>已译 {work.chapters.length} 章 · {charCount(work.chapters.reduce((n, c) => n + c.zhChars, 0))} · {meta.status === 'complete' ? '原作已完结' : '原作连载中'}</span>
       </p>
       {work.chapters[0] && <p class="work-go" data-pagefind-ignore><a class="btn primary" href={work.chapters[0].url} data-continue>从第一章开始</a></p>}
     </header>

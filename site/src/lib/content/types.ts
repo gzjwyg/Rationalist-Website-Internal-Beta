@@ -75,6 +75,9 @@ export interface Block {
   fig?: boolean;
   /** Heading level (2–4) when the block is a section heading; feeds the table of contents. */
   heading?: number;
+  /** Opens a post in forum-style fiction (Glowfic threads such as Planecrash): the speaker's icon,
+   *  then their name in bold, e.g. `![凯尔瑟姆](img/a1.jpg) **凯尔瑟姆** · 守序而混乱`. */
+  post?: boolean;
 }
 
 export interface TocEntry {
