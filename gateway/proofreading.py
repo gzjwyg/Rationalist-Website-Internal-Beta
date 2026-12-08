@@ -1,4 +1,11 @@
-"""Private, version-bound suggestions. Source text always comes from the installed reader."""
+"""Private, version-bound suggestions. Source text always comes from the installed reader.
+
+Two kinds of contribution, both tied to one revision of one paragraph:
+- an edit (proof_edits): a rewritten sentence that other members judge;
+- a flag (proof_flags): one click saying "something is wrong here", for a whole paragraph
+  (sentence -1) or for one sentence, optionally with a reason. Flags need no fix; they tell
+  proofreaders where to look, and the board lists the ones nobody has rewritten yet first.
+"""
 from collections import Counter
 from functools import lru_cache
 from hashlib import sha256
@@ -13,6 +20,9 @@ from bs4 import BeautifulSoup
 BLOCKS = "p,li,h1,h2,h3,h4,h5,h6,blockquote,figcaption,td,th,dd,dt"
 SKIP = "header,nav,footer,pre,script,style,svg,math,.export-notice,.trial-note,.translation-meta"
 VOTES = ("better", "original", "equal")
+# Optional reasons a reader can add to a flag, in the order the dialog offers them.
+REASONS = {"meaning": "意思不对", "fluency": "读不通", "term": "术语", "typo": "错别字", "other": "其他"}
+WHOLE = -1  # a flag on the whole paragraph rather than one sentence
 ANCHOR = re.compile(r"[a-f0-9]{64}-[1-9][0-9]{0,5}")
 # Keep closing punctuation with the sentence. Midword periods and decimal points stay intact.
 END = re.compile(r"""(?:[。！？!?]+|…{2,}|\.(?=\s|$))["'”’」』】）》)\]]*""")
@@ -118,6 +128,12 @@ class Proofreading:
                     edit INTEGER NOT NULL REFERENCES proof_edits(id), voter TEXT NOT NULL,
                     choice TEXT NOT NULL CHECK(choice IN ('better','original','equal')),
                     PRIMARY KEY(edit,voter));
+                CREATE TABLE IF NOT EXISTS proof_flags (
+                    id INTEGER PRIMARY KEY, page TEXT NOT NULL, revision TEXT NOT NULL, anchor TEXT NOT NULL,
+                    sentence INTEGER NOT NULL, original TEXT NOT NULL, reason TEXT,
+                    author TEXT NOT NULL, title TEXT NOT NULL, created INTEGER NOT NULL,
+                    UNIQUE(page,revision,anchor,sentence,author));
+                CREATE INDEX IF NOT EXISTS proof_flag_paragraph ON proof_flags(page,revision,anchor);
             """)
 
     def route(self, path):
@@ -152,7 +168,18 @@ class Proofreading:
                 WHERE e.page=? AND e.revision=? AND e.anchor=? GROUP BY e.id ORDER BY e.id
             """, (actor, actor, page, revision, anchor))
             edits = [dict(zip(("id","sentence","revised","mine","better","original","equal","choice"), row)) for row in rows]
-        return {"revision": revision, "sentences": lines, "edits": edits}
+            flags = {}
+            for index, reason, author in conn.execute(
+                    "SELECT sentence,reason,author FROM proof_flags WHERE page=? AND revision=? AND anchor=? ORDER BY id",
+                    (page, revision, anchor)):
+                item = flags.setdefault(index, {"sentence": index, "count": 0, "mine": False, "reason": None, "reasons": {}})
+                item["count"] += 1
+                if reason:
+                    item["reasons"][reason] = item["reasons"].get(reason, 0) + 1
+                if author == actor:
+                    item["mine"], item["reason"] = True, reason
+        return {"revision": revision, "sentences": lines, "edits": edits,
+                "flags": sorted(flags.values(), key=lambda f: f["sentence"]), "reasons": REASONS}
 
     def propose(self, actor, obj):
         page, anchor = obj.get("page"), obj.get("anchor")
@@ -169,6 +196,66 @@ class Proofreading:
                             VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
                          (page, revision, anchor, index, lines[index], revised.strip(), actor, title, int(time.time())))
         return page, anchor
+
+    def flag(self, actor, obj):
+        """Set or clear the actor's flags on one paragraph: [-1] for the whole of it, or sentence indexes."""
+        page, anchor = obj.get("page"), obj.get("anchor")
+        revision, title, lines = self.locate(page, anchor)
+        if revision != obj.get("revision"):
+            raise ProofError(409, "正文版本已更新，请刷新页面后重新标记。")
+        picks, on, reason = obj.get("sentences"), obj.get("on", True), obj.get("reason")
+        if (not isinstance(picks, list) or not 1 <= len(picks) <= 50
+                or any(type(i) is not int or not WHOLE <= i < len(lines) for i in picks)
+                or WHOLE in picks and len(set(picks)) > 1):
+            raise ProofError(400, "请选择要标记的整段或句子。")
+        if type(on) is not bool or reason is not None and reason not in REASONS:
+            raise ProofError(400, "标记的内容无效。")
+        text = self.document(page)[2][anchor]
+        with self.db() as conn:
+            for index in sorted(set(picks)):
+                if on:
+                    conn.execute("""INSERT INTO proof_flags(page,revision,anchor,sentence,original,reason,author,title,created)
+                                    VALUES(?,?,?,?,?,?,?,?,?)
+                                    ON CONFLICT(page,revision,anchor,sentence,author)
+                                    DO UPDATE SET reason=COALESCE(excluded.reason,proof_flags.reason)""",
+                                 (page, revision, anchor, index, text if index == WHOLE else lines[index],
+                                  reason, actor, title, int(time.time())))
+                else:
+                    conn.execute("DELETE FROM proof_flags WHERE page=? AND revision=? AND anchor=? AND sentence=? AND author=?",
+                                 (page, revision, anchor, index, actor))
+        return page, anchor
+
+    def mine(self, page, actor):
+        """The actor's own flags on the current revision of a page, so the reader can mark them."""
+        revision = self.document(page)[0]
+        with self.db() as conn:
+            rows = conn.execute("SELECT anchor,sentence FROM proof_flags WHERE page=? AND revision=? AND author=? ORDER BY id",
+                                (page, revision, actor)).fetchall()
+        return {"revision": revision, "flags": [{"anchor": a, "sentence": i} for a, i in rows]}
+
+    def flagged(self, limit=30):
+        """Flagged places in the current text, unrewritten ones first, then by how many readers flagged them."""
+        with self.db() as conn:
+            rows = conn.execute("""
+                SELECT f.page,f.revision,f.anchor,f.sentence,MAX(f.title),MAX(f.original),COUNT(*),MAX(f.created),
+                       GROUP_CONCAT(f.reason),
+                       (SELECT COUNT(*) FROM proof_edits e WHERE e.page=f.page AND e.revision=f.revision
+                          AND e.anchor=f.anchor AND (f.sentence<0 OR e.sentence=f.sentence))
+                FROM proof_flags f GROUP BY f.page,f.revision,f.anchor,f.sentence
+                ORDER BY MAX(f.created) DESC LIMIT 500""").fetchall()
+        current, items = {}, []
+        for page, revision, anchor, index, title, text, count, last, reasons, edits in rows:
+            if page not in current:
+                try:
+                    current[page] = self.document(page)[0]
+                except (ProofError, OSError):
+                    current[page] = None
+            if current[page] == revision:
+                tally = Counter(r for r in (reasons or "").split(",") if r in REASONS)
+                items.append({"page": page, "revision": revision, "anchor": anchor, "sentence": index, "title": title,
+                              "original": text, "count": count, "last": last, "edits": edits, "reasons": tally})
+        items.sort(key=lambda f: (f["edits"] > 0, -f["count"], -f["last"]))
+        return items[:limit]
 
     def vote(self, actor, obj):
         key, choice = obj.get("id"), obj.get("choice")
@@ -200,4 +287,23 @@ class Proofreading:
                          f'<small>{votes} 人已评判</small></li>')
         more = f'<a href="?before={rows[29][0]}">更早的改稿</a>' if len(rows) > 30 else ""
         body = "<ol>" + "".join(items) + "</ol>" if items else "<p>还没有改稿。阅读时长按段落，选择「校对这段」即可提交第一条。</p>"
-        return '<section class="wrap rw-screen proof-board"><h1>校对广场</h1><p>点标题回到原段，比较原句和改稿。</p>' + body + more + '</section>'
+        flags = "" if before else self.flag_list()
+        return ('<section class="wrap rw-screen proof-board"><h1>校对广场</h1><p>点标题回到原段，比较原句和改稿。</p>'
+                + flags + '<h2>改稿</h2>' + body + more + '</section>')
+
+    def flag_list(self):
+        flagged = self.flagged()
+        if not flagged:
+            return ('<h2>读者标记</h2><p>还没有标记。读到有问题的地方，选中句子点「标记问题」，'
+                    '或在段落菜单里选「标记这段有问题」，不用自己改。</p>')
+        items = []
+        for f in flagged:
+            where = "整段" if f["sentence"] == WHOLE else f"第 {f['sentence']+1} 句"
+            link = escape(f"{f['page']}#proof-{f['anchor']}-{max(f['sentence'], 0)}-{f['revision']}", quote=True)
+            why = "".join(f" · {REASONS[r]} {n}" for r, n in f["reasons"].most_common())
+            state = f"已有 {f['edits']} 条改稿" if f["edits"] else "还没有改稿"
+            items.append(f'<li><a href="{link}">{escape(f["title"])} · {where}</a>'
+                         f'<p>{escape(f["original"][:180])}</p>'
+                         f'<small>{f["count"]} 人标记{why} · {state}</small></li>')
+        return ('<h2>读者标记</h2><p>读者认为有问题、但没有给出改法的地方。还没有改稿的排在前面。</p>'
+                '<ol class="proof-flags">' + "".join(items) + '</ol>')

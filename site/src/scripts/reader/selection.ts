@@ -7,6 +7,8 @@ export function init(ctx: ReaderContext) {
   // ---- selecting words: a small bar of actions for them, as on Medium, NewsBlur or 微信读书.
   // Within one paragraph; above the selection with a mouse, below it on touch screens (where the
   // system's own menu sits above). The paragraph menu (⋯) offers the same for keyboard users.
+  // Other scripts may add buttons (the beta's 标记问题): a click on one is announced on the
+  // paragraph as a `reader:selection` event carrying the action and a copy of the selected range.
   const selBar = document.createElement('div');
   selBar.className = 'sel-bar';
   selBar.setAttribute('role', 'toolbar');
@@ -14,7 +16,7 @@ export function init(ctx: ReaderContext) {
   selBar.hidden = true;
   selBar.innerHTML = '<button type="button" data-sel="quote">复制引用</button>';
   reader.append(selBar);
-  let picked: { blk: HTMLElement; text: string; lang: 'zh' | 'en' } | null = null;
+  let picked: { blk: HTMLElement; text: string; lang: 'zh' | 'en'; range: Range } | null = null;
   const hideBar = () => {
     selBar.hidden = true;
     picked = null;
@@ -29,7 +31,7 @@ export function init(ctx: ReaderContext) {
     const blk = el?.closest<HTMLElement>('.blk');
     const text = s.toString().replace(/\s+/g, ' ').trim();
     if (!blk || !reader.contains(blk) || text.length < 2 || text.length > 1000) return hideBar();
-    picked = { blk, text, lang: el!.closest('.en') ? 'en' : 'zh' };
+    picked = { blk, text, lang: el!.closest('.en') ? 'en' : 'zh', range: range.cloneRange() };
     const r = range.getBoundingClientRect();
     selBar.hidden = false;
     const w = selBar.offsetWidth;
@@ -57,6 +59,8 @@ export function init(ctx: ReaderContext) {
     if (act === 'quote') {
       const q = p.lang === 'en' ? `“${p.text}”` : `「${p.text}」`;
       toast((await copyText(`${q}\n——《${title}》，${d.siteName}\n${pageUrl(p.blk.id)}`)) ? '已复制引用' : '复制失败');
+    } else {
+      p.blk.dispatchEvent(new CustomEvent('reader:selection', { bubbles: true, detail: { act, text: p.text, lang: p.lang, range: p.range } }));
     }
   });
 

@@ -26,6 +26,7 @@ flowchart LR
 | 编译产物 | `site/dist/` | HTML、带指纹的资源、链接预览数据和搜索索引；可从源码重建 |
 | 译稿包 | `samples/archive/`、`gateway/server.py` 的 `Archive` | 校验清单和每份阅读页的 SHA-256，将同一文章的不同译本关联起来 |
 | 组内协作 | `gateway/panel.py`、`team_pages.py`、`team.js` | 昵称、圈内外身份、筛查备注、文章与术语评分、建议收件箱和 CSV 导出 |
+| 校对 | `gateway/proofreading.py`、`proofreading.js` | 绑定正文版本的逐句改稿与投票，以及读者一键标记的问题 |
 | 统计 | `gateway/visits.js`、`dashboard.py` | 确认可见页面打开事件，分开统计文章、小说章节和播客单集 |
 | 公开播放 | `gateway/public_episode.py`、`gateway/player/` | 输出公开栏目、专辑、单集页，处理音频定位和逐段高亮 |
 | 部署 | `beta.py`、`Dockerfile`、`compose.yaml`、`deploy/` | 连接独立的静态构建、译稿包和状态目录，提供同源 HTTP 服务 |
@@ -40,9 +41,19 @@ flowchart LR
 | `/glossary/`、`/review/results/` | 组内或管理员 | 查看词条、分组结果和基础性评分，0 表示非术语 |
 | `/guides/`、`/updates/`、`/updates/features/`、`/updates/roadmap/` | 组内或管理员 | 阅读指南；内容更新、功能更新和长期路线图 |
 | `/podcasts/`、示例栏目和单集页 | 公开 | 播放与同步台词 |
+| `/review/proofreading/` | 组内或管理员 | 校对广场：读者标记的问题（没有改稿的在前）和待投票的改稿 |
 | `/review/speed/` | 组内或管理员 | 测当前浏览器到该实例的延迟和上下行速度 |
 | `/review/dashboard/`、`/review/feedback/` | 管理员密码或既有管理员入口 | 用户与浏览量统计、内容触达、筛选参与、校对进度和建议处理 |
 | `/review/health` | 公开 | 返回 `ok` |
+
+### 校对与问题标记
+
+阅读页的段落和句子用「正文版本 + 段落文本摘要 + 句号」定位。正文改动后，旧版本的改稿和标记不再显示在新正文上，提交时会提示刷新。读者有两种方式参与：
+
+- **标记问题**：选中译文点「标记问题」标记所在句子，或在段落菜单里标记整段（存档译稿和播客台词用长按或右键）。不用写改法，可以补选原因（意思不对、读不通、术语、错别字、其他）。同一人对同一处只计一次，可以撤销。
+- **校对这段**：选一句原句提交改稿，其他人投票。
+
+两种都需要登录昵称，访客只能阅读。读者自己标记过的段落会显示细线，其他人的标记数只在段落校对窗口、校对广场和站务后台出现，不打扰阅读。接口：`GET /review/proofreading/flags?page=` 返回当前读者在该页的标记，`POST /review/proofreading/flag` 增加或取消标记（`sentences` 为句号列表，`-1` 表示整段），与改稿接口一样校验同源和昵称会话。
 
 ### 数据如何统计
 

@@ -624,6 +624,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, json.dumps(result, ensure_ascii=False), "application/json; charset=utf-8")
             except ProofError as err:
                 return self.reply(err.status, str(err), "text/plain; charset=utf-8")
+        if self.site.proof and route == "/review/proofreading/flags":
+            params = dict(parse_qsl(urlsplit(self.path).query))
+            actor = (member[0] or "") if member else "owner"
+            try:
+                page = params.get("page")
+                result = self.site.proof.mine(page, actor) if actor else {"revision": self.site.proof.document(page)[0], "flags": []}
+                return self.reply(200, json.dumps(result, ensure_ascii=False), "application/json; charset=utf-8",
+                                  {"Cache-Control": "private, no-store"})
+            except ProofError as err:
+                return self.reply(err.status, str(err), "text/plain; charset=utf-8")
         if route == "/review/translation-links.json":
             archive = self.site.archive
             headers = {"Cache-Control": "private, no-cache", "Vary": "Cookie", "ETag": archive.link_index_etag}
@@ -711,7 +721,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.speed_transfer(self.headers.get("Content-Length"), upload=True)
         if route not in ("/review/enter","/review/decision","/review/join","/review/term-vote","/review/participants",
                          "/review/nickname","/review/browse","/review/leave","/review/feedback","/review/feedback/status","/review/visit",
-                         "/review/proofreading/propose","/review/proofreading/vote"):
+                         "/review/proofreading/propose","/review/proofreading/vote","/review/proofreading/flag"):
             return self.reply(403)
         try:
             size = int(self.headers.get("Content-Length","0"))
@@ -723,7 +733,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(400)
         except (ValueError,UnicodeError):
             return self.reply(400)
-        if route in ("/review/proofreading/propose", "/review/proofreading/vote"):
+        if route in ("/review/proofreading/propose", "/review/proofreading/vote", "/review/proofreading/flag"):
             if not self.site.proof:
                 return self.reply(404)
             member = self.member()
@@ -735,6 +745,8 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 if route.endswith("/propose"):
                     page, anchor = self.site.proof.propose(actor, obj)
+                elif route.endswith("/flag"):
+                    page, anchor = self.site.proof.flag(actor, obj)
                 else:
                     page, anchor = self.site.proof.vote(actor, obj)
                 result = self.site.proof.paragraph(page, anchor, actor)
