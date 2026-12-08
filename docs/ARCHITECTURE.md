@@ -22,6 +22,7 @@ flowchart LR
 | --- | --- | --- |
 | 原生内容 | `content/`、`glossary/`、`rights/` | 作品、章节与单集的关系；双语正文、备注、术语和审核状态 |
 | 阅读前端 | `site/src/pages/`、`site/src/components/Reader.astro`、`site/src/scripts/reader/` | 静态页面、段落锚点和操作、移动端阅读、图文公式、浏览器内阅读进度 |
+| 站内搜索 | `site/src/scripts/search.ts`、`palette.ts`、`site/src/pages/search.astro` | Pagefind 全文索引加术语表。页首搜索框、`/` 或 ⌘K / Ctrl+K 打开搜索面板，最近搜索存在浏览器里；内测站的 `/search/` 由网关的译稿筛查接管，面板照常可用 |
 | 网站更新 | `site/src/data/changelog.yaml`、`roadmap.yaml`、`site/src/lib/updates.ts` | 功能更新与路线图的手写数据，构建时校验；内容更新由各篇的 `published` / `updated` 自动生成 |
 | 编译产物 | `site/dist/` | HTML、带指纹的资源、链接预览数据和搜索索引；可从源码重建 |
 | 译稿包 | `samples/archive/`、`gateway/server.py` 的 `Archive` | 校验清单和每份阅读页的 SHA-256，将同一文章的不同译本关联起来 |

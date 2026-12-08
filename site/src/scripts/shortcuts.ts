@@ -1,6 +1,7 @@
-// "?" opens a list of the keyboard shortcuts that work on the current page; "/" goes to search;
-// "+" and "-" change the text size (the 字号 setting).
+// "?" opens a list of the keyboard shortcuts that work on the current page; "/" opens the search
+// palette (scripts/palette.ts, which also handles ⌘K / Ctrl+K); "+" and "-" change the text size.
 
+import { openSearch } from './palette.ts';
 import { getPref, setPref } from './prefs.ts';
 import { toast } from './store.ts';
 
@@ -18,8 +19,9 @@ function stepSize(by: number) {
   toast(`字号：${next[1]}`);
 }
 
+const MOD = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl';
 const KEYS: [string, string[][]][] = [
-  ['全站', [['?', '显示这份说明'], ['/', '搜索'], ['+ -', '字号 大一号 / 小一号']]],
+  ['全站', [['?', '显示这份说明'], ['/', '搜索'], [`${MOD} K`, '搜索（正在输入时也可用）'], ['+ -', '字号 大一号 / 小一号']]],
   ['阅读页', [['M', '切换 中文 / 对照 / 英文'], ['← →', '上一章 / 下一章'], ['Esc', '关闭弹出的菜单和窗口']]],
 ];
 
@@ -49,9 +51,9 @@ export function initShortcuts() {
     if (e.key === '?') open();
     else if (e.key === '+' || e.key === '=') stepSize(1);
     else if (e.key === '-') stepSize(-1);
-    else if (e.key === '/' && location.pathname !== '/search/') {
+    else if (e.key === '/') {
       e.preventDefault();
-      location.href = '/search/';
+      openSearch();
     }
   });
   document.querySelector('[data-keys]')?.addEventListener('click', open);

@@ -21,7 +21,7 @@ const translators = [...new Map(work.chapters.flatMap((c) => c.meta.translators)
       <h1 data-pagefind-meta="title">{meta.title}</h1>
       {meta.title_en && <p class="work-en" lang="en">{meta.title_en}</p>}
       {meta.description && <p class="work-desc">{meta.description}</p>}
-      <p class="work-by">
+      <p class="work-by" data-pagefind-ignore>
         {meta.author && <span>{meta.author}</span>}
         {translators.length > 0 && <span>翻译 {names(translators)}</span>}
         <span>已译 {work.chapters.length} 章 · {charCount(work.chapters.reduce((n, c) => n + c.zhChars, 0))} · {meta.status === 'complete' ? '原作已完结' : '原作连载中'}</span>

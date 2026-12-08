@@ -82,6 +82,30 @@
 .blk code { font-family: var(--font-mono); font-size: 0.9em; }
 .blk table { border-collapse: collapse; display: block; overflow-x: auto; font-size: 0.9em; }
 .blk th, .blk td { border: 1px solid var(--border); padding: 0.3em 0.6em; }
+/* Section links beside headings, as GitHub shows them on rendered Markdown: a "#" in the left margin
+   on hover or keyboard focus. Following it also copies the link (scripts/reader/share.ts). */
+.h-anchor { display: none; }
+@media (hover: hover) and (min-width: 721px) {
+  .h-anchor {
+    display: block;
+    position: absolute;
+    top: 0;
+    inset-inline-start: -1.4em;
+    width: 1.2em;
+    color: var(--text-3);
+    font: 500 1em/1.82 var(--font-sans);
+    text-align: center;
+    text-decoration: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .h-anchor[data-level='3'] { line-height: 1.57; }
+  .h-anchor[data-level='4'] { line-height: 1.4; }
+  .blk:hover > .h-anchor, .h-anchor:focus-visible { opacity: 1; }
+  .h-anchor:hover { color: var(--accent); }
+}
+@media print { .h-anchor { display: none !important; } }
+
 .blk:target,
 .blk.flash { background: var(--hl); border-radius: 6px; box-shadow: 0 0 0 0.4rem var(--hl); }
 
@@ -234,11 +258,18 @@
 .piece-foot dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 1rem; margin: 0.75rem 0 0.25rem; }
 .piece-foot dt { color: var(--text-3); }
 .piece-foot dd { margin: 0; }
-.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: 0.75rem 0 1.25rem; border-bottom: 1px solid var(--border); }
-.pager a { display: block; padding: 0.5rem 0; text-decoration: none; color: var(--text); font-family: var(--font-display); font-size: 1.0625rem; line-height: 1.45; }
-.pager a:hover { color: var(--accent); }
+/* Previous / next as two cards, the way VitePress and Starlight end a page: the whole card is the
+   target, which matters on a phone. One column there. */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; padding: 1rem 0 1.25rem; border-bottom: 1px solid var(--border); }
+.pager a { display: block; padding: 0.7rem 1rem 0.8rem; border: 1px solid var(--border); border-radius: 10px; text-decoration: none; color: var(--text); font-family: var(--font-display); font-size: 1.0625rem; line-height: 1.45; transition: border-color 0.15s, color 0.15s; }
+.pager a:hover { border-color: var(--accent); color: var(--accent); }
 .pager a small { display: block; margin-bottom: 0.2rem; color: var(--text-3); font: 0.8125rem var(--font-sans); }
 .pager .next { text-align: right; grid-column: 2; }
+@media (max-width: 560px) {
+  .pager { grid-template-columns: 1fr; }
+  .pager > span:empty { display: none; }
+  .pager .next { grid-column: auto; }
+}
 .piece-end { margin: 1.25rem 0 0; color: var(--text-3); font-size: 0.8125rem; }
 
 .resume {
