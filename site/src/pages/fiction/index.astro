@@ -1,46 +1,75 @@
 ---
+// 小说: works shelved as 短篇, 中篇 and 长篇 by the length of the whole original (lib/content/shelves.ts).
+// 「全部」 shows every shelf under its own heading; a tab shows one. The choice lives in ?length=.
 import Base from '../../layouts/Base.astro';
 import Empty from '../../components/Empty.astro';
 import { getSiteData } from '../../lib/content/load/index.ts';
+import { LENGTH_LABEL, LENGTH_NOTE, WORK_LENGTHS } from '../../lib/content/shelves.ts';
 
 const data = getSiteData();
+const shelves = WORK_LENGTHS.map((length) => ({ length, works: data.works.filter((w) => w.meta.length === length) }));
 ---
 
-<Base title="小说" description="理性主义小说的中文译文">
+<Base title="小说" description="理性主义小说的中文译文，按短篇、中篇、长篇分类">
   <div class="column">
     <header class="page-head">
       <h1>小说</h1>
-      <p>理性主义小说的中文译本。章节里的「概念」注释会链接到文库中解释相关思维方法的文章。</p>
+      <p>理性主义小说的中文译本，按原作篇幅分为短篇、中篇和长篇。章节里的「概念」注释会链接到文库中解释相关思维方法的文章。</p>
     </header>
     {
       data.works.length === 0 ? (
         <Empty what="小说" />
       ) : (
-        <ul class="entries">
-          {data.works.map((w) => (
-            <li>
-              <a class="entry" href={w.url} data-work={w.slug}>
-                <span class="entry-title">{w.meta.title}</span>
-                {w.meta.title_en && <span class="entry-en" lang="en">{w.meta.title_en}</span>}
-                {w.meta.description && <p class="entry-sum">{w.meta.description}</p>}
-                <p class="entry-meta">
-                  {w.meta.author && <span>{w.meta.author}</span>}
-                  <span>已译 {w.chapters.length} 章</span>
-                  <span>{w.meta.status === 'complete' ? '原作已完结' : '原作连载中'}</span>
-                  <span data-read-count hidden />
-                  {w.example && <span class="badge example">示例</span>}
-                </p>
-              </a>
-            </li>
+        <>
+          <div class="shelf-tabs" role="group" aria-label="篇幅" data-shelf-tabs>
+            <button type="button" data-value="" aria-pressed="true">全部<small>{data.works.length}</small></button>
+            {shelves.map((s) => (
+              <button type="button" data-value={s.length} aria-pressed="false" disabled={s.works.length === 0}>
+                {LENGTH_LABEL[s.length]}<small>{s.works.length}</small>
+              </button>
+            ))}
+          </div>
+          {shelves.filter((s) => s.works.length > 0).map((s) => (
+            <section class="shelf" data-shelf={s.length} aria-labelledby={`shelf-${s.length}`}>
+              <h2 class="shelf-head" id={`shelf-${s.length}`}>
+                {LENGTH_LABEL[s.length]}<span>{LENGTH_NOTE[s.length]}</span>
+              </h2>
+              <ul class="entries">
+                {s.works.map((w) => (
+                  <li>
+                    <a class="entry" href={w.url} data-work={w.slug}>
+                      <span class="entry-title">{w.meta.title}</span>
+                      {w.meta.title_en && <span class="entry-en" lang="en">{w.meta.title_en}</span>}
+                      {w.meta.description && <p class="entry-sum">{w.meta.description}</p>}
+                      <p class="entry-meta">
+                        {w.meta.author && <span>{w.meta.author}</span>}
+                        <span>已译 {w.chapters.length} 章</span>
+                        <span>{w.meta.status === 'complete' ? '原作已完结' : '原作连载中'}</span>
+                        <span data-read-count hidden />
+                        {w.example && <span class="badge example">示例</span>}
+                      </p>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </>
       )
     }
   </div>
 </Base>
 
+<style>
+  .shelf + .shelf { margin-top: 2.5rem; }
+  .shelf-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.75rem; margin: 0 0 0.75rem; font-size: 1.0625rem; }
+  .shelf-head span { color: var(--text-3); font-size: 0.8125rem; font-weight: 400; }
+  .shelf[hidden] { display: none; }
+</style>
+
 <script>
   import { readChapters } from '../../scripts/store.ts';
+
   document.querySelectorAll<HTMLElement>('[data-work]').forEach((entry) => {
     const n = readChapters(entry.dataset.work!).size;
     const out = entry.querySelector<HTMLElement>('[data-read-count]');
@@ -49,4 +78,22 @@ const data = getSiteData();
       out.hidden = false;
     }
   });
+
+  // One shelf at a time, kept in the URL so Back and shared links return to it.
+  const tabs = document.querySelector<HTMLElement>('[data-shelf-tabs]');
+  const shelves = [...document.querySelectorAll<HTMLElement>('[data-shelf]')];
+  function show(length: string) {
+    if (length && !shelves.some((s) => s.dataset.shelf === length)) length = '';
+    tabs?.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === length)));
+    for (const s of shelves) s.hidden = !!length && s.dataset.shelf !== length;
+    const q = new URLSearchParams(location.search);
+    if (length) q.set('length', length);
+    else q.delete('length');
+    history.replaceState(history.state, '', `${location.pathname}${q.size ? `?${q}` : ''}`);
+  }
+  tabs?.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-value]');
+    if (b && !b.disabled) show(b.dataset.value!);
+  });
+  show(new URLSearchParams(location.search).get('length') ?? '');
 </script>

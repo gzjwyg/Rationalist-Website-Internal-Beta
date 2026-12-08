@@ -19,6 +19,7 @@ import type {
   RightsEntry
 } from '../types.ts';
 import { STATUSES } from '../types.ts';
+import { SECTIONS } from '../shelves.ts';
 
 import type { Ctx, Source } from './context.ts';
 
@@ -104,6 +105,7 @@ export function readMeta(raw: Obj, where: string, ctx: Ctx): PieceMeta {
     model: str(raw, 'model', where, issues),
     glossary_version: str(raw, 'glossary_version', where, issues),
     topics: strList(raw, 'topics', where, issues),
+    section: raw.section === undefined ? undefined : oneOf(raw, 'section', SECTIONS, where, issues, 'daily'),
     summary: str(raw, 'summary', where, issues),
     published: str(raw, 'published', where, issues),
     updated: str(raw, 'updated', where, issues),

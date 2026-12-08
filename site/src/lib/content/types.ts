@@ -3,6 +3,7 @@
 
 import type { Difficulty, DifficultyInfo } from './difficulty.ts';
 import type { PieceKind } from './kinds.ts';
+import type { Section, WorkLength } from './shelves.ts';
 
 export type Status = 'machine_draft' | 'reviewed' | 'polished' | 'unverified';
 export const STATUSES: readonly Status[] = ['machine_draft', 'reviewed', 'polished', 'unverified'];
@@ -37,6 +38,8 @@ export interface PieceMeta {
   model?: string;
   glossary_version?: string;
   topics: string[];
+  /** Articles: AI 相关 or 日常 (shelves.ts). Set from the topics when meta.yaml leaves it out. */
+  section?: Section;
   summary?: string;
   published?: string;
   updated?: string;
@@ -123,6 +126,8 @@ export interface WorkMeta {
   rights: string;
   description?: string;
   status: 'ongoing' | 'complete';
+  /** 短篇, 中篇 or 长篇, by the length of the whole original (shelves.ts). */
+  length: WorkLength;
   /** Key used for "read up to chapter N" and the Ask spoiler filter. */
   spoiler_key?: string;
   topics: string[];

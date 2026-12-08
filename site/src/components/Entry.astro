@@ -14,7 +14,7 @@ const { piece, kicker } = Astro.props;
 const { meta } = piece;
 ---
 
-<li data-topics={meta.topics.join('|')} data-status={meta.status} data-published={meta.published ?? ''} data-chars={piece.zhChars}>
+<li data-topics={meta.topics.join('|')} data-section={meta.section} data-status={meta.status} data-published={meta.published ?? ''} data-chars={piece.zhChars}>
   <a class="entry" href={piece.url}>
     {kicker && <p class="entry-kicker">{kicker}</p>}
     <span class="entry-title">{meta.title}</span>

@@ -7,6 +7,7 @@ rights: example-original
 status: machine_draft
 model: deepseek-chat
 topics: [AI 安全]
+section: ai
 summary: 为什么"让 AI 做我们真正想要的事"比听起来难：目标难以写清、智能与目标正交、工具性趋同。
 published: 2026-10-09
 difficulty: 1

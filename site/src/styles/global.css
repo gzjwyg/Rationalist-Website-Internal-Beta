@@ -414,6 +414,33 @@ a.card:hover { border-color: color-mix(in srgb, var(--text) 30%, var(--border));
 .chip small { margin-left: 0.3rem; color: var(--text-3); font-size: 0.85em; font-variant-numeric: tabular-nums; }
 .chip[aria-pressed='true'] small { color: inherit; opacity: 0.75; }
 
+/* Shelves: the main split of a list page (文库 AI 相关 / 日常, 小说 短篇 / 中篇 / 长篇), as tabs above
+   the finer filters. The count in <small> may be written by a script, so it is styled here. */
+/* The rule under the row is an inset shadow, not a border: the row scrolls sideways, which clips
+   anything outside it, and the current tab's underline has to sit on the rule. */
+.shelf-tabs { display: flex; gap: 1.5rem; margin: 0 0 1.25rem; box-shadow: inset 0 -1px 0 var(--border); overflow-x: auto; scrollbar-width: none; }
+.shelf-tabs::-webkit-scrollbar { display: none; }
+.shelf-tabs button {
+  position: relative;
+  flex: none;
+  padding: 0.25rem 0 0.7rem;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  font: inherit;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.shelf-tabs button:hover:not(:disabled) { color: var(--text); }
+.shelf-tabs button[aria-pressed='true'] { color: var(--text); }
+.shelf-tabs button[aria-pressed='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: currentColor; }
+.shelf-tabs button:disabled { opacity: 0.45; cursor: default; }
+.shelf-tabs button:focus-visible { outline-offset: -2px; }
+.shelf-tabs small { margin-left: 0.3rem; color: var(--text-3); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.shelf-note { margin: -0.5rem 0 1.25rem; color: var(--text-3); font-size: 0.875rem; }
+.shelf-note[hidden] { display: none; }
+
 /* Filter rows: a short label, then its chips. On a phone each row scrolls sideways instead of
    wrapping, so filters take a line each rather than a whole screen. */
 .filters { display: grid; gap: 0.6rem; margin: 0 0 1.25rem; }

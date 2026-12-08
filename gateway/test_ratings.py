@@ -27,7 +27,8 @@ def rating_fixture():
         (root / "library").mkdir()
         (root / "library/index.html").write_text(
             '<html><head><meta charset="utf-8"><title>Test</title></head><body>'
-            '<header class="site-header"></header><main id="main"></main></body></html>', encoding="utf8")
+            '<header class="site-header"><nav class="site-nav"><a href="/library/" aria-current="page">文库</a>'
+            '<a href="/glossary/">术语</a></nav></header><main id="main"></main></body></html>', encoding="utf8")
         items = []
         for collection, pid, title in [("completed_lw", "one", "甲文"), ("trial_001", "one", "甲文试译"),
                                        ("completed_lw", "two", "乙文")]:

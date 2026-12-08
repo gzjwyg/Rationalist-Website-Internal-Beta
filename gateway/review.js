@@ -41,6 +41,7 @@
           if (generationNow !== generation) return;
           results.replaceWith(next);
           results = next;
+          shelfCounts();
           history.replaceState(history.state,"",results.dataset.url);
           remember();
         } catch (error) {
@@ -51,7 +52,16 @@
     form.addEventListener("compositionstart", () => { composing = true; });
     form.addEventListener("compositionend", () => { composing = false; refresh(240); });
     form.addEventListener("input", e => { if (!composing && !e.isComposing && e.target.type === "search") refresh(280); });
-    form.addEventListener("change", e => { if (e.target.tagName === "SELECT") refresh(0); });
+    form.addEventListener("change", e => { if (e.target.tagName === "SELECT" || e.target.type === "radio") refresh(0); });
+    // The 全部 / AI 相关 / 日常 tabs count what the other filters leave (server.py catalog).
+    function shelfCounts() {
+      let counts = {};
+      try { counts = JSON.parse(results.dataset.shelves || "{}"); } catch {}
+      for (const [key, n] of Object.entries(counts)) {
+        const out = form.querySelector(`[data-shelf-count="${CSS.escape(key)}"]`);
+        if (out) out.textContent = n;
+      }
+    }
     form.addEventListener("submit", e => { e.preventDefault(); refresh(0); });
     // The form is already usable while the deferred script is downloading.
     const initial = new URL(results.dataset.url, location.href).searchParams;

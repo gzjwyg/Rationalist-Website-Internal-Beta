@@ -8,6 +8,7 @@ import { getSiteData } from '../lib/content/load/index.ts';
 import { KIND_LABEL, shortDate } from '../lib/ui.ts';
 import { byStage, latestPieces } from '../lib/updates.ts';
 import { CHANGELOG, ROADMAP } from '../data/updates.ts';
+import { LENGTH_LABEL, SECTIONS, SECTION_LABEL, WORK_LENGTHS } from '../lib/content/shelves.ts';
 import type { Piece } from '../lib/content/types.ts';
 
 const data = getSiteData();
@@ -19,9 +20,14 @@ const kicker = (p: Piece) => [KIND_LABEL[p.kind], owner(p) ?? p.meta.topics[0]].
 const chapters = data.works.reduce((n, w) => n + w.chapters.length, 0);
 const episodes = data.shows.reduce((n, s) => n + s.episodes.length, 0);
 // The `data-count` spans are rewritten with live numbers by the beta gateway (gateway/team_pages.py).
-const sections = [
-  { href: '/library/', title: '文库', count: `${data.articles.length} 篇文章`, note: '理性主义与 AI 安全文章' },
-  { href: '/fiction/', title: '小说', count: `${data.works.length} 部 · ${chapters} 章`, note: '理性主义小说，按章节阅读' },
+// 文库 and 小说 also link straight to their shelves (lib/content/shelves.ts).
+type Shelf = { href: string; label: string; n: number };
+const sections: { href: string; title: string; count: string; note: string; shelves?: Shelf[] }[] = [
+  { href: '/library/', title: '文库', count: `${data.articles.length} 篇文章`, note: '理性主义与 AI 安全文章',
+    shelves: SECTIONS.map((id) => ({ href: `/library/?section=${id}`, label: SECTION_LABEL[id], n: data.articles.filter((a) => a.meta.section === id).length })) },
+  { href: '/fiction/', title: '小说', count: `${data.works.length} 部 · ${chapters} 章`, note: '理性主义小说，按章节阅读',
+    shelves: WORK_LENGTHS.map((l) => ({ href: `/fiction/?length=${l}`, label: LENGTH_LABEL[l], n: data.works.filter((w) => w.meta.length === l).length }))
+      .filter((x) => x.n > 0) },
   { href: '/podcasts/', title: '播客', count: `${data.shows.length} 档 · ${episodes} 集`, note: '中英文稿，跟随播放' },
   { href: '/guides/', title: '阅读指南', count: `${data.guides.length} 条路线`, note: '不知道从哪读起，就从这里' },
   { href: '/glossary/', title: '术语表', count: `${data.glossary.length} 个词条`, note: '全站统一的译法' },
@@ -85,17 +91,26 @@ const now = byStage(ROADMAP.items).now;
       <div class="section-head">
         <h2 class="section-title" id="h-sections">分区</h2>
       </div>
-      <div class="cards home-sections">
+      <ul class="home-sections">
         {
           sections.map((s) => (
-            <a class="card" href={s.href}>
-              <h3>{s.title}</h3>
-              <p>{s.note}</p>
-              <p class="home-count" data-count>{s.count}</p>
-            </a>
+            <li>
+              <a class="home-sec" href={s.href}>
+                <span class="home-sec-title">{s.title}</span>
+                <span class="home-sec-note">{s.note}</span>
+                <span class="home-count" data-count>{s.count}</span>
+              </a>
+              {s.shelves && s.shelves.length > 0 && (
+                <p class="home-shelves">
+                  {s.shelves.map((x) => (
+                    <a href={x.href}>{x.label}<span data-count>{x.n}</span></a>
+                  ))}
+                </p>
+              )}
+            </li>
           ))
         }
-      </div>
+      </ul>
     </section>
 
 
@@ -107,8 +122,19 @@ const now = byStage(ROADMAP.items).now;
   .home-intro h1 { margin: 0; font-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.125rem); line-height: 1.35; letter-spacing: 0.01em; }
   .home-intro > p { margin: 0.85rem 0 0; max-width: 34rem; color: var(--text-2); font-size: 1.0625rem; line-height: 1.75; }
   .home-intro .home-go { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.5rem; }
-  .home-sections { grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); }
-  .home-count { margin-top: 0.6rem !important; font-variant-numeric: tabular-nums; color: var(--text-2) !important; }
+  /* 分区: one row per section, its shelves underneath. */
+  .home-sections { list-style: none; margin: 0; padding: 0; }
+  .home-sections > li { padding: 0.95rem 0; border-bottom: 1px solid var(--border); }
+  .home-sections > li:first-child { border-top: 1px solid var(--border); }
+  .home-sec { display: grid; grid-template-columns: 5rem 1fr auto; align-items: baseline; gap: 0.2rem 1rem; color: var(--text); text-decoration: none; }
+  .home-sec-title { font: 600 1.0625rem/1.5 var(--font-display); font-synthesis-weight: none; }
+  .home-sec:hover .home-sec-title { text-decoration: underline; text-underline-offset: 0.22em; }
+  .home-sec-note { color: var(--text-2); font-size: 0.9375rem; }
+  .home-count { color: var(--text-3); font-size: 0.8125rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .home-shelves { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; margin: 0.35rem 0 0 6rem; font-size: 0.875rem; }
+  .home-shelves a { color: var(--text-2); text-decoration: none; }
+  .home-shelves a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 0.22em; }
+  .home-shelves span { margin-left: 0.3rem; color: var(--text-3); font-variant-numeric: tabular-nums; }
   .home-release { display: block; padding: 1rem 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); color: var(--text); text-decoration: none; }
   .home-release time { display: block; color: var(--text-3); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
   .home-release-title { display: block; margin-top: 0.2rem; font: 600 1.0625rem/1.5 var(--font-display); font-synthesis-weight: none; }
@@ -118,6 +144,9 @@ const now = byStage(ROADMAP.items).now;
   .home-now a { color: var(--text-2); }
   @media (max-width: 480px) {
     .home-intro { padding-top: 2.25rem; }
+    .home-sec { grid-template-columns: 1fr auto; }
+    .home-sec-note { grid-column: 1 / -1; grid-row: 2; }
+    .home-shelves { margin-left: 0; }
   }
 </style>
 

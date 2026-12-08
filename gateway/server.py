@@ -20,6 +20,7 @@ from urllib.parse import parse_qsl, quote, unquote, urlsplit
 from bs4 import BeautifulSoup
 from admin_access import ADMIN_COOKIE, AdminAccess, POLICY, WINDOW, admin_cookie, login_page
 from dashboard import DASHBOARD, PERIODS, dashboard_page, media_catalog
+from shelves import SECTIONS, section_of
 from listings import Listing, detail_url, filters, option, return_context
 from panel import Panel, ROLES, cookie_digest
 from proofreading import Proofreading, ProofError
@@ -162,8 +163,9 @@ class Archive:
         book = item.get("booklist_selection") or {}
         terms = dict.fromkeys((book.get("topic_tags") or []) + (item.get("tags_en") or []))
         if group not in self.groups:
+            section = section_of(item.get("section"), terms)
             self.groups[group] = {"title":item["title_zh"], "en":item["title_en"], "author":item.get("author"),
-                                  "source":SOURCES[source], "source_key":source, "pid":pid, "topics":list(terms),
+                                  "source":SOURCES[source], "source_key":source, "pid":pid, "topics":list(terms), "section":section,
                                   "rank":book.get("booklist_order"), "book_title":book.get("booklist_title_zh"), "versions":[]}
         row = {"id":key, "group":group, "title":item["title_zh"], "en":item["title_en"], "author":item.get("author"),
                "source":SOURCES[source], "url":item["page_url"], "posted_at":item.get("posted_at"), "kind":COLLECTIONS[collection],
@@ -289,6 +291,10 @@ class Site:
             group.decompose()
         for note in page.select("#settings .panel-note:not([data-no-serif])"):
             note.decompose()
+        # The shell comes from the library page: each wrapped page marks its own place in the nav.
+        for link in page.select(".site-nav a[href]"):
+            del link["aria-current"]
+            link["data-nav"] = link["href"]
         page.head.append(page.new_tag("meta", attrs={"name":"robots","content":"noindex,nofollow,noarchive"}))
         page.head.append(page.new_tag("link", attrs={"rel":"stylesheet","href":"/review/assets/review.css"}))
         page.body.append(page.new_tag("script", attrs={"src":"/review/assets/review.js","defer":""}))
@@ -298,8 +304,9 @@ class Site:
         self.shell = str(page)
         self.pages = Pages(self,panel,glossary) if panel else None
 
-    def wrap(self, title, main):
-        return self.shell.replace("__SCREENING_TITLE__", esc(title)+" · 理性文库").replace("__SCREENING_MAIN__", main)
+    def wrap(self, title, main, nav=None):
+        shell = self.shell.replace(f'data-nav="{nav}"', f'data-nav="{nav}" aria-current="page"', 1) if nav else self.shell
+        return shell.replace("__SCREENING_TITLE__", esc(title)+" · 理性文库").replace("__SCREENING_MAIN__", main)
 
     def visit_kind(self, route):
         path = route.rstrip("/").removesuffix("/index.html").rstrip("/")
@@ -323,7 +330,7 @@ class Site:
 
     def catalog(self, choices=None, params=None, fragment=False):
         params = params or {}
-        query = filters(params, {"q":None, "source":SOURCES, "state":STATES,
+        query = filters(params, {"q":None, "section":SECTIONS, "source":SOURCES, "state":STATES,
                                  "popularity":SCORE_FILTERS, "recommendation":SCORE_FILTERS})
         admin = choices is None and self.panel
         if choices is None:
@@ -341,6 +348,9 @@ class Site:
                     versions.append((self.archive.versions[key],pick))
             if versions:
                 matches.append((group,versions))
+        # The section tabs count what the other filters leave, so they are applied last.
+        shelves = {"": len(matches), **{k: sum(g["section"] == k for g, _ in matches) for k in SECTIONS}}
+        matches = [m for m in matches if query.get("section", m[0]["section"]) == m[0]["section"]]
         listing = Listing("/library/", query, params.get("page","1"), matches)
         rows = []
         for group, versions in listing.items:
@@ -357,16 +367,20 @@ class Site:
                 links.append(f'<a href="{esc(listing.detail(read_url(v["id"])))}" class="rw-version" {" ".join(attrs)}>'
                              f'{esc(v["kind"])} · {STATES[pick["state"]]}{summary}</a>')
             author = group["author"] if group["author"] not in ("Unknown",None) else ""
-            tags = " · ".join(filter(None,[group["source"],author,"、".join(group["topics"])]))
-            rows.append(f'<li data-work data-source="{esc(group["source_key"])}"><div><h2><a href="{esc(listing.detail(read_url(primary["id"])))}">'
+            tags = " · ".join(filter(None,[SECTIONS[group["section"]],group["source"],author,"、".join(group["topics"])]))
+            rows.append(f'<li data-work data-section="{group["section"]}" data-source="{esc(group["source_key"])}"><div><h2><a href="{esc(listing.detail(read_url(primary["id"])))}">'
                         f'{esc(primary["title"])}</a></h2><p lang="en">{esc(group["en"])}</p><p class="rw-meta">{esc(tags)}</p>'
                         f'</div><div class="rw-versions">{"".join(links)}</div></li>')
         total = len(self.archive.groups)
         admin_link = '<a href="/review/dashboard/">站务后台</a><a href="/review/participants/">参与成员</a><a href="/review/feedback/">改进建议</a>' if admin else ''
         tools = f'<nav aria-label="文库工具">{admin_link}<a href="/review/speed/" data-no-prefetch>网络测速</a><a href="/review/selections.csv" download>导出筛选结果</a></nav>'
-        results = listing.results(rows,total=total,unit="篇",css="rw-list",count_id="rw-count",empty="没有符合条件的文章。",tools=tools)
+        results = listing.results(rows,total=total,unit="篇",css="rw-list",count_id="rw-count",empty="没有符合条件的文章。",tools=tools,
+                                  data={"shelves":json.dumps(shelves,separators=(",",":"))})
         if fragment:
             return results
+        current = query.get("section","")
+        tabs = "".join(f'<label><input type="radio" name="section" value="{k}"{" checked" if k == current else ""}>{v}'
+                       f'<small data-shelf-count="{k}">{shelves[k]}</small></label>' for k,v in {"":"全部",**SECTIONS}.items())
         sources = "".join(option(k,v,query.get("source","")) for k,v in {"":"全部来源",**SOURCES}.items())
         states = "".join(option(k,v,query.get("state","")) for k,v in {"":"全部状态",**STATES}.items())
         picks = [v for k,v in choices.items() if k in self.archive.versions]
@@ -374,10 +388,11 @@ class Site:
         rated = sum(all(c[n] is not None for n in RATINGS) for c in picks)
         scores = "".join(rating_filter(n,query.get(n,"")) for n in RATINGS)
         main = f'''<section class="wrap rw-screen"><header class="page-head"><h1>译稿筛查</h1><p>{total} 篇文章，{len(self.archive.versions)} 份完整译稿。已标记入选或暂缓 {reviewed} 份，完成两项评分 {rated} 份。</p></header>
-        <form class="rw-search" action="/library/" method="get" data-list-form="rat-screening-catalog"><label>查找文章<input name="q" type="search" maxlength="180" value="{esc(query.get("q",""))}" placeholder="标题、作者、主题或文章 ID"></label>
+        <form class="rw-search" action="/library/" method="get" data-list-form="rat-screening-catalog">
+        <fieldset class="shelf-tabs rw-shelves"><legend class="sr-only">分类</legend>{tabs}</fieldset><label>查找文章<input name="q" type="search" maxlength="180" value="{esc(query.get("q",""))}" placeholder="标题、作者、主题或文章 ID"></label>
         <label>来源<select name="source">{sources}</select></label><label>筛查状态<select name="state">{states}</select></label>{scores}
         <button class="btn" type="submit">筛选</button></form>{results}</section>'''
-        return self.wrap("译稿筛查",main)
+        return self.wrap("译稿筛查",main,"/library/")
 
     def reader(self, key, choices=None, group_stats="", reviewer="owner", context=""):
         v = self.archive.versions[key]
@@ -401,7 +416,7 @@ class Site:
         <header class="page-head"><h1>{esc(v["title"])}</h1><p>{esc(v["en"])}</p><p class="rw-meta">{esc(author)} · {esc(v["source"])} · {published} · {esc(v["kind"])} · {esc(v["review"])} · <a href="{esc(v["url"])}" target="_blank" rel="noopener noreferrer">原文 ↗</a></p></header>{control}{group_stats}
         <iframe id="rw-body" title="中文正文" src="/review/text/{quote(key)}/" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
         <nav class="rw-reader-nav"><a href="{back}" data-return>返回目录</a>{prev}{nxt}</nav></section>'''
-        return self.wrap(v["title"], main)
+        return self.wrap(v["title"], main, "/library/")
 
     def export(self, choices=None):
         if choices is None:
@@ -684,7 +699,7 @@ class Handler(BaseHTTPRequestHandler):
                 personal = self.site.panel.articles(member[0]) if member else None
                 block = summary_table(counts(self.site.panel.stats("article",key),"article",key)) if member else ""
                 params = dict(parse_qsl(urlsplit(self.path).query))
-                context = return_context(params.get("list",""),{"q","source","state","popularity","recommendation","page"})
+                context = return_context(params.get("list",""),{"q","section","source","state","popularity","recommendation","page"})
                 return self.page(self.site.reader(key,personal,block,member[0] if member else "owner",context),member)
             path,sha = self.site.archive.files[key]
             return self.reply(200,path.read_bytes(),headers={"X-Reader-SHA256":sha,"Content-Security-Policy":

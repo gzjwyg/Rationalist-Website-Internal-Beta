@@ -71,11 +71,12 @@ class Listing:
             links.append(link(self.page + 1, "下一页", "next"))
         return '<nav class="list-pages" aria-label="结果分页" data-no-prefetch>'+"".join(links)+'</nav>'
 
-    def results(self, rows, *, total, unit, css, count_id, empty, tools=""):
+    def results(self, rows, *, total, unit, css, count_id, empty, tools="", data=None):
         count = f'{self.count} {unit}' if self.count == total else f'{self.count} / {total} {unit}'
         if self.items and self.pages > 1:
             count += f' · 显示第 {self.first+1}–{self.first+len(self.items)} {unit}'
         content = f'<ul class="{css}">{"".join(rows)}</ul>' if self.items else f'<p>{empty}</p>'
-        return (f'<div id="list-results" data-url="{escape(self.url(self.page), quote=True)}">'
+        extra = "".join(f' data-{k}="{escape(v, quote=True)}"' for k, v in (data or {}).items())
+        return (f'<div id="list-results" data-url="{escape(self.url(self.page), quote=True)}"{extra}>'
                 f'<div class="rw-actions"><output id="{count_id}" aria-live="polite">{count}</output>{tools}</div>'
                 f'{content}{self.navigation()}</div>')
