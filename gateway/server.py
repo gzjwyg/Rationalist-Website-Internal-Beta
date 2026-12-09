@@ -1,5 +1,6 @@
 """Archive and internal group review workspace for a built Rat-webs site."""
 import csv
+import gzip
 import hashlib
 import hmac
 import html
@@ -35,6 +36,29 @@ STATIC_MIME = {
     ".json": "application/json", ".wasm": "application/wasm", ".woff2": "font/woff2",
     ".svg": "image/svg+xml",
 }
+# Text responses are gzipped when the browser accepts it: a long chapter page shrinks about fourfold.
+COMPRESSIBLE = ("text/", "application/javascript", "application/json", "image/svg+xml", "application/xml", "application/rss+xml")
+
+
+def accepts_gzip(header):
+    """Whether an Accept-Encoding header allows gzip (by name or *, without q=0)."""
+    for part in (header or "").split(","):
+        name, _, params = part.partition(";")
+        if name.strip().lower() in ("gzip", "*"):
+            return not re.fullmatch(r"\s*q\s*=\s*0(\.0{0,3})?\s*", params)
+    return False
+
+
+def static_cache(route):
+    """Cache-Control for a built file. Fingerprinted bundles never change; media rarely does; the rest
+    (search index, preview data, feeds) is revalidated with its ETag on every use."""
+    if route.startswith("/_astro/"):
+        return "private, max-age=31536000, immutable"
+    if route.startswith("/media/"):
+        return "private, max-age=86400"
+    return "private, no-cache"
+
+
 PUBLIC_PODCAST = Path(os.environ.get("REVIEW_PUBLIC_PODCAST", ASSETS / "public_podcast"))
 PODCAST_SHOW = os.environ.get("REVIEW_PODCAST_SHOW", "thinking-out-loud")
 PODCAST_EPISODE = os.environ.get("REVIEW_PODCAST_EPISODE", "001-calibration")
@@ -470,13 +494,19 @@ class Handler(BaseHTTPRequestHandler):
                 script = f'<script defer src="/review/assets/visits.js" data-view="{receipt}"></script>'
                 content = content.replace("</head>", script + "</head>", 1)
             content = content.encode()
+        headers = dict(headers or {})
+        if (status == 200 and len(content) >= 1024 and "Content-Encoding" not in headers
+                and mime.startswith(COMPRESSIBLE) and accepts_gzip(self.headers.get("Accept-Encoding"))):
+            content = gzip.compress(content, 5, mtime=0)
+            headers["Content-Encoding"] = "gzip"
+            headers["Vary"] = f'{headers["Vary"]}, Accept-Encoding' if "Vary" in headers else "Accept-Encoding"
         self.send_response(status)
         self.send_header("Content-Type",mime)
         if status not in (204, 304):
             self.send_header("Content-Length",str(len(content)))
         for k,v in {"Cache-Control":"private, no-store", "Referrer-Policy":"no-referrer",
                     "X-Robots-Tag":"noindex, nofollow, noarchive", "X-Content-Type-Options":"nosniff",
-                    **(headers or {})}.items():
+                    **headers}.items():
             self.send_header(k,v)
         self.end_headers()
         if self.command != "HEAD" and len(content):
@@ -484,6 +514,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(content)
             except (BrokenPipeError, ConnectionResetError, TimeoutError):
                 self.close_connection = True
+
+    def file(self, path, route, mime):
+        """A file that is the same for every member: cached by kind, revalidated by its ETag."""
+        stat = path.stat()
+        cache = {"Cache-Control": static_cache(route), "ETag": f'W/"{stat.st_size:x}-{stat.st_mtime_ns:x}"'}
+        if cache["ETag"] in (t.strip() for t in (self.headers.get("If-None-Match") or "").split(",")):
+            return self.reply(304,b"",mime,cache)
+        return self.reply(200,path.read_bytes(),mime,cache)
 
     @property
     def site(self):
@@ -566,7 +604,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, asset.read_bytes(), mime, {"Cache-Control": "public, max-age=300"})
         if self.site.panel and route in ("/review/assets/team.js","/review/assets/team.css","/review/assets/visits.js","/review/assets/dashboard.css","/review/assets/admin-entry.js","/review/assets/proofreading.js","/review/assets/proofreading.css"):
             asset = ASSETS / route.rsplit("/",1)[1]
-            return self.reply(200,asset.read_bytes(),"text/css; charset=utf-8" if asset.suffix==".css" else "application/javascript; charset=utf-8")
+            return self.file(asset,route,"text/css; charset=utf-8" if asset.suffix==".css" else "application/javascript; charset=utf-8")
         raw_cookie = self.headers.get("Cookie")
         member = self.member()
         owner = not member and self.site.store.allowed(raw_cookie)
@@ -720,7 +758,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.page(target.read_text("utf8"),member)
         # Some Windows registries label JavaScript as text/plain. ES modules require a JS MIME type.
         mime = STATIC_MIME.get(target.suffix.lower()) or mimetypes.guess_type(str(target))[0] or "application/octet-stream"
-        return self.reply(200,target.read_bytes(), mime + ("; charset=utf-8" if mime.startswith("text/") else ""))
+        mime += "; charset=utf-8" if mime.startswith("text/") else ""
+        if mime.startswith("text/html"):
+            return self.reply(200,target.read_bytes(),mime)
+        return self.file(target,route,mime)
 
     def do_POST(self):
         route = urlsplit(self.path).path

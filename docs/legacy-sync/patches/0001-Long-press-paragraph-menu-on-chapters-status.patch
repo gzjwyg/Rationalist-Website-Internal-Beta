@@ -1,0 +1,410 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 12:45:05 +0000
+Subject: [PATCH 01/14] =?UTF-8?q?Long-press=20paragraph=20menu=20on=20chap?=
+ =?UTF-8?q?ters;=20=E5=BE=85=E6=A0=B8=E5=AF=B9=20status?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Brings site/ up to the beta's starting snapshot (beta 4c65f67), which
+already differed from this repository in two ways:
+- fiction chapters open the paragraph menu by long-press or right-click
+  (scripts/reader/chapter-press.ts) instead of a ⋯ button per paragraph;
+- a fourth translation status, unverified (待核对), for a supplied
+  translation whose review is not documented. docs/CONTENT_FORMAT.md
+  lists it.
+
+Beta: 4c65f67
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0136hq8H3fPpXs2ZLBFdorrx
+---
+ docs/CONTENT_FORMAT.md                   |  5 +-
+ site/src/components/Reader.astro         | 10 ++-
+ site/src/lab/archive/data.ts             |  2 +-
+ site/src/lab/archive/face.ts             |  4 +-
+ site/src/lib/content/types.ts            |  4 +-
+ site/src/lib/ui.ts                       |  2 +
+ site/src/scripts/feed/cards/piece.ts     |  2 +-
+ site/src/scripts/reader/chapter-press.ts | 99 ++++++++++++++++++++++++
+ site/src/scripts/reader/menu.ts          | 37 ++++++++-
+ site/src/scripts/reader/selection.ts     |  1 +
+ site/src/scripts/store.ts                |  2 +-
+ site/src/styles/reader.css               | 11 +++
+ 12 files changed, 165 insertions(+), 14 deletions(-)
+ create mode 100644 site/src/scripts/reader/chapter-press.ts
+
+diff --git a/docs/CONTENT_FORMAT.md b/docs/CONTENT_FORMAT.md
+index cad914a..2e5dbdf 100644
+--- a/docs/CONTENT_FORMAT.md
++++ b/docs/CONTENT_FORMAT.md
+@@ -183,7 +183,7 @@ source_url: https://www.lesswrong.com/posts/…
+ source_published: 2008-01-01       # dates as YYYY-MM-DD
+ source_revision: 2026-09-30        # version of the original that was translated
+ rights: lw-author-x                # id in rights/registry.yaml (required)
+-status: reviewed                   # machine_draft | reviewed | polished (required)
++status: reviewed                   # machine_draft | reviewed | polished | unverified (required)
+ translators: [张三, {name: 李四, url: https://…}]
+ reviewers: [王五]
+ model: deepseek-chat               # AI model used for the first draft, if any
+@@ -213,13 +213,14 @@ credits:
+   `python -m server.cli requests credits <id>`. The page then shows 「由 林间读者 提议，贝叶斯小队
+   翻译，12 位读者以 800 积分支持」. Give all five fields or leave `credits` out.
+ 
+-**Status meanings.** All three are shown to readers.
++**Status meanings.** All four are shown to readers.
+ 
+ | status | Label | Meaning |
+ |---|---|---|
+ | `machine_draft` | 机翻草稿 + AI 生成 | AI translation only, not yet reviewed |
+ | `reviewed` | 已校对 | A person checked every paragraph against the original |
+ | `polished` | 已精修 | Reviewed, then edited for style |
++| `unverified` | 待核对 | A supplied translation whose review is not documented |
+ 
+ When `model` is set, an **AI 初译** label is shown as well.
+ 
+diff --git a/site/src/components/Reader.astro b/site/src/components/Reader.astro
+index 657de6c..bbcf9e9 100644
+--- a/site/src/components/Reader.astro
++++ b/site/src/components/Reader.astro
+@@ -84,6 +84,7 @@ const upNext = nextUp(piece, data);
+       </p>
+       <div class="badges"><Difficulty piece={piece} /><Badges piece={piece} /><button type="button" class="save-btn" data-save-piece aria-pressed="false">☆ 收藏</button></div>
+       {meta.summary && <p class="summary">{meta.summary}</p>}
++      {piece.kind === 'chapter' && <p class="chapter-menu-hint" data-pagefind-ignore><span class="hint-touch">长按段落可复制引用、分享或查看更多操作。</span><span class="hint-hover">右键或长按段落可打开段落菜单。</span></p>}
+       {
+         meta.credits && (
+           <p class="credits">
+@@ -186,8 +187,8 @@ const upNext = nextUp(piece, data);
+             )}
+             {b.zhHtml && <div class="zh" lang="zh-CN" set:html={b.zhHtml} />}
+             {b.enHtml && <div class="en" lang="en" set:html={b.enHtml} />}
+-            <button type="button" class="blk-act" aria-label={`第 ${b.n} 段：更多操作`} aria-haspopup="menu" data-pagefind-ignore>
+-              ⋯
++            <button type="button" class={piece.kind === 'chapter' ? 'blk-menu-key' : 'blk-act'} aria-label={`第 ${b.n} 段：更多操作`} aria-haspopup="menu" aria-controls="blk-menu" data-pagefind-ignore>
++              {piece.kind === 'chapter' ? '段落操作' : '⋯'}
+             </button>
+             {(notesByBlock.get(b.n) ?? []).map((n) => (
+               <aside class:list={['note', n.kind]}>
+@@ -242,7 +243,9 @@ const upNext = nextUp(piece, data);
+           <button type="button" data-sort="top" aria-pressed="false">最热</button>
+         </div>
+       </div>
+-      <p class="discuss-hint">这里讨论整{piece.kind === 'chapter' ? '章' : piece.kind === 'episode' ? '期节目' : '篇文章'}。想评论某一段，<span class="hint-hover">点段落右侧的 <b>+</b> 或 <b>⋯</b> →「评论这一段」</span><span class="hint-touch">点段落右侧的 <b>⋯</b> →「评论这一段」</span>。</p>
++      <p class="discuss-hint">这里讨论整{piece.kind === 'chapter' ? '章' : piece.kind === 'episode' ? '期节目' : '篇文章'}。想评论某一段，{piece.kind === 'chapter'
++        ? <>长按或右键打开段落菜单，选择「评论这一段」</>
++        : <><span class="hint-hover">点段落右侧的 <b>+</b> 或 <b>⋯</b> →「评论这一段」</span><span class="hint-touch">点段落右侧的 <b>⋯</b> →「评论这一段」</span></>}。</p>
+       <button type="button" class="btn discuss-all" data-all-paragraphs hidden></button>
+       <div data-discuss-compose></div>
+       <div class="cmt-list" data-discuss-list></div>
+@@ -335,6 +338,7 @@ const upNext = nextUp(piece, data);
+ <div class="menu" role="menu" id="blk-menu" hidden>
+   <button type="button" role="menuitem" data-act="link">复制段落链接</button>
+   <button type="button" role="menuitem" data-act="quote">复制引用（含出处）</button>
++  {piece.kind === 'chapter' && <button type="button" role="menuitem" data-act="select">选择段落文字</button>}
+   <button type="button" role="menuitem" data-act="card">生成分享卡片</button>
+   {SIGN_IN && <button type="button" role="menuitem" data-act="comment">评论这一段</button>}
+   <button type="button" role="menuitem" data-act="ask">就这段提问</button>
+diff --git a/site/src/lab/archive/data.ts b/site/src/lab/archive/data.ts
+index 4e4d914..e928cd8 100644
+--- a/site/src/lab/archive/data.ts
++++ b/site/src/lab/archive/data.ts
+@@ -34,7 +34,7 @@ export interface ArchiveData {
+ }
+ 
+ export const KIND_LABEL: Record<ItemKind, string> = { article: '文章', chapter: '小说', episode: '播客' };
+-export const STATUS_LABEL: Record<Status, string> = { machine_draft: '机翻草稿', reviewed: '已校对', polished: '已精修' };
++export const STATUS_LABEL: Record<Status, string> = { machine_draft: '机翻草稿', reviewed: '已校对', polished: '已精修', unverified: '待核对' };
+ 
+ function trim(s: string | undefined, max: number): string {
+   const t = (s ?? '').replace(/\s+/g, ' ').trim();
+diff --git a/site/src/lab/archive/face.ts b/site/src/lab/archive/face.ts
+index d00a6bd..50aa43d 100644
+--- a/site/src/lab/archive/face.ts
++++ b/site/src/lab/archive/face.ts
+@@ -12,8 +12,8 @@ const SANS = '"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+ const SERIF = '"Songti SC","Noto Serif CJK SC",serif';
+ const MONO = 'ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace';
+ const KIND_EN = { article: 'ARTICLE', chapter: 'FICTION', episode: 'AUDIO' } as const;
+-const STATUS_EN = { machine_draft: 'MACHINE DRAFT', reviewed: 'REVIEWED', polished: 'POLISHED' } as const;
+-export const STATUS_COLOR = { machine_draft: '#f5b400', reviewed: '#8fdcef', polished: '#f3e7c9' } as const;
++const STATUS_EN = { machine_draft: 'MACHINE DRAFT', reviewed: 'REVIEWED', polished: 'POLISHED', unverified: 'UNVERIFIED' } as const;
++export const STATUS_COLOR = { machine_draft: '#f5b400', reviewed: '#8fdcef', polished: '#f3e7c9', unverified: '#bfc7c2' } as const;
+ 
+ /** Breaks text into lines no wider than `max`, char by char (CJK has no spaces to break on). */
+ function wrap(ctx: CanvasRenderingContext2D, text: string, max: number, lines: number): string[] {
+diff --git a/site/src/lib/content/types.ts b/site/src/lib/content/types.ts
+index 86d3e1c..b3cd399 100644
+--- a/site/src/lib/content/types.ts
++++ b/site/src/lib/content/types.ts
+@@ -4,8 +4,8 @@
+ import type { Difficulty, DifficultyInfo } from './difficulty.ts';
+ import type { PieceKind } from './kinds.ts';
+ 
+-export type Status = 'machine_draft' | 'reviewed' | 'polished';
+-export const STATUSES: readonly Status[] = ['machine_draft', 'reviewed', 'polished'];
++export type Status = 'machine_draft' | 'reviewed' | 'polished' | 'unverified';
++export const STATUSES: readonly Status[] = ['machine_draft', 'reviewed', 'polished', 'unverified'];
+ 
+ export interface Person {
+   name: string;
+diff --git a/site/src/lib/ui.ts b/site/src/lib/ui.ts
+index fe74190..1a91d47 100644
+--- a/site/src/lib/ui.ts
++++ b/site/src/lib/ui.ts
+@@ -6,12 +6,14 @@ export const STATUS_LABEL: Record<Status, string> = {
+   machine_draft: '机翻草稿',
+   reviewed: '已校对',
+   polished: '已精修',
++  unverified: '待核对',
+ };
+ 
+ export const STATUS_HELP: Record<Status, string> = {
+   machine_draft: '由 AI 翻译，尚未经人工校对，可能有错误。',
+   reviewed: 'AI 初译后，由人工逐段对照原文校对。',
+   polished: '经人工校对并润色，可作为参考译本。',
++  unverified: '所提供的译本未注明校对情况。',
+ };
+ 
+ export const DIR_STATUS_LABEL: Record<string, string> = {
+diff --git a/site/src/scripts/feed/cards/piece.ts b/site/src/scripts/feed/cards/piece.ts
+index db24707..31fce8c 100644
+--- a/site/src/scripts/feed/cards/piece.ts
++++ b/site/src/scripts/feed/cards/piece.ts
+@@ -4,7 +4,7 @@ import { difficultyRule } from '../../../lib/progression.ts';
+ import { escapeHtml as esc } from '../../store.ts';
+ 
+ const KIND_LABEL = { article: '文章', chapter: '小说', episode: '播客' } as const;
+-const STATUS_LABEL: Record<string, string> = { machine_draft: '机翻草稿', reviewed: '已校对', polished: '已精修' };
++const STATUS_LABEL: Record<string, string> = { machine_draft: '机翻草稿', reviewed: '已校对', polished: '已精修', unverified: '待核对' };
+ 
+ import type { Progress } from '../state.ts';
+ import { readShare } from '../state.ts';
+diff --git a/site/src/scripts/reader/chapter-press.ts b/site/src/scripts/reader/chapter-press.ts
+new file mode 100644
+index 0000000..0568b45
+--- /dev/null
++++ b/site/src/scripts/reader/chapter-press.ts
+@@ -0,0 +1,99 @@
++type Point = { x: number; y: number };
++type Press = Point & { block: HTMLElement; pointer: number; lang: string; timer: number };
++const controls = 'a,button,input,select,textarea,summary,label,[contenteditable=true],[role=button],.term,.note,img,video,audio';
++
++export function positionChapterMenu(menu: HTMLElement, point: Point) {
++  const viewport = window.visualViewport;
++  const left = (viewport?.offsetLeft ?? 0) + 8;
++  const top = (viewport?.offsetTop ?? 0) + 8;
++  const width = (viewport?.width ?? document.documentElement.clientWidth) - 16;
++  const height = (viewport?.height ?? window.innerHeight) - 16;
++  menu.style.maxHeight = `${Math.max(0, height)}px`;
++  menu.hidden = false;
++  const rect = menu.getBoundingClientRect();
++  const below = point.y + 12;
++  const y = below + rect.height <= top + height ? below : point.y - 12 - rect.height;
++  menu.style.left = `${Math.max(left, Math.min(point.x, left + width - rect.width))}px`;
++  menu.style.top = `${Math.max(top, Math.min(y, top + height - rect.height))}px`;
++}
++
++export function initChapterPress(
++  reader: HTMLElement, menu: HTMLElement,
++  open: (block: HTMLElement, point: Point, lang: string) => void, close: () => void,
++) {
++  let pending: Press | null = null;
++  let consumed: { pointer: number; until: number } | null = null;
++  let lastPointerType = '';
++  function cancel() {
++    if (!pending) return;
++    clearTimeout(pending.timer);
++    pending.block.classList.remove('press-tracking');
++    pending = null;
++  }
++  function textAt(target: EventTarget | null) {
++    if (!(target instanceof Element) || target.closest(controls)) return null;
++    const text = target.closest<HTMLElement>('.blk > .zh, .blk > .en');
++    return text && reader.contains(text) ? text : null;
++  }
++  function show(press: Press) {
++    cancel();
++    consumed = { pointer: press.pointer, until: Infinity };
++    open(press.block, press, press.lang);
++  }
++  document.addEventListener('pointerdown', e => {
++    cancel();
++    consumed = null;
++    lastPointerType = e.pointerType;
++    const selection = window.getSelection();
++    if (!e.isPrimary || e.button !== 0 || !menu.hidden || (selection && !selection.isCollapsed)) return;
++    const text = textAt(e.target);
++    if (!text) return;
++    const block = text.parentElement!;
++    if (e.pointerType === 'touch' || e.pointerType === 'pen') block.classList.add('press-tracking');
++    const press: Press = {block, pointer: e.pointerId, x: e.clientX, y: e.clientY, lang: text.classList.contains('en') ? 'en' : 'zh', timer: 0};
++    press.timer = window.setTimeout(() => show(press), 500);
++    pending = press;
++  }, {passive: true});
++  document.addEventListener('pointermove', e => {
++    if (pending && e.pointerId === pending.pointer && Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > 9) cancel();
++  }, {passive: true});
++  function end(e: PointerEvent) {
++    if (e.pointerId === pending?.pointer) cancel();
++    if (consumed && e.pointerId === consumed.pointer) consumed.until = performance.now() + 750;
++  }
++  document.addEventListener('pointerup', end, {passive: true});
++  document.addEventListener('pointercancel', end, {passive: true});
++  reader.addEventListener('contextmenu', e => {
++    const text = textAt(e.target);
++    if (!text) return;
++    if (consumed && consumed.until > performance.now()) { e.preventDefault(); return; }
++    if (pending) {
++      e.preventDefault();
++      show(pending);
++    } else if (lastPointerType !== 'touch' && e.button === 2 && window.getSelection()?.isCollapsed) {
++      e.preventDefault();
++      open(text.parentElement!, {x: e.clientX, y: e.clientY}, text.classList.contains('en') ? 'en' : 'zh');
++    }
++  });
++  // Ignore only the compatibility click from this press; a fresh pointerdown
++  // above re-enables the very next deliberate tap, including on a menu item.
++  document.addEventListener('click', e => {
++    if (!consumed || e.detail === 0 || performance.now() > consumed.until) return;
++    consumed = null;
++    e.preventDefault();
++    e.stopImmediatePropagation();
++  }, true);
++  reader.addEventListener('keydown', e => {
++    if (!(e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) return;
++    const button = (e.target as Element).closest<HTMLButtonElement>('.blk-menu-key');
++    if (button) { e.preventDefault(); button.click(); }
++  });
++  const dismiss = () => { cancel(); consumed = null; if (!menu.hidden) close(); };
++  window.addEventListener('scroll', e => {
++    if (e.target instanceof Node && menu.contains(e.target)) return;
++    dismiss();
++  }, {passive: true, capture: true});
++  window.addEventListener('blur', dismiss);
++  window.addEventListener('resize', dismiss);
++  document.addEventListener('visibilitychange', () => { if (document.hidden) dismiss(); });
++}
+diff --git a/site/src/scripts/reader/menu.ts b/site/src/scripts/reader/menu.ts
+index 62fe442..5591ba4 100644
+--- a/site/src/scripts/reader/menu.ts
++++ b/site/src/scripts/reader/menu.ts
+@@ -4,6 +4,7 @@ import { copyText, saveSession } from '../store.ts';
+ 
+ import type { ReaderContext } from './context.ts';
+ import { $, blockText, placeBelow } from './dom.ts';
++import { initChapterPress, positionChapterMenu } from './chapter-press.ts';
+ 
+ export function init(ctx: ReaderContext) {
+   const { reader, data: d, url, title, pageUrl, askHref, toast } = ctx;
+@@ -11,9 +12,12 @@ export function init(ctx: ReaderContext) {
+   const menu = ctx.menu;
+   let current: HTMLElement | null = null;
+   let opener: HTMLButtonElement | null = null;
++  let language = 'zh';
++  const chapter = d.kind === 'chapter';
++  menu.classList.toggle('chapter-actions', chapter);
+ 
+   const closeMenu = ctx.closeMenu = (refocus = false) => {
+-    if (refocus && !menu.hidden) opener?.focus();
++    if (refocus && !menu.hidden) opener?.focus({preventScroll: true});
+     menu.hidden = true;
+     opener?.setAttribute('aria-expanded', 'false');
+     opener = null;
+@@ -29,11 +33,30 @@ export function init(ctx: ReaderContext) {
+     } else if (e.key === 'Tab') closeMenu();
+   });
+ 
++  function showChapter(block: HTMLElement, point: {x: number; y: number}, lang: string) {
++    const button = $<HTMLButtonElement>('.blk-menu-key', block);
++    if (!button) return;
++    closeMenu();
++    current = block;
++    opener = button;
++    language = lang;
++    button.setAttribute('aria-expanded', 'true');
++    positionChapterMenu(menu, point);
++    menu.querySelector<HTMLButtonElement>('button')?.focus({preventScroll: true});
++  }
++  if (chapter) initChapterPress(reader, menu, showChapter, closeMenu);
++
+   reader.addEventListener('click', (e) => {
+-    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.blk-act');
++    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.blk-act, .blk-menu-key');
+     if (!btn) return;
+     e.stopPropagation();
+     if (opener === btn) return closeMenu();
++    if (chapter) {
++      const block = btn.closest<HTMLElement>('.blk')!;
++      const r = block.getBoundingClientRect();
++      showChapter(block, {x: r.left + 8, y: Math.max(12, Math.min(r.top + 12, innerHeight - 12))}, 'zh');
++      return;
++    }
+     closeMenu();
+     current = btn.closest<HTMLElement>('.blk');
+     opener = btn;
+@@ -55,6 +78,16 @@ export function init(ctx: ReaderContext) {
+     } else if (act === 'quote') {
+       const text = `「${zh || en}」\n——《${title}》，${d.siteName}\n${pageUrl(blk.id)}`;
+       toast((await copyText(text)) ? '已复制引用' : '复制失败');
++    } else if (act === 'select') {
++      const target = [language, 'zh', 'en'].map(lang => $<HTMLElement>(`:scope > .${lang}`, blk))
++        .find(el => el && el.getClientRects().length);
++      const selection = window.getSelection();
++      if (target && selection) {
++        const range = document.createRange();
++        range.selectNodeContents(target);
++        selection.removeAllRanges();
++        selection.addRange(range);
++      }
+     } else if (act === 'card') ctx.openShare(zh, en);
+     else if (act === 'ask') {
+       const ctx: AskContext = { title, url: `${url}#${blk.id}`, block_id: blk.id, text_zh: zh, text_en: en };
+diff --git a/site/src/scripts/reader/selection.ts b/site/src/scripts/reader/selection.ts
+index bc984b7..141345e 100644
+--- a/site/src/scripts/reader/selection.ts
++++ b/site/src/scripts/reader/selection.ts
+@@ -25,6 +25,7 @@ export function init(ctx: ReaderContext) {
+     picked = null;
+   };
+   const showBar = (touch: boolean) => {
++    if (d.kind === 'chapter' && !ctx.menu.hidden) return hideBar();
+     const s = getSelection();
+     if (!s || s.isCollapsed || !s.rangeCount) return hideBar();
+     const range = s.getRangeAt(0);
+diff --git a/site/src/scripts/store.ts b/site/src/scripts/store.ts
+index 5008fb1..3b32ac0 100644
+--- a/site/src/scripts/store.ts
++++ b/site/src/scripts/store.ts
+@@ -101,7 +101,7 @@ export function setSpoilerLevel(key: string, level: number | null): void {
+ export function plainText(el: HTMLElement | null): string {
+   if (!el) return '';
+   const c = el.cloneNode(true) as HTMLElement;
+-  c.querySelectorAll('.fnref, .blk-act, .blk-cmt').forEach((x) => x.remove());
++  c.querySelectorAll('.fnref, .blk-act, .blk-menu-key, .blk-cmt').forEach((x) => x.remove());
+   // A formula is quoted as its TeX source: the rendered text of a fraction or matrix reads wrong.
+   c.querySelectorAll('.katex').forEach((k) => {
+     const tex = k.querySelector('annotation[encoding="application/x-tex"]')?.textContent?.trim();
+diff --git a/site/src/styles/reader.css b/site/src/styles/reader.css
+index 62e6940..eb61cb6 100644
+--- a/site/src/styles/reader.css
++++ b/site/src/styles/reader.css
+@@ -87,6 +87,17 @@
+ }
+ 
+ /* Paragraph action button */
++.reader[data-kind='chapter'] .blk { padding-right: 0; }
++.reader[data-kind='chapter'] .blk-cmt { display: none; }
++.chapter-menu-hint { color: var(--text-3); font-size: .85rem; margin: .5rem 0 0; }
++.blk-menu-key { position: absolute; inset-inline-start: 0; top: 0; }
++.blk-menu-key:not(:focus-visible) {
++  width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden;
++  clip-path: inset(50%); white-space: nowrap; pointer-events: none;
++}
++.blk-menu-key:focus-visible { z-index: 2; padding: .25rem .5rem; background: var(--bg-elev); color: var(--text); }
++.blk.press-tracking { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
++#blk-menu.chapter-actions { position: fixed; max-width: calc(100vw - 16px); overflow-y: auto; overscroll-behavior: contain; }
+ .blk-act {
+   position: absolute;
+   right: 0;

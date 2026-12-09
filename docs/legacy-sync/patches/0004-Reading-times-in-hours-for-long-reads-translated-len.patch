@@ -1,0 +1,235 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 12:45:05 +0000
+Subject: [PATCH 04/14] Reading times in hours for long reads; translated
+ length on fiction pages
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+minutesLabel() writes 约 N 分钟 under an hour, then half hours, then
+whole hours; charCount() writes the translated length. Used by cards,
+the reader byline, the remaining-time hint, previews and the fiction
+pages.
+
+Beta: 72f2f64
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0136hq8H3fPpXs2ZLBFdorrx
+---
+ site/src/components/PieceCard.astro       |  4 ++--
+ site/src/components/Reader.astro          |  4 ++--
+ site/src/lib/ui.test.ts                   | 23 +++++++++++++++++++++++
+ site/src/lib/ui.ts                        | 14 ++++++++++++++
+ site/src/pages/fiction/[work]/index.astro |  4 ++--
+ site/src/pages/fiction/index.astro        |  3 ++-
+ site/src/scripts/feed/cards/piece.ts      |  3 ++-
+ site/src/scripts/preview.ts               |  3 ++-
+ site/src/scripts/reader/progress.ts       |  3 ++-
+ 9 files changed, 51 insertions(+), 10 deletions(-)
+ create mode 100644 site/src/lib/ui.test.ts
+
+diff --git a/site/src/components/PieceCard.astro b/site/src/components/PieceCard.astro
+index e86962f..069d954 100644
+--- a/site/src/components/PieceCard.astro
++++ b/site/src/components/PieceCard.astro
+@@ -2,7 +2,7 @@
+ import Badges from './Badges.astro';
+ import Difficulty from './Difficulty.astro';
+ import type { Piece } from '../lib/content/types.ts';
+-import { formatDate, readingMinutes } from '../lib/ui.ts';
++import { formatDate, minutesLabel, readingMinutes } from '../lib/ui.ts';
+ 
+ interface Props {
+   piece: Piece;
+@@ -22,7 +22,7 @@ const { meta } = piece;
+     </div>
+     <p class="byline">
+       {meta.author && <span>{meta.author}</span>}
+-      <span>约 {readingMinutes(piece)} 分钟</span>
++      <span>{minutesLabel(readingMinutes(piece))}</span>
+       {meta.published && <time datetime={meta.published}>{formatDate(meta.published)}</time>}
+     </p>
+   </div>
+diff --git a/site/src/components/Reader.astro b/site/src/components/Reader.astro
+index 57019b8..4c4ca16 100644
+--- a/site/src/components/Reader.astro
++++ b/site/src/components/Reader.astro
+@@ -5,7 +5,7 @@ import Badges from './Badges.astro';
+ import Difficulty from './Difficulty.astro';
+ import type { Piece, SiteData } from '../lib/content/types.ts';
+ import { formatTime } from '../lib/content/blocks.ts';
+-import { formatDate, hostOf, names, readingMinutes } from '../lib/ui.ts';
++import { formatDate, hostOf, minutesLabel, names, readingMinutes } from '../lib/ui.ts';
+ import { SIGN_IN, SITE } from '../config.ts';
+ import { nextUp } from '../lib/next.ts';
+ 
+@@ -80,7 +80,7 @@ const upNext = nextUp(piece, data);
+         {meta.author && <span>作者：{meta.author}</span>}
+         {meta.translators.length > 0 && <span>翻译：{names(meta.translators)}</span>}
+         {meta.reviewers.length > 0 && <span>校对：{names(meta.reviewers)}</span>}
+-        {piece.zhChars > 0 && <span>约 {readingMinutes(piece)} 分钟</span>}
++        {piece.zhChars > 0 && <span>{minutesLabel(readingMinutes(piece))}</span>}
+       </p>
+       <div class="badges"><Difficulty piece={piece} /><Badges piece={piece} /><button type="button" class="save-btn" data-save-piece aria-pressed="false">☆ 收藏</button></div>
+       {meta.summary && <p class="summary">{meta.summary}</p>}
+diff --git a/site/src/lib/ui.test.ts b/site/src/lib/ui.test.ts
+new file mode 100644
+index 0000000..5cda63b
+--- /dev/null
++++ b/site/src/lib/ui.test.ts
+@@ -0,0 +1,23 @@
++import { describe, expect, it } from 'vitest';
++import { charCount, minutesLabel } from './ui.ts';
++
++describe('charCount', () => {
++  it('rounds short texts to hundreds and long ones to 万', () => {
++    expect(charCount(30)).toBe('约 100 字');
++    expect(charCount(4_830)).toBe('约 4800 字');
++    expect(charCount(12_345)).toBe('约 1.2 万字');
++    expect(charCount(30_000)).toBe('约 3 万字');
++    expect(charCount(330_512)).toBe('约 33 万字');
++  });
++});
++
++describe('minutesLabel', () => {
++  it('says minutes under an hour, then half hours, then whole hours', () => {
++    expect(minutesLabel(0)).toBe('约 1 分钟');
++    expect(minutesLabel(12)).toBe('约 12 分钟');
++    expect(minutesLabel(59)).toBe('约 59 分钟');
++    expect(minutesLabel(60)).toBe('约 1 小时');
++    expect(minutesLabel(100)).toBe('约 1.5 小时');
++    expect(minutesLabel(826)).toBe('约 14 小时');
++  });
++});
+diff --git a/site/src/lib/ui.ts b/site/src/lib/ui.ts
+index 1a91d47..59c5ebd 100644
+--- a/site/src/lib/ui.ts
++++ b/site/src/lib/ui.ts
+@@ -41,6 +41,20 @@ export function readingMinutes(piece: Piece): number {
+   return Math.max(1, Math.round(piece.zhChars / 400));
+ }
+ 
++/** A reading time as readers say it: 「约 12 分钟」, then half hours, then whole hours (「约 14 小时」). */
++export function minutesLabel(min: number): string {
++  if (min < 60) return `约 ${Math.max(1, Math.round(min))} 分钟`;
++  const h = min / 60;
++  return `约 ${h < 10 ? Math.round(h * 2) / 2 : Math.round(h)} 小时`;
++}
++
++/** A length in Chinese characters, rounded the way readers say it: 「约 4800 字」, 「约 33 万字」. */
++export function charCount(n: number): string {
++  if (n < 10_000) return `约 ${Math.max(100, Math.round(n / 100) * 100)} 字`;
++  const wan = n / 10_000;
++  return `约 ${wan < 10 ? Number(wan.toFixed(1)) : Math.round(wan)} 万字`;
++}
++
+ export function formatDate(d?: string): string {
+   if (!d) return '';
+   const m = d.match(/^(\d{4})-(\d{2})-(\d{2})/);
+diff --git a/site/src/pages/fiction/[work]/index.astro b/site/src/pages/fiction/[work]/index.astro
+index f2b407c..5c70fc9 100644
+--- a/site/src/pages/fiction/[work]/index.astro
++++ b/site/src/pages/fiction/[work]/index.astro
+@@ -1,7 +1,7 @@
+ ---
+ import Base from '../../../layouts/Base.astro';
+ import { getSiteData } from '../../../lib/content/load/index.ts';
+-import { STATUS_LABEL, names } from '../../../lib/ui.ts';
++import { STATUS_LABEL, charCount, names } from '../../../lib/ui.ts';
+ import Difficulty from '../../../components/Difficulty.astro';
+ 
+ export function getStaticPaths() {
+@@ -32,7 +32,7 @@ const translators = [...new Map(work.chapters.flatMap((c) => c.meta.translators)
+     </header>
+ 
+     <section class="section">
+-      <h2>目录 <span style="font-size:0.875rem;font-weight:400;color:var(--text-3)">已译 {work.chapters.length} 章 · {meta.status === 'complete' ? '原作已完结' : '原作连载中'}</span></h2>
++      <h2>目录 <span style="font-size:0.875rem;font-weight:400;color:var(--text-3)">已译 {work.chapters.length} 章 · {charCount(work.chapters.reduce((n, c) => n + c.zhChars, 0))} · {meta.status === 'complete' ? '原作已完结' : '原作连载中'}</span></h2>
+       <ol class="list" data-chapters={work.slug}>
+         {
+           work.chapters.map((c) => (
+diff --git a/site/src/pages/fiction/index.astro b/site/src/pages/fiction/index.astro
+index 0b81f15..a356fec 100644
+--- a/site/src/pages/fiction/index.astro
++++ b/site/src/pages/fiction/index.astro
+@@ -2,6 +2,7 @@
+ import Base from '../../layouts/Base.astro';
+ import Empty from '../../components/Empty.astro';
+ import { getSiteData } from '../../lib/content/load/index.ts';
++import { charCount } from '../../lib/ui.ts';
+ 
+ const data = getSiteData();
+ ---
+@@ -25,7 +26,7 @@ const data = getSiteData();
+               <div class="meta">
+                 {w.example && <span class="badge example">示例</span>}
+                 {w.meta.author && <span>{w.meta.author}</span>}
+-                <span>已译 {w.chapters.length} 章</span>
++                <span>已译 {w.chapters.length} 章 · {charCount(w.chapters.reduce((n, c) => n + c.zhChars, 0))}</span>
+                 <span>{w.meta.status === 'complete' ? '已完结' : '连载中'}</span>
+                 <span data-read-count />
+               </div>
+diff --git a/site/src/scripts/feed/cards/piece.ts b/site/src/scripts/feed/cards/piece.ts
+index 31fce8c..d03bcf2 100644
+--- a/site/src/scripts/feed/cards/piece.ts
++++ b/site/src/scripts/feed/cards/piece.ts
+@@ -1,6 +1,7 @@
+ import type { PieceCard } from '../../../lib/feed.ts';
+ import type { Difficulty } from '../../../lib/progression.ts';
+ import { difficultyRule } from '../../../lib/progression.ts';
++import { minutesLabel } from '../../../lib/ui.ts';
+ import { escapeHtml as esc } from '../../store.ts';
+ 
+ const KIND_LABEL = { article: '文章', chapter: '小说', episode: '播客' } as const;
+@@ -15,7 +16,7 @@ export function pieceCard(c: PieceCard, progress: Progress): string {
+     `<span class="fc-kind k-${c.kind}">${KIND_LABEL[c.kind]}</span>`,
+     c.parent ? esc(c.parent) : '',
+     c.kind === 'chapter' && c.num ? `第 ${c.num} 章` : '',
+-    `${c.min} 分钟`,
++    minutesLabel(c.min),
+   ].filter(Boolean);
+   const img = c.img
+     ? `<img class="fc-img" src="${esc(c.img.src)}" alt="${esc(c.img.alt)}" loading="lazy" decoding="async"${c.img.w ? ` width="${c.img.w}" height="${c.img.h}"` : ''} />`
+diff --git a/site/src/scripts/preview.ts b/site/src/scripts/preview.ts
+index b4a1a98..e7c8396 100644
+--- a/site/src/scripts/preview.ts
++++ b/site/src/scripts/preview.ts
+@@ -9,6 +9,7 @@
+ 
+ import type { PiecePreview } from '../lib/preview.ts';
+ import { previewPath } from '../lib/preview.ts';
++import { minutesLabel } from '../lib/ui.ts';
+ import { SIGN_IN } from '../config.ts';
+ import { hasRead } from './progress.ts';
+ import { escapeHtml as esc, getProgress } from './store.ts';
+@@ -85,7 +86,7 @@ export function pieceCard(p: PiecePreview): string {
+   const meta = [
+     `<span>${esc(kindLine(p))}</span>`,
+     p.author ? `<span>${esc(p.author)}</span>` : '',
+-    p.minutes ? `<span>约 ${p.minutes} 分钟</span>` : '',
++    p.minutes ? `<span>${minutesLabel(p.minutes)}</span>` : '',
+     `<span class="pv-diff d-${p.difficulty.d}" title="难度 ${p.difficulty.d}/5"><span aria-hidden="true">${'★'.repeat(p.difficulty.d)}<i>${'★'.repeat(5 - p.difficulty.d)}</i></span> ${esc(p.difficulty.label)}</span>`,
+   ].join('');
+   const opening = p.excerpt.length ? `<div class="pv-ex">${p.excerpt.map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : '';
+diff --git a/site/src/scripts/reader/progress.ts b/site/src/scripts/reader/progress.ts
+index f0026a5..a1ef2af 100644
+--- a/site/src/scripts/reader/progress.ts
++++ b/site/src/scripts/reader/progress.ts
+@@ -2,6 +2,7 @@ import type { NextItem } from '../../lib/next.ts';
+ import { activeSecondsNeeded } from '../../lib/progression.ts';
+ import { creditRead } from '../progress.ts';
+ import { initSettle } from '../settle.ts';
++import { minutesLabel } from '../../lib/ui.ts';
+ import { getProgress, markChapterRead, setProgress } from '../store.ts';
+ 
+ import type { ReaderContext } from './context.ts';
+@@ -95,7 +96,7 @@ export function init(ctx: ReaderContext) {
+     const pct = span > 0 ? Math.min(1, Math.max(0, -rect.top / span)) : 1;
+     bar.style.width = `${(pct * 100).toFixed(1)}%`;
+     if (!leftEl || minutes < 2) return;
+-    const text = pct < 0.02 ? '' : pct > 0.97 ? '读完了' : `剩约 ${Math.max(1, Math.ceil(minutes * (1 - pct)))} 分钟`;
++    const text = pct < 0.02 ? '' : pct > 0.97 ? '读完了' : `剩${minutesLabel(Math.max(1, Math.ceil(minutes * (1 - pct))))}`;
+     if (text !== leftText) leftEl.textContent = leftText = text;
+   };
+   window.addEventListener('scroll', onScroll, { passive: true });

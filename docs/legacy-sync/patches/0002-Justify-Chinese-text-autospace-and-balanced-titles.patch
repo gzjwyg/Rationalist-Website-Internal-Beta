@@ -1,0 +1,60 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 12:45:05 +0000
+Subject: [PATCH 02/14] Justify Chinese text, autospace and balanced titles
+
+Chinese body text is justified, the browser adds the thin space between
+Chinese and Latin letters or digits (text-autospace), titles wrap into
+even lines and running text avoids a last line of one or two characters.
+
+Beta: 72f2f64
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0136hq8H3fPpXs2ZLBFdorrx
+---
+ site/src/styles/global.css | 6 ++++++
+ site/src/styles/reader.css | 7 +++++++
+ 2 files changed, 13 insertions(+)
+
+diff --git a/site/src/styles/global.css b/site/src/styles/global.css
+index 76ae505..145b72c 100644
+--- a/site/src/styles/global.css
++++ b/site/src/styles/global.css
+@@ -130,6 +130,9 @@ body {
+   font-size: 1rem;
+   line-height: 1.7;
+   overflow-wrap: break-word;
++  /* A thin space between Chinese and Latin letters or digits, as 中文文案排版指北 (Chinese
++     copywriting guidelines) asks, drawn by the browser instead of typed into the text. */
++  text-autospace: normal;
+   /* The page fills at least the window, so on a short page the footer sits at the bottom
+      instead of halfway up the screen. */
+   min-height: 100svh;
+@@ -264,6 +267,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
+ .page-head { padding: 2.5rem 0 1.25rem; }
+ .page-head h1 { margin: 0 0 0.5rem; font-size: clamp(1.85rem, 1.45rem + 1.4vw, 2.4rem); line-height: 1.2; }
+ .page-head p { margin: 0; color: var(--text-2); max-width: 46rem; }
++/* Titles break into lines of even length; running text avoids a last line of one or two characters. */
++:is(.page-head h1, .piece-head h1, .hero-title, .card :is(h2, h3), .fc-title, .section > h2, .display) { text-wrap: balance; }
++:is(.page-head p, .piece-head .summary, .card p) { text-wrap: pretty; }
+ 
+ /* Display type: page and piece titles, card titles, section headings and the wordmark. No synthetic
+    bold: a CJK serif without a bold face (SimSun on Windows) stays regular instead of smearing. */
+diff --git a/site/src/styles/reader.css b/site/src/styles/reader.css
+index eb61cb6..b2b095a 100644
+--- a/site/src/styles/reader.css
++++ b/site/src/styles/reader.css
+@@ -57,6 +57,13 @@
+ 
+ .blocks { font-family: var(--reader-font); font-size: var(--reader-size); line-height: 1.85; }
+ .blk { position: relative; margin: 0 0 1.1em; padding-right: 1.9rem; }
++/* Chinese text set as W3C clreq (Requirements for Chinese Text Layout) and the heti stylesheet set
++   it: justified to both edges, space shared out between characters. Paragraphs avoid ending on a
++   lone character; headings break into even lines. English keeps a ragged right edge. */
++.blk > .zh { text-align: justify; text-justify: inter-character; }
++.blk > .zh :is(table, h2, h3, h4) { text-align: start; }
++.blk :is(p, li) { text-wrap: pretty; }
++.blk :is(h2, h3, h4) { text-wrap: balance; }
+ .blk > .zh > :first-child,
+ .blk > .en > :first-child { margin-top: 0; }
+ .blk > .zh > :last-child,

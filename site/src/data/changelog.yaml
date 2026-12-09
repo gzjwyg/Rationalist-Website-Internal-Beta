@@ -11,6 +11,16 @@
 #
 # 构建时会检查格式（src/lib/updates.ts），写错会停止构建并指出是哪一项。
 
+- date: 2026-12-09
+  id: 2026-12-faster-pages
+  title: 页面打开更快
+  summary: 页面和脚本压缩后传输，看过的页面再次打开时多数资源直接取自浏览器缓存。
+  changes:
+    - type: improved
+      text: 页面、样式和脚本压缩后传输。长篇小说的整部页面从约 3.2 MB 减为约 0.7 MB，文章页再次打开时传输的数据约减少六成。
+    - type: improved
+      text: 带版本号的样式和脚本在浏览器中缓存一年，其余文件未改动时不再重新下载。
+
 - date: 2026-12-08
   id: 2026-12-search-palette
   title: 随时可用的搜索面板

@@ -30,7 +30,9 @@ flowchart LR
 | 校对 | `gateway/proofreading.py`、`proofreading.js` | 绑定正文版本的逐句改稿与投票，以及读者一键标记的问题 |
 | 统计 | `gateway/visits.js`、`dashboard.py` | 确认可见页面打开事件，分开统计文章、小说章节和播客单集 |
 | 公开播放 | `gateway/public_episode.py`、`gateway/player/` | 输出公开栏目、专辑、单集页，处理音频定位和逐段高亮 |
+| 页面传输 | `gateway/server.py` 的 `reply()`、`file()` | 1 KB 以上的文本类响应（HTML、CSS、JS、JSON、SVG）按浏览器的 `Accept-Encoding` 用 gzip 压缩；音频、图片和 Pagefind 自带压缩的文件原样发送。`/_astro/` 带指纹的资源缓存一年，`/media/` 缓存一天，其余静态文件每次用 ETag 复核（未变时返回 304）；HTML 不缓存，因为每次打开都带新的访问凭据 |
 | 部署 | `beta.py`、`Dockerfile`、`compose.yaml`、`deploy/` | 连接独立的静态构建、译稿包和状态目录，提供同源 HTTP 服务 |
+| 同步到旧站 | `docs/legacy-sync/` | 把阅读前端的改动移植到 Rat-webs：按单元做好、用旧站检查验证过的补丁，套用脚本和逐步指南。网关和内测站删减的功能不移植 |
 
 ### 路由与身份
 

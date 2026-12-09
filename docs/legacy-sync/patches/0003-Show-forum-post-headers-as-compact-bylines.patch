@@ -1,0 +1,121 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 12:45:05 +0000
+Subject: [PATCH 03/14] Show forum-post headers as compact bylines
+
+A block that starts with an avatar image followed by a bold name (the
+header of a forum-style post, as in glowfic) is marked is-post and drawn
+as one line: a small avatar and the name.
+
+Beta: 72f2f64
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0136hq8H3fPpXs2ZLBFdorrx
+---
+ site/src/components/Reader.astro        |  2 +-
+ site/src/lib/content/load/piece.test.ts | 15 +++++++++++++++
+ site/src/lib/content/load/piece.ts      |  7 +++++++
+ site/src/lib/content/types.ts           |  3 +++
+ site/src/styles/reader.css              |  8 ++++++++
+ 5 files changed, 34 insertions(+), 1 deletion(-)
+ create mode 100644 site/src/lib/content/load/piece.test.ts
+
+diff --git a/site/src/components/Reader.astro b/site/src/components/Reader.astro
+index bbcf9e9..57019b8 100644
+--- a/site/src/components/Reader.astro
++++ b/site/src/components/Reader.astro
+@@ -179,7 +179,7 @@ const upNext = nextUp(piece, data);
+     <div class="blocks">
+       {
+         body.map((b) => (
+-          <section class:list={['blk', { 'no-en': !b.enHtml, 'is-fig': b.fig, 'is-head': b.heading }]} id={b.id} data-n={b.n} data-fp={b.fp} data-start={b.start}>
++          <section class:list={['blk', { 'no-en': !b.enHtml, 'is-fig': b.fig, 'is-head': b.heading, 'is-post': b.post }]} id={b.id} data-n={b.n} data-fp={b.fp} data-start={b.start}>
+             {b.start !== undefined && (
+               <button type="button" class="ts" data-seek={b.start} data-pagefind-ignore>
+                 {formatTime(b.start)}
+diff --git a/site/src/lib/content/load/piece.test.ts b/site/src/lib/content/load/piece.test.ts
+new file mode 100644
+index 0000000..824b444
+--- /dev/null
++++ b/site/src/lib/content/load/piece.test.ts
+@@ -0,0 +1,15 @@
++import { describe, expect, it } from 'vitest';
++import { isPostHead } from './piece.ts';
++
++describe('isPostHead', () => {
++  it('recognises a forum post that opens with an icon and a bold name', () => {
++    expect(isPostHead('![凯尔瑟姆](img/a1.jpg) **凯尔瑟姆** · 守序而混乱\n\n正文')).toBe(true);
++    expect(isPostHead('  ![](img/a1.jpg)**Keltham**')).toBe(true);
++  });
++
++  it('leaves figures, bold openings and ordinary paragraphs alone', () => {
++    expect(isPostHead('![一张图](img/fig.png)\n\n图注')).toBe(false);
++    expect(isPostHead('**注意**：这不是帖子。')).toBe(false);
++    expect(isPostHead('正文 ![图](img/a.png) **粗体**')).toBe(false);
++  });
++});
+diff --git a/site/src/lib/content/load/piece.ts b/site/src/lib/content/load/piece.ts
+index c1e7557..62bb877 100644
+--- a/site/src/lib/content/load/piece.ts
++++ b/site/src/lib/content/load/piece.ts
+@@ -60,6 +60,11 @@ function loadNotes(dir: string, blockCount: number, ctx: Ctx): Note[] {
+   return notes.sort((a, b) => a.block - b.block);
+ }
+ 
++/** Whether a block opens a forum post: an image, then a bold name (Block.post). */
++export function isPostHead(md: string): boolean {
++  return /^!\[[^\]]*\]\([^)\s]+\)\s*\*\*[^*\n]+\*\*/.test(md.trimStart());
++}
++
+ export function loadPiece(
+   dir: string,
+   kind: PieceKind,
+@@ -145,6 +150,7 @@ export function loadPiece(
+     const zhHtml = zh ? renderMarkdown(zh, ctx.zh, state, rich) : null;
+     const enHtml = en && !same ? renderMarkdown(en, ctx.en, state, rich) : null;
+     const heading = !def ? (zh ?? en ?? '').match(/^(#{2,4})\s/)?.[1].length : undefined;
++    const post = !def && isPostHead(zh ?? en ?? '');
+     const enText = en ? plainText(en) : '';
+     blocks.push({
+       id: `p-${i + 1}`,
+@@ -158,6 +164,7 @@ export function loadPiece(
+       fn: def ? { label: def.label, n: footnotes.get(def.label)! } : undefined,
+       fig: !!zhHtml?.startsWith('<figure') && !!enHtml?.startsWith('<figure'),
+       heading,
++      post: post || undefined,
+     });
+   }
+ 
+diff --git a/site/src/lib/content/types.ts b/site/src/lib/content/types.ts
+index b3cd399..e848806 100644
+--- a/site/src/lib/content/types.ts
++++ b/site/src/lib/content/types.ts
+@@ -72,6 +72,9 @@ export interface Block {
+   fig?: boolean;
+   /** Heading level (2–4) when the block is a section heading; feeds the table of contents. */
+   heading?: number;
++  /** Opens a post in forum-style fiction (Glowfic threads such as Planecrash): the speaker's icon,
++   *  then their name in bold, e.g. `![凯尔瑟姆](img/a1.jpg) **凯尔瑟姆** · 守序而混乱`. */
++  post?: boolean;
+ }
+ 
+ export interface TocEntry {
+diff --git a/site/src/styles/reader.css b/site/src/styles/reader.css
+index b2b095a..08ea8ed 100644
+--- a/site/src/styles/reader.css
++++ b/site/src/styles/reader.css
+@@ -71,6 +71,14 @@
+ .blk .en { font-family: Georgia, 'Times New Roman', var(--reader-font); line-height: 1.7; }
+ .blk h1, .blk h2, .blk h3, .blk h4 { line-height: 1.4; margin: 1.6em 0 0.4em; }
+ .blk h2 { font-size: 1.3em; }
++/* Forum-style fiction (Glowfic threads such as Planecrash): each post opens with the speaker's icon
++   and name (Block.post). Set as a byline with a small icon, as Glowfic and Discourse do, rather than
++   a full-size picture; a tap on the icon still opens it at full size. */
++.blk.is-post { margin-top: 2.4em; }
++.blk.is-post:first-child { margin-top: 0; }
++.blk.is-post > :is(.zh, .en) > p { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; color: var(--text-3); font-size: 0.875em; line-height: 1.45; text-align: start; }
++.blk.is-post > :is(.zh, .en) > p > img:first-child { flex: none; width: 2.75em; height: 2.75em; border-radius: 6px; object-fit: cover; background: var(--bg-soft); }
++.blk.is-post > :is(.zh, .en) > p > strong { color: var(--text); font-size: 1.07em; }
+ .blk h3 { font-size: 1.12em; }
+ .blk blockquote { margin: 0; padding: 0.1em 0 0.1em 1em; border-left: 3px solid var(--border); color: var(--text-2); }
+ .blk pre { overflow-x: auto; background: var(--bg-soft); padding: 0.75rem; border-radius: 8px; font-size: 0.85em; }

@@ -1,0 +1,64 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 12:45:05 +0000
+Subject: [PATCH 05/14] Show the piece title in the reading bar after the
+ heading scrolls away
+
+As the sticky header of Wikipedia's Vector 2022 skin does.
+
+Beta: 72f2f64
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0136hq8H3fPpXs2ZLBFdorrx
+---
+ site/src/components/Reader.astro    | 2 +-
+ site/src/scripts/reader/progress.ts | 6 ++++++
+ site/src/styles/reader.css          | 5 +++++
+ 3 files changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/site/src/components/Reader.astro b/site/src/components/Reader.astro
+index 4c4ca16..534988d 100644
+--- a/site/src/components/Reader.astro
++++ b/site/src/components/Reader.astro
+@@ -114,7 +114,7 @@ const upNext = nextUp(piece, data);
+           </div>
+         )
+       }
+-      <span class="spacer"></span>
++      <span class="spacer bar-title" data-bar-title aria-hidden="true">{meta.title}</span>
+       {
+         piece.toc.length > 0 && (
+           <button type="button" class="btn toc-btn" data-toc-open aria-expanded="false" aria-label="目录" title="目录">
+diff --git a/site/src/scripts/reader/progress.ts b/site/src/scripts/reader/progress.ts
+index a1ef2af..490bbd9 100644
+--- a/site/src/scripts/reader/progress.ts
++++ b/site/src/scripts/reader/progress.ts
+@@ -81,6 +81,12 @@ export function init(ctx: ReaderContext) {
+     { rootMargin: '0px 0px -40% 0px' },
+   );
+   blocks.forEach((b) => seen.observe(b));
++  const head = $<HTMLElement>('.piece-head h1', reader);
++  const barTitle = $<HTMLElement>('[data-bar-title]', reader);
++  if (head && barTitle)
++    new IntersectionObserver(([e]) => barTitle.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top < 0), {
++      rootMargin: '-120px 0px 0px 0px',
++    }).observe(head);
+   window.setInterval(commit, 3000);
+   document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && commit());
+   window.addEventListener('pagehide', commit);
+diff --git a/site/src/styles/reader.css b/site/src/styles/reader.css
+index 08ea8ed..d7edc9f 100644
+--- a/site/src/styles/reader.css
++++ b/site/src/styles/reader.css
+@@ -25,6 +25,11 @@
+ .reader-bar .seg button { font-size: 14px; padding: 5px 12px; }
+ .reader-bar .btn { font-size: 14px; padding: 4px 11px; }
+ .reader-bar .spacer { flex: 1; }
++/* The title joins the reading bar once the page heading has scrolled away, as the sticky header of
++   Wikipedia's Vector 2022 skin does. */
++.reader-bar .bar-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 0.35rem; color: var(--text-2); font-size: 13px; opacity: 0; transition: opacity 0.2s; }
++.reader-bar .bar-title.on { opacity: 1; }
++@media (prefers-reduced-motion: reduce) { .reader-bar .bar-title { transition: none; } }
+ .reader-bar .progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--accent); width: 0; transition: width 0.1s linear; }
+ @media (max-width: 720px) {
+   .reader-bar { top: var(--hdr, 5.6rem); }

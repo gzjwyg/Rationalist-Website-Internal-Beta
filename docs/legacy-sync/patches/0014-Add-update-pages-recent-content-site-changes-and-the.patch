@@ -1,0 +1,1050 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 12:45:06 +0000
+Subject: [PATCH 14/14] Add update pages: recent content, site changes and the
+ roadmap
+
+/updates/ lists new and revised pieces by day (from published / updated
+in meta.yaml) together with site changes; /updates/features/ is the
+changelog (src/data/changelog.yaml); /updates/roadmap/ the plan
+(src/data/roadmap.yaml) in two tracks, feature and content. Both YAML
+files are checked at build time. Linked from the footer.
+
+The changelog is written for this site. The roadmap is the project's
+plan as the beta shows it: the owner should confirm it.
+
+Beta: 5348e73, 308a208, 043d973, d0116bb
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0136hq8H3fPpXs2ZLBFdorrx
+---
+ site/src/components/UpdateDay.astro         |  44 ++++
+ site/src/components/UpdatesNav.astro        |  25 ++
+ site/src/data/changelog.yaml                |  50 ++++
+ site/src/data/roadmap.yaml                  |  43 ++++
+ site/src/data/updates.ts                    |   7 +
+ site/src/layouts/Base.astro                 |   2 +
+ site/src/lib/ui.ts                          |   3 +
+ site/src/lib/updates.test.ts                | 122 ++++++++++
+ site/src/lib/updates.ts                     | 250 ++++++++++++++++++++
+ site/src/pages/updates/features/index.astro |  71 ++++++
+ site/src/pages/updates/index.astro          | 135 +++++++++++
+ site/src/pages/updates/roadmap/index.astro  | 119 ++++++++++
+ site/src/styles/global.css                  |  10 +-
+ 13 files changed, 880 insertions(+), 1 deletion(-)
+ create mode 100644 site/src/components/UpdateDay.astro
+ create mode 100644 site/src/components/UpdatesNav.astro
+ create mode 100644 site/src/data/changelog.yaml
+ create mode 100644 site/src/data/roadmap.yaml
+ create mode 100644 site/src/data/updates.ts
+ create mode 100644 site/src/lib/updates.test.ts
+ create mode 100644 site/src/lib/updates.ts
+ create mode 100644 site/src/pages/updates/features/index.astro
+ create mode 100644 site/src/pages/updates/index.astro
+ create mode 100644 site/src/pages/updates/roadmap/index.astro
+
+diff --git a/site/src/components/UpdateDay.astro b/site/src/components/UpdateDay.astro
+new file mode 100644
+index 0000000..70777f9
+--- /dev/null
++++ b/site/src/components/UpdateDay.astro
+@@ -0,0 +1,44 @@
++---
++import { formatDate } from '../lib/ui.ts';
++interface Props { date: string; headlines: { title: string; kind?: string }[] }
++const { date, headlines } = Astro.props;
++---
++<details class="update-day" data-day id={`day-${date}`}>
++  <summary>
++    <time datetime={date}>{formatDate(date)}</time><span data-day-count>{headlines.length} 项</span><span class="day-arrow" aria-hidden="true">⌄</span>
++    <span class="day-titles">{headlines.map(h => <strong data-headline data-kind={h.kind}>{h.title}</strong>)}</span>
++  </summary>
++  <slot />
++</details>
++<style>
++  /* Days on a timeline, as Primer's Timeline (GitHub's design system) draws activity: a thin rail
++     with a dot per day, filled for the day that is open. */
++  details { position: relative; padding-left: 1.75rem; background: linear-gradient(var(--border), var(--border)) 5px 0 / 2px 100% no-repeat; }
++  details:first-of-type { background-position: 5px 1.6rem; }
++  details:last-of-type { background-size: 2px 1.6rem; }
++  details:only-of-type { background: none; }
++  summary::before { content: ''; position: absolute; left: 0; top: calc(1.6rem - 6px); width: 12px; height: 12px; box-sizing: border-box; border: 2px solid var(--text-3); border-radius: 50%; background: var(--bg); transition: background-color 0.15s, border-color 0.15s; }
++  summary:hover::before { border-color: var(--accent); }
++  details[open] > summary::before { border-color: var(--accent); background: var(--accent); }
++  details[hidden] { display: none; }
++  summary { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .22rem .65rem; padding: .9rem 0; cursor: pointer; list-style: none; }
++  summary::-webkit-details-marker { display: none; }
++  summary time { font-size: .85rem; color: var(--text-2); }
++  .day-titles { grid-column: 1 / -1; display:grid; gap:.18rem; min-width:0; }
++  .day-titles strong { font:600 1.1rem/1.5 var(--font-display); overflow-wrap:anywhere; }
++  .day-titles [hidden] { display:none; }
++  [data-day-count] { margin-inline-start: auto; font-size: .875rem; color: var(--text-2); }
++  .day-arrow { display: inline-flex; align-items: center; justify-content: center; width: 1.4rem; }
++  details[open] .day-arrow { transform: rotate(180deg); }
++  details:target { scroll-margin-top: calc(var(--hdr, 56px) + 1rem); }
++</style>
++<script>
++  function reveal() {
++    if (!location.hash) return;
++    const target = document.getElementById(location.hash.slice(1));
++    const group = target?.closest<HTMLDetailsElement>('details[data-day]');
++    if (target && group) { group.open = true; target.scrollIntoView(); }
++  }
++  reveal();
++  window.addEventListener('hashchange', reveal);
++</script>
+diff --git a/site/src/components/UpdatesNav.astro b/site/src/components/UpdatesNav.astro
+new file mode 100644
+index 0000000..fa5c510
+--- /dev/null
++++ b/site/src/components/UpdatesNav.astro
+@@ -0,0 +1,25 @@
++---
++// The three parts of 「更新」 as tabs, shared by pages/updates/**.
++interface Props {
++  current: 'content' | 'features' | 'roadmap';
++}
++const { current } = Astro.props;
++const TABS = [
++  { id: 'content', href: '/updates/', label: '更新总览' },
++  { id: 'features', href: '/updates/features/', label: '功能更新' },
++  { id: 'roadmap', href: '/updates/roadmap/', label: '路线图' },
++] as const;
++---
++
++<nav class="upd-tabs" aria-label="更新">
++  {TABS.map((t) => <a href={t.href} aria-current={t.id === current ? 'page' : undefined}>{t.label}</a>)}
++</nav>
++
++<style>
++  .upd-tabs { display: flex; gap: 1.5rem; margin: 2.5rem 0 0; border-bottom: 1px solid var(--border); font-size: 0.9375rem; overflow-x: auto; scrollbar-width: none; }
++  .upd-tabs a { position: relative; padding: 0 0 0.7rem; color: var(--text-3); text-decoration: none; white-space: nowrap; }
++  .upd-tabs a:hover { color: var(--text); }
++  .upd-tabs a[aria-current='page'] { color: var(--text); }
++  .upd-tabs a[aria-current='page']::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 1.5px; background: currentColor; }
++  .upd-tabs + :global(.page-head) { padding-top: 2rem; }
++</style>
+diff --git a/site/src/data/changelog.yaml b/site/src/data/changelog.yaml
+new file mode 100644
+index 0000000..b442192
+--- /dev/null
++++ b/site/src/data/changelog.yaml
+@@ -0,0 +1,50 @@
++# 功能更新（/updates/features/）
++#
++# 每次读者能感觉到的功能变化写一项，最新的放在最上面。内容的新增和修订不用写在这里：
++# 「最近更新」页会按文章、章节和单集的 published / updated 日期自动列出。
++#
++#   date:     YYYY-MM-DD
++#   id:       链接锚点，小写字母、数字和连字符，写好后不要再改
++#   title:    一句话标题
++#   summary:  可选，一两句说明
++#   changes:  每条一个 { type, text }，type 为 new（新增）/ improved（改进）/ fixed（修复）/ removed（移除）
++#
++# 构建时会检查格式（src/lib/updates.ts），写错会停止构建并指出是哪一项。
++
++- date: 2026-12-09
++  id: 2026-12-search-and-shelves
++  title: 搜索面板、分类书架和更新页
++  summary: 在任何页面按 / 或 ⌘K（Windows 上是 Ctrl+K），或点页首的搜索框，就能边输入边搜索；文库和小说分类上架；网站的变化和计划集中在「最近更新」。
++  changes:
++    - type: new
++      text: 搜索面板按术语、文章、小说、播客分组显示结果，可以用 ↑ ↓ 选择、回车打开、Esc 关闭；没输入时列出最近的搜索。手机上全屏显示。
++    - type: new
++      text: 文库分为「AI 相关」和「日常」两类，小说按原作篇幅分为短篇、中篇和长篇，都可以用标签切换。
++    - type: new
++      text: 「最近更新」按日期列出新发布和修订的内容，「功能更新」记录网站的变化，「路线图」列出接下来的计划。入口在页脚。
++    - type: improved
++      text: 正文里的链接按去向用颜色区分：本站译文为蓝色，外部链接为紫色并带 ↗，术语为绿色点线。阅读设置和「关于」页有说明。
++    - type: improved
++      text: 播客文字稿按时间分段折叠，播放时自动展开正在播放的一段。
++    - type: improved
++      text: 授权说明附上来源和许可条款的链接。
++
++- date: 2026-12-09
++  id: 2026-12-reading-typography
++  title: 中文排版和长篇阅读体验改进
++  summary: 参照中文排版规范和成熟开源项目的做法，整理正文排版、论坛体小说和阅读栏。
++  changes:
++    - type: improved
++      text: 中文正文两端对齐，汉字与英文、数字之间自动留出间距，段落末行不再只剩一两个字，标题换行更均匀。
++    - type: improved
++      text: 论坛体小说的每帖开头改为小头像加角色名的一行，不再占满一屏。
++    - type: improved
++      text: 读过标题后，顶部阅读栏显示当前文章或章节的标题。
++    - type: improved
++      text: 一小时以上的阅读时间以小时计，小说页显示已译字数。
++    - type: new
++      text: 文章小标题左侧悬停时出现 #，点一下即跳到该节并复制链接；手机上「上一章 / 下一章」上下排列。
++    - type: improved
++      text: 搜索结果的摘要直接从正文开始，不再先列出作者、译者和阅读时间。
++    - type: new
++      text: 小说章节可以长按段落打开段落菜单；新增「待核对」翻译状态。
+diff --git a/site/src/data/roadmap.yaml b/site/src/data/roadmap.yaml
+new file mode 100644
+index 0000000..ad62879
+--- /dev/null
++++ b/site/src/data/roadmap.yaml
+@@ -0,0 +1,43 @@
++updated: 2026-12-07
++items:
++  - id: ten-fiction-works
++    title: 上新十篇理性小说
++    stage: now
++    track: content
++    area: 小说
++    summary: 在小说区陆续发布十篇理性小说。
++
++  - id: reading-polish
++    title: 完善阅读和校对，修复现有缺陷
++    stage: now
++    track: feature
++    area: 阅读与校对
++    summary: 优先补齐阅读、逐句校对必需的操作，修复内测中已发现的问题。
++
++  - id: five-longer-works
++    title: 上新五部中长篇理性小说
++    stage: next
++    track: content
++    area: 小说
++    summary: 引入五部适合分章连续阅读的中长篇理性小说。
++
++  - id: new-content-modules
++    title: 新增内容模块
++    stage: next
++    track: feature
++    area: 网站功能
++    summary: 为新的内容类型增加对应的浏览和阅读入口。
++
++  - id: hpmor-comic
++    title: 上线《哈利·波特与理性之道》漫画汉化版
++    stage: later
++    track: content
++    area: 漫画
++    summary: 发布这部作品的中文漫画版本。
++
++  - id: future-features
++    title: 长期功能待定
++    stage: later
++    track: feature
++    area: 网站功能
++    summary: 具体功能尚待确定。
+diff --git a/site/src/data/updates.ts b/site/src/data/updates.ts
+new file mode 100644
+index 0000000..36c39c7
+--- /dev/null
++++ b/site/src/data/updates.ts
+@@ -0,0 +1,7 @@
++// The changelog and roadmap, checked when the site is built (lib/updates.ts says what is allowed).
++import changelog from './changelog.yaml';
++import roadmap from './roadmap.yaml';
++import { parseChangelog, parseRoadmap } from '../lib/updates.ts';
++
++export const CHANGELOG = parseChangelog(changelog, 'src/data/changelog.yaml');
++export const ROADMAP = parseRoadmap(roadmap, 'src/data/roadmap.yaml');
+diff --git a/site/src/layouts/Base.astro b/site/src/layouts/Base.astro
+index 093c87b..cf65e55 100644
+--- a/site/src/layouts/Base.astro
++++ b/site/src/layouts/Base.astro
+@@ -130,6 +130,8 @@ const skillsLive = liveSkills(getSiteData()).join(' ');
+         <nav aria-label="页脚">
+           <a href="/about/">关于本站</a>
+           <a href="/about/#status">翻译状态说明</a>
++          <a href="/updates/">最近更新</a>
++          <a href="/updates/roadmap/">路线图</a>
+           <a href="/glossary/">术语表</a>
+           <a href="/me/">我的进度</a>
+           {SIGN_IN && <a href="/requests/">翻译请求</a>}
+diff --git a/site/src/lib/ui.ts b/site/src/lib/ui.ts
+index 59c5ebd..8038fa8 100644
+--- a/site/src/lib/ui.ts
++++ b/site/src/lib/ui.ts
+@@ -1,6 +1,7 @@
+ // Display helpers shared by pages and components (build time only).
+ 
+ import type { Person, Piece, Status } from './content/types.ts';
++import type { PieceKind } from './content/kinds.ts';
+ 
+ export const STATUS_LABEL: Record<Status, string> = {
+   machine_draft: '机翻草稿',
+@@ -16,6 +17,8 @@ export const STATUS_HELP: Record<Status, string> = {
+   unverified: '所提供的译本未注明校对情况。',
+ };
+ 
++export const KIND_LABEL: Record<PieceKind, string> = { article: '文章', chapter: '小说', episode: '播客' };
++
+ export const DIR_STATUS_LABEL: Record<string, string> = {
+   complete: '已完结',
+   ongoing: '连载中',
+diff --git a/site/src/lib/updates.test.ts b/site/src/lib/updates.test.ts
+new file mode 100644
+index 0000000..21d6903
+--- /dev/null
++++ b/site/src/lib/updates.test.ts
+@@ -0,0 +1,122 @@
++import { describe, expect, it } from 'vitest';
++import type { Piece, Show, Work } from './content/types.ts';
++import { byDay, byMonth, byStage, chapterRange, contentUpdates, dayLabel, latestPieces, monthLabel, parseChangelog, parseRoadmap } from './updates.ts';
++import { CHANGELOG, ROADMAP } from '../data/updates.ts';
++
++const piece = (key: string, kind: Piece['kind'], meta: Partial<Piece['meta']>) =>
++  ({ key, kind, url: `/${key}/`, meta: { title: key, title_en: '', status: 'reviewed', translators: [], reviewers: [], topics: [], rights: 'x', ...meta } }) as Piece;
++
++function site(pieces: Piece[], works: Work[] = [], shows: Show[] = []) {
++  return { pieces: new Map(pieces.map((p) => [p.key, p])), works, shows };
++}
++
++describe('content updates', () => {
++  const a = piece('library/a', 'article', { published: '2026-10-01', updated: '2026-11-20' });
++  const b = piece('library/b', 'article', { published: '2026-10-05' });
++  const c1 = piece('fiction/w/001', 'chapter', { number: 1, published: '2026-10-03' });
++  const c3 = piece('fiction/w/003', 'chapter', { number: 3, published: '2026-10-03' });
++  const c2 = piece('fiction/w/002', 'chapter', { number: 2, published: '2026-10-03' });
++  const c4 = piece('fiction/w/004', 'chapter', { number: 4, published: '2026-10-08' });
++  const e = piece('podcasts/s/1', 'episode', { published: '2026-10-05' });
++  const undated = piece('library/u', 'article', {});
++  const work = { slug: 'w', url: '/fiction/w/', meta: { title: '作品' }, chapters: [c1, c2, c3, c4] } as unknown as Work;
++  const show = { slug: 's', url: '/podcasts/s/', meta: { title: '节目' }, episodes: [e] } as unknown as Show;
++  const list = contentUpdates(site([a, b, c3, c1, c2, c4, e, undated], [work], [show]));
++
++  it('lists new and revised pieces newest first, and leaves out undated ones', () => {
++    expect(list.map((u) => [u.date, u.type, u.url])).toEqual([
++      ['2026-11-20', 'updated', '/library/a/'],
++      ['2026-10-08', 'new', '/fiction/w/004/'],
++      ['2026-10-05', 'new', '/library/b/'],
++      ['2026-10-05', 'new', '/podcasts/s/1/'],
++      ['2026-10-03', 'new', '/fiction/w/001/'],
++      ['2026-10-01', 'new', '/library/a/'],
++    ]);
++  });
++
++  it('groups all content kinds on the same calendar day', () => {
++    const rows = byDay(list);
++    expect(rows.map(r => r.date)).toEqual(['2026-11-20','2026-10-08','2026-10-05','2026-10-03','2026-10-01']);
++    expect(rows[2].items.map(item => item.kind)).toEqual(['article','episode']);
++  });
++
++  it('folds a day of chapters into one entry that links to the first and names its work', () => {
++    const day = list.find((u) => u.date === '2026-10-03')!;
++    expect(day).toMatchObject({ kind: 'chapter', group: '作品', chapters: [1, 2, 3], url: '/fiction/w/001/' });
++    expect(list.find((u) => u.kind === 'episode')?.group).toBe('节目');
++  });
++
++  it('does not count an update on the day of publication twice', () => {
++    const same = piece('library/s', 'article', { published: '2026-10-01', updated: '2026-10-01' });
++    expect(contentUpdates(site([same])).map((u) => u.type)).toEqual(['new']);
++  });
++
++  it('picks the newest pieces of every kind for the home page', () => {
++    expect(latestPieces(site([a, b, c1, e, undated]), 3).map((p) => p.key)).toEqual(['library/b', 'podcasts/s/1', 'fiction/w/001']);
++  });
++
++  it('groups dated entries by month and labels the months', () => {
++    expect(byMonth(list).map((g) => [g.month, g.items.length])).toEqual([['2026-11', 1], ['2026-10', 5]]);
++    expect(monthLabel('2026-03')).toBe('2026 年 3 月');
++    expect(dayLabel('2026-03-09')).toBe('3月9日');
++  });
++
++  it('names a run of chapters compactly', () => {
++    expect(chapterRange([4])).toBe('第 4 章');
++    expect(chapterRange([3, 1, 2, 5, 7, 8])).toBe('第 1–3、5、7–8 章');
++  });
++});
++
++describe('changelog', () => {
++  const ok = { date: '2026-12-05', id: 'a-release', title: '标题', changes: [{ type: 'new', text: '内容' }] };
++
++  it('accepts dates written as dates or as strings', () => {
++    expect(parseChangelog([{ ...ok, date: new Date('2026-12-05T00:00:00Z') }])[0].date).toBe('2026-12-05');
++    expect(parseChangelog([ok])[0]).toEqual(ok);
++  });
++
++  it.each([
++    [[{ ...ok, date: '12/05' }], /date/],
++    [[{ ...ok, id: 'Bad ID' }], /id/],
++    [[ok, ok], /重复/],
++    [[{ ...ok, changes: [] }], /changes/],
++    [[{ ...ok, changes: [{ type: 'added', text: 'x' }] }], /type/],
++    [[{ ...ok, extra: 1 }], /未知字段/],
++    [[{ ...ok, id: 'older', date: '2026-01-01' }, ok], /从新到旧/],
++    [{}, /列表/],
++  ])('refuses a malformed changelog %#', (raw, message) => {
++    expect(() => parseChangelog(raw)).toThrow(message);
++  });
++});
++
++describe('roadmap', () => {
++  const item = { id: 'x', title: '事项', stage: 'now', track: 'feature', area: '阅读', summary: '说明' };
++
++  it('keeps file order within each stage', () => {
++    const r = parseRoadmap({ updated: '2026-12-05', items: [item, { ...item, id: 'y', stage: 'later' }, { ...item, id: 'z' }] });
++    expect(Object.fromEntries(Object.entries(byStage(r.items)).map(([k, v]) => [k, v.map((i) => i.id)]))).toEqual({ now: ['x', 'z'], next: [], later: ['y'] });
++  });
++
++  it.each([
++    [{ items: [] }, /updated/],
++    [{ updated: '2026-12-05', items: [{ ...item, stage: 'soon' }] }, /stage/],
++    [{ updated: '2026-12-05', items: [{ ...item, track: undefined }] }, /track/],
++    [{ updated: '2026-12-05', items: [{ ...item, track: 'docs' }] }, /track/],
++    [{ updated: '2026-12-05', items: [{ ...item, summary: ' ' }] }, /summary/],
++    [{ updated: '2026-12-05', items: [item, item] }, /重复/],
++  ])('refuses a malformed roadmap %#', (raw, message) => {
++    expect(() => parseRoadmap(raw)).toThrow(message);
++  });
++});
++
++describe('the site’s own changelog and roadmap', () => {
++  it('parse, and every roadmap stage has something in it', () => {
++    expect(CHANGELOG.length).toBeGreaterThan(0);
++    const stages = byStage(ROADMAP.items);
++    expect(stages.now.length && stages.next.length && stages.later.length).toBeTruthy();
++  });
++
++  it('plan both features and content', () => {
++    expect(new Set(ROADMAP.items.map((i) => i.track))).toEqual(new Set(['feature', 'content']));
++  });
++});
+diff --git a/site/src/lib/updates.ts b/site/src/lib/updates.ts
+new file mode 100644
+index 0000000..4614ab0
+--- /dev/null
++++ b/site/src/lib/updates.ts
+@@ -0,0 +1,250 @@
++// 「更新」: what changed on the site, in three parts (pages/updates/):
++//
++//   - 内容更新: new and revised pieces, derived at build time from `published` / `updated` in the
++//     content's meta.yaml. Nothing to maintain by hand.
++//   - 功能更新: the changelog, kept in src/data/changelog.yaml, newest first.
++//   - 路线图: the long-term plan, kept in src/data/roadmap.yaml, as now / next / later, in two
++//     tracks like the updates themselves: 功能 (what the site does) and 内容 (what there is to read).
++//
++// Both YAML files are checked here when the site is built: a malformed entry stops the build with a
++// message naming the entry, instead of silently disappearing from the page.
++
++import type { Piece, SiteData } from './content/types.ts';
++
++// ---- content updates ----------------------------------------------------------------------------
++
++export type ContentKind = Piece['kind'];
++
++export interface ContentUpdate {
++  /** YYYY-MM-DD. */
++  date: string;
++  type: 'new' | 'updated';
++  kind: ContentKind;
++  title: string;
++  titleEn?: string;
++  url: string;
++  /** The work or show a chapter or episode belongs to. */
++  group?: string;
++  /** Several chapters of one work published the same day are one entry: their numbers. */
++  chapters?: number[];
++  summary?: string;
++  status: Piece['meta']['status'];
++}
++
++const day = (d?: string) => d?.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
++
++/** Every new or revised piece, newest first. Chapters of one work on one day are folded together. */
++export function contentUpdates(data: Pick<SiteData, 'pieces' | 'works' | 'shows'>): ContentUpdate[] {
++  const owner = new Map<string, string>();
++  for (const w of data.works) for (const c of w.chapters) owner.set(c.key, w.meta.title);
++  for (const s of data.shows) for (const e of s.episodes) owner.set(e.key, s.meta.title);
++  const entry = (p: Piece, date: string, type: ContentUpdate['type']): ContentUpdate => ({
++    date,
++    type,
++    kind: p.kind,
++    title: p.meta.title,
++    ...(p.meta.title_en ? { titleEn: p.meta.title_en } : {}),
++    url: p.url,
++    ...(owner.has(p.key) ? { group: owner.get(p.key) } : {}),
++    ...(p.meta.summary ? { summary: p.meta.summary } : {}),
++    status: p.meta.status,
++  });
++
++  const out: ContentUpdate[] = [];
++  // New chapters by day and work, folded into one entry that links to the first of them.
++  const chapterDays = new Map<string, { date: string; chapters: Piece[] }>();
++  for (const p of data.pieces.values()) {
++    const published = day(p.meta.published);
++    const updated = day(p.meta.updated);
++    if (published && p.kind === 'chapter' && p.meta.number !== undefined) {
++      const key = `${published}|${owner.get(p.key) ?? p.key}`;
++      const same = chapterDays.get(key) ?? { date: published, chapters: [] };
++      same.chapters.push(p);
++      chapterDays.set(key, same);
++    } else if (published) out.push(entry(p, published, 'new'));
++    if (updated && (!published || updated > published)) out.push(entry(p, updated, 'updated'));
++  }
++  for (const { date, chapters } of chapterDays.values()) {
++    chapters.sort((a, b) => a.meta.number! - b.meta.number!);
++    out.push({ ...entry(chapters[0], date, 'new'), chapters: chapters.map((c) => c.meta.number!) });
++  }
++  return out.sort((a, b) => b.date.localeCompare(a.date) || (a.type === b.type ? 0 : a.type === 'new' ? -1 : 1) || a.title.localeCompare(b.title, 'zh'));
++}
++
++/** The newest pieces, for the home page: articles, chapters and episodes alike. */
++export function latestPieces(data: Pick<SiteData, 'pieces'>, n: number): Piece[] {
++  return [...data.pieces.values()]
++    .filter((p) => day(p.meta.published))
++    .sort((a, b) => day(b.meta.published)!.localeCompare(day(a.meta.published)!) || a.meta.title.localeCompare(b.meta.title, 'zh'))
++    .slice(0, n);
++}
++
++/** [1, 2, 3, 5] → "第 1–3、5 章": the chapters of one folded entry. */
++export function chapterRange(numbers: number[]): string {
++  const sorted = [...new Set(numbers)].sort((a, b) => a - b);
++  const runs: string[] = [];
++  for (let i = 0; i < sorted.length; ) {
++    let j = i;
++    while (j + 1 < sorted.length && sorted[j + 1] === sorted[j] + 1) j++;
++    runs.push(j > i ? `${sorted[i]}–${sorted[j]}` : String(sorted[i]));
++    i = j + 1;
++  }
++  return `第 ${runs.join('、')} 章`;
++}
++
++/** "2026-10-03" → "10月3日". */
++export function dayLabel(date: string): string {
++  return `${Number(date.slice(5, 7))}月${Number(date.slice(8, 10))}日`;
++}
++
++/** "2026-10" → "2026 年 10 月": the month headings of the update lists. */
++export function monthLabel(date: string): string {
++  const [y, m] = date.split('-');
++  return `${y} 年 ${Number(m)} 月`;
++}
++
++/** Group dated entries by month, keeping their order. */
++export function byMonth<T extends { date: string }>(list: T[]): { month: string; items: T[] }[] {
++  const groups: { month: string; items: T[] }[] = [];
++  for (const item of list) {
++    const month = item.date.slice(0, 7);
++    if (groups.at(-1)?.month !== month) groups.push({ month, items: [] });
++    groups.at(-1)!.items.push(item);
++  }
++  return groups;
++}
++
++/** Entries are already ordered newest first by contentUpdates or parseChangelog. */
++export function byDay<T extends { date: string }>(items: T[]): { date: string; items: T[] }[] {
++  const days = new Map<string, T[]>();
++  for (const item of items) {
++    if (!days.has(item.date)) days.set(item.date, []);
++    days.get(item.date)!.push(item);
++  }
++  return Array.from(days, ([date, items]) => ({ date, items }));
++}
++
++// ---- changelog ------------------------------------------------------------------------------------
++
++export const CHANGE_TYPES = ['new', 'improved', 'fixed', 'removed'] as const;
++export type ChangeType = (typeof CHANGE_TYPES)[number];
++export const CHANGE_LABEL: Record<ChangeType, string> = { new: '新增', improved: '改进', fixed: '修复', removed: '移除' };
++
++export interface Release {
++  /** YYYY-MM-DD. */
++  date: string;
++  /** Stable anchor for links: #<id>. */
++  id: string;
++  title: string;
++  summary?: string;
++  changes: { type: ChangeType; text: string }[];
++}
++
++// ---- roadmap --------------------------------------------------------------------------------------
++
++export const STAGES = ['now', 'next', 'later'] as const;
++export type Stage = (typeof STAGES)[number];
++export const STAGE_LABEL: Record<Stage, string> = { now: '短期', next: '中期', later: '长期' };
++
++export const TRACKS = ['feature', 'content'] as const;
++export type Track = (typeof TRACKS)[number];
++export const TRACK_LABEL: Record<Track, string> = { feature: '功能', content: '内容' };
++
++export interface RoadmapItem {
++  id: string;
++  title: string;
++  stage: Stage;
++  /** 功能: the site and its tools. 内容: translations, the glossary, guides. */
++  track: Track;
++  area: string;
++  summary: string;
++  /** What it waits for, or why it is not sooner. */
++  note?: string;
++}
++
++export interface Roadmap {
++  /** YYYY-MM-DD: when the plan was last reviewed. */
++  updated: string;
++  items: RoadmapItem[];
++}
++
++// ---- validation -----------------------------------------------------------------------------------
++
++const DATE = /^\d{4}-\d{2}-\d{2}$/;
++const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
++
++const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
++/** YAML reads an unquoted 2026-12-05 as a Date; the files may write dates either way. */
++const dateOf = (v: unknown): string | undefined =>
++  v instanceof Date && !Number.isNaN(v.getTime()) ? v.toISOString().slice(0, 10) : typeof v === 'string' && DATE.test(v) ? v : undefined;
++const text = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
++
++function unknownKeys(o: Record<string, unknown>, allowed: string[], where: string) {
++  const extra = Object.keys(o).filter((k) => !allowed.includes(k));
++  if (extra.length) throw new Error(`${where}：未知字段 ${extra.join('、')}（可用：${allowed.join('、')}）`);
++}
++
++export function parseChangelog(raw: unknown, file = 'changelog.yaml'): Release[] {
++  if (!Array.isArray(raw)) throw new Error(`${file}：应为一个列表，每项是一次更新`);
++  const seen = new Set<string>();
++  const releases = raw.map((r, i): Release => {
++    const where = `${file} 第 ${i + 1} 项`;
++    if (!isObj(r)) throw new Error(`${where}：应为一个对象`);
++    unknownKeys(r, ['date', 'id', 'title', 'summary', 'changes'], where);
++    const date = dateOf(r.date);
++    if (!date) throw new Error(`${where}：date 应为 YYYY-MM-DD`);
++    const id = text(r.id);
++    if (!id || !ID.test(id)) throw new Error(`${where}：id 应为小写字母、数字和连字符，例如 2026-12-redesign`);
++    if (seen.has(id)) throw new Error(`${where}：id "${id}" 重复`);
++    seen.add(id);
++    const title = text(r.title);
++    if (!title) throw new Error(`${where}：缺少 title`);
++    if (r.summary !== undefined && !text(r.summary)) throw new Error(`${where}：summary 应为非空文字`);
++    if (!Array.isArray(r.changes) || !r.changes.length) throw new Error(`${where}：changes 应为非空列表`);
++    const changes = r.changes.map((c, j) => {
++      const at = `${where} changes 第 ${j + 1} 条`;
++      if (!isObj(c)) throw new Error(`${at}：应写成 { type, text }`);
++      unknownKeys(c, ['type', 'text'], at);
++      if (!CHANGE_TYPES.includes(c.type as ChangeType)) throw new Error(`${at}：type 应为 ${CHANGE_TYPES.join(' / ')}`);
++      const t = text(c.text);
++      if (!t) throw new Error(`${at}：缺少 text`);
++      return { type: c.type as ChangeType, text: t };
++    });
++    return { date, id, title, ...(text(r.summary) ? { summary: text(r.summary) } : {}), changes };
++  });
++  for (let i = 1; i < releases.length; i++)
++    if (releases[i].date > releases[i - 1].date) throw new Error(`${file}：请按日期从新到旧排列（"${releases[i].id}" 比上一项新）`);
++  return releases;
++}
++
++export function parseRoadmap(raw: unknown, file = 'roadmap.yaml'): Roadmap {
++  if (!isObj(raw)) throw new Error(`${file}：应为一个对象，含 updated 和 items`);
++  unknownKeys(raw, ['updated', 'items'], file);
++  const updated = dateOf(raw.updated);
++  if (!updated) throw new Error(`${file}：updated 应为 YYYY-MM-DD`);
++  if (!Array.isArray(raw.items)) throw new Error(`${file}：items 应为列表`);
++  const seen = new Set<string>();
++  const items = raw.items.map((r, i): RoadmapItem => {
++    const where = `${file} items 第 ${i + 1} 项`;
++    if (!isObj(r)) throw new Error(`${where}：应为一个对象`);
++    unknownKeys(r, ['id', 'title', 'stage', 'track', 'area', 'summary', 'note'], where);
++    const id = text(r.id);
++    if (!id || !ID.test(id)) throw new Error(`${where}：id 应为小写字母、数字和连字符`);
++    if (seen.has(id)) throw new Error(`${where}：id "${id}" 重复`);
++    seen.add(id);
++    const title = text(r.title);
++    const area = text(r.area);
++    const summary = text(r.summary);
++    if (!title || !area || !summary) throw new Error(`${where}：title、area、summary 都需要填写`);
++    if (!STAGES.includes(r.stage as Stage)) throw new Error(`${where}：stage 应为 ${STAGES.join(' / ')}`);
++    if (!TRACKS.includes(r.track as Track)) throw new Error(`${where}：track 应为 ${TRACKS.join(' / ')}（功能 / 内容）`);
++    if (r.note !== undefined && !text(r.note)) throw new Error(`${where}：note 应为非空文字`);
++    return { id, title, stage: r.stage as Stage, track: r.track as Track, area, summary, ...(text(r.note) ? { note: text(r.note) } : {}) };
++  });
++  return { updated, items };
++}
++
++/** Roadmap items by stage, in file order within each. */
++export function byStage(items: RoadmapItem[]): Record<Stage, RoadmapItem[]> {
++  return { now: items.filter((i) => i.stage === 'now'), next: items.filter((i) => i.stage === 'next'), later: items.filter((i) => i.stage === 'later') };
++}
+diff --git a/site/src/pages/updates/features/index.astro b/site/src/pages/updates/features/index.astro
+new file mode 100644
+index 0000000..8e2e5b4
+--- /dev/null
++++ b/site/src/pages/updates/features/index.astro
+@@ -0,0 +1,71 @@
++---
++// 功能更新: what changed on the site itself, from src/data/changelog.yaml, newest first.
++import UpdateDay from '../../../components/UpdateDay.astro';
++import Base from '../../../layouts/Base.astro';
++import UpdatesNav from '../../../components/UpdatesNav.astro';
++import { CHANGELOG } from '../../../data/updates.ts';
++import { CHANGE_LABEL, CHANGE_TYPES, byDay } from '../../../lib/updates.ts';
++
++// Within a release: new things first, then improvements, fixes and removals.
++const releases = CHANGELOG.map((r) => ({
++  ...r,
++  changes: [...r.changes].sort((a, b) => CHANGE_TYPES.indexOf(a.type) - CHANGE_TYPES.indexOf(b.type)),
++}));
++---
++
++<Base title="功能更新" description="网站功能的变化记录">
++  <div class="narrow">
++    <UpdatesNav current="features" />
++    <header class="page-head">
++      <h1>功能更新</h1>
++      <p>网站本身的变化：新功能、改进、修复和移除。接下来打算做的事见<a href="/updates/roadmap/">路线图</a>。</p>
++    </header>
++
++    <div class="releases">
++      {
++        byDay(releases).map((day) => (
++          <UpdateDay date={day.date} headlines={day.items.map(r => ({ title: r.title }))}>
++            {day.items.map((r) => (
++          <article class="release" id={r.id}>
++            <div class="release-body">
++              <h2 class="release-title">
++                <a href={`#${r.id}`}>{r.title}</a>
++              </h2>
++              {r.summary && <p class="release-sum">{r.summary}</p>}
++              <ul class="changes">
++                {r.changes.map((c) => (
++                  <li>
++                    <span class={`chg ${c.type}`}>{CHANGE_LABEL[c.type]}</span>
++                    <span>{c.text}</span>
++                  </li>
++                ))}
++              </ul>
++            </div>
++          </article>
++            ))}
++          </UpdateDay>
++        ))
++      }
++    </div>
++  </div>
++</Base>
++
++<style>
++  .releases { border-top: 1px solid var(--border); }
++  .release { padding: 1rem 0; border-bottom: 1px solid var(--border); scroll-margin-top: calc(var(--hdr, 56px) + 1rem); }
++  .release-title { margin: 0; font-size: 1.25rem; line-height: 1.45; }
++  .release-title a { color: var(--text); text-decoration: none; }
++  .release-title a:hover { text-decoration: underline; text-underline-offset: 0.22em; }
++  .release:target .release-title a { text-decoration: underline; text-decoration-color: var(--accent); }
++  .release-sum { margin: 0.5rem 0 0; color: var(--text-2); line-height: 1.75; }
++  .changes { list-style: none; margin: 1.1rem 0 0; padding: 0; display: grid; gap: 0.7rem; }
++  .changes li { display: grid; grid-template-columns: 2.75rem 1fr; gap: 0.6rem; line-height: 1.7; font-size: 0.9375rem; }
++  .chg { align-self: start; margin-top: 0.2rem; padding: 0.05rem 0; border: 1px solid var(--border); border-radius: 5px; text-align: center; font-size: 0.75rem; line-height: 1.5; color: var(--text-2); }
++  .chg.new { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, var(--border)); }
++  .chg.improved { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
++  .chg.fixed { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, var(--border)); }
++  .chg.removed { color: var(--text-3); }
++  @media (max-width: 640px) {
++    .release { padding: .8rem 0; }
++  }
++</style>
+diff --git a/site/src/pages/updates/index.astro b/site/src/pages/updates/index.astro
+new file mode 100644
+index 0000000..5727cc0
+--- /dev/null
++++ b/site/src/pages/updates/index.astro
+@@ -0,0 +1,135 @@
++---
++// 内容更新: every new and revised piece, by day, built from the content's own dates
++// (lib/updates.ts contentUpdates). Entries newer than this device's last visit get a 「新」 mark.
++import UpdateDay from '../../components/UpdateDay.astro';
++import Base from '../../layouts/Base.astro';
++import UpdatesNav from '../../components/UpdatesNav.astro';
++import { getSiteData } from '../../lib/content/load/index.ts';
++import { CHANGELOG } from '../../data/updates.ts';
++import { KIND_LABEL, STATUS_LABEL } from '../../lib/ui.ts';
++import { byDay, chapterRange, contentUpdates } from '../../lib/updates.ts';
++import type { ContentUpdate } from '../../lib/updates.ts';
++
++const folded = (u: ContentUpdate) => (u.chapters?.length ?? 0) > 1;
++const kindsLabel = { ...KIND_LABEL, feature: '功能' };
++const content = contentUpdates(getSiteData()).map(u => {
++  const title = folded(u) ? `${u.group} ${chapterRange(u.chapters!)}` : u.title;
++  return { ...u, title,
++    headline: (u.type === 'updated' ? '修订 · ' : '') + (!folded(u) && u.group ? u.group + ' · ' : '') + title,
++    kicker: [KIND_LABEL[u.kind], !folded(u) && u.group, !folded(u) && u.chapters && chapterRange(u.chapters)].filter(Boolean).join(' · '),
++    titleEn: folded(u) ? undefined : u.titleEn, summary: folded(u) ? undefined : u.summary };
++});
++const features = CHANGELOG.map(r => ({
++  date: r.date, kind: 'feature' as const, type: 'updated' as const, title: r.title, headline: r.title,
++  url: `/updates/features/#${r.id}`, titleEn: undefined, summary: r.summary ?? r.changes[0]?.text,
++  kicker: '网站功能', status: undefined,
++}));
++const updates = [...features, ...content].sort((a,b) => b.date.localeCompare(a.date));
++const days = byDay(updates);
++const kinds = (['article','chapter','episode','feature'] as const).filter(k => updates.some(u => u.kind === k));
++---
++
++<Base title="最近更新" description="文章、小说、播客与网站功能的每日更新">
++  <div class="narrow">
++    <UpdatesNav current="content" />
++    <header class="page-head">
++      <h1>最近更新</h1>
++      <p>按日期查看文章、小说、播客和网站功能。点当天的标题可展开详情，也可以用 <a href="/rss.xml">RSS</a> 订阅内容更新。</p>
++      <p class="upd-since" data-since hidden></p>
++    </header>
++
++    {
++      updates.length === 0 ? (
++        <p class="empty">暂时没有更新。</p>
++      ) : (
++        <>
++          {kinds.length > 1 && (
++            <div class="chips upd-filter" role="group" aria-label="类别" data-kinds>
++              <button type="button" class="chip" data-value="" aria-pressed="true">全部</button>
++              {kinds.map((k) => (
++                <button type="button" class="chip" data-value={k} aria-pressed="false">{kindsLabel[k]}</button>
++              ))}
++            </div>
++          )}
++          {days.map((day) => (
++            <UpdateDay date={day.date} headlines={day.items.map(u => ({ kind: u.kind, title: u.headline }))}>
++              <ol class="upd-list">
++                {day.items.map((u) => (
++                  <li class="upd" data-date={u.date} data-kind={u.kind}>
++                    <div class="upd-body">
++                      <p class="upd-kicker">
++                        <span class={`upd-type ${u.type}`}>{u.kind === 'feature' ? '更新' : u.type === 'new' ? '发布' : '修订'}</span>
++                        <span>{u.kicker}</span>
++                        <span class="upd-new" data-new hidden>新</span>
++                      </p>
++                      <a class="upd-title" href={u.url}>{u.title}</a>
++                      {u.titleEn && <span class="upd-en" lang="en">{u.titleEn}</span>}
++                      {u.summary && <p class="upd-sum">{u.summary}</p>}
++                      {u.status === 'machine_draft' && <p class="upd-note">{STATUS_LABEL[u.status]}，尚未人工校对</p>}
++                    </div>
++                  </li>
++                ))}
++              </ol>
++            </UpdateDay>
++          ))}
++        </>
++      )
++    }
++  </div>
++</Base>
++
++<style>
++  .upd-since { margin-top: 0.75rem !important; font-size: 0.875rem; color: var(--text) !important; }
++  .upd-filter { margin: 0 0 0.5rem; }
++  .upd-list { list-style: none; margin: 0; padding: 0; }
++  .upd { padding: .8rem 0 .9rem; border-bottom: 1px solid var(--border); }
++  .upd-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; margin: 0 0 0.2rem; color: var(--text-3); font-size: 0.8125rem; }
++  .upd-type { color: var(--text-2); }
++  .upd-type.updated { color: var(--accent); }
++  .upd-new { padding: 0 0.4rem; border-radius: 4px; background: var(--text); color: var(--bg); font-size: 0.6875rem; line-height: 1.6; }
++  .upd-new[hidden] { display: none; }
++  .upd-title { color: var(--text); text-decoration: none; font: 600 1.0625rem/1.5 var(--font-display); font-synthesis-weight: none; }
++  .upd-title:hover { text-decoration: underline; text-underline-offset: 0.22em; }
++  .upd-en { display: block; color: var(--text-3); font: italic 0.875rem/1.45 var(--font-latin-serif); }
++  .upd-sum { margin: 0.35rem 0 0; color: var(--text-2); font-size: 0.9375rem; line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
++  .upd-note { margin: 0.3rem 0 0; color: var(--warn); font-size: 0.8125rem; }
++  .upd:last-child { border-bottom: 0; }
++  .upd[hidden] { display: none; }
++</style>
++
++<script>
++  import { load, save } from '../../scripts/store.ts';
++
++  // 「新」: entries after the newest one this device saw last time. The first visit marks nothing.
++  const rows = [...document.querySelectorAll<HTMLElement>('.upd')];
++  const newest = rows[0]?.dataset.date;
++  const seen = load<string>('updates-seen', '');
++  if (seen && newest) {
++    const fresh = rows.filter((r) => r.dataset.date! > seen);
++    fresh.forEach((r) => (r.querySelector<HTMLElement>('[data-new]')!.hidden = false));
++    const since = document.querySelector<HTMLElement>('[data-since]');
++    if (since && fresh.length) {
++      since.textContent = `自你上次查看以来，有 ${fresh.length} 项更新。`;
++      since.hidden = false;
++    }
++  }
++  if (newest && newest > seen) save('updates-seen', newest);
++
++  // The collapsed day count follows the active content filter.
++  const group = document.querySelector<HTMLElement>('[data-kinds]');
++  group?.addEventListener('click', (e) => {
++    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-value]');
++    if (!b) return;
++    const kind = b.dataset.value!;
++    group.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
++    for (const r of rows) r.hidden = !!kind && r.dataset.kind !== kind;
++    document.querySelectorAll<HTMLDetailsElement>('[data-day]').forEach((day) => {
++      const count = day.querySelectorAll('.upd:not([hidden])').length;
++      day.hidden = count === 0;
++      for (const headline of day.querySelectorAll<HTMLElement>('[data-headline]')) {
++        headline.hidden = !!kind && headline.dataset.kind !== kind;
++      }
++      day.querySelector<HTMLElement>('[data-day-count]')!.textContent = `${count} 项`;
++    });
++  });
++</script>
+diff --git a/site/src/pages/updates/roadmap/index.astro b/site/src/pages/updates/roadmap/index.astro
+new file mode 100644
+index 0000000..f2e68c3
+--- /dev/null
++++ b/site/src/pages/updates/roadmap/index.astro
+@@ -0,0 +1,119 @@
++---
++// 路线图: the long-term plan from src/data/roadmap.yaml, as 进行中 / 下一步 / 远期, with the
++// 功能 and 内容 tracks told apart by a label and a filter (?track=feature|content).
++import Base from '../../../layouts/Base.astro';
++import UpdatesNav from '../../../components/UpdatesNav.astro';
++import { ROADMAP } from '../../../data/updates.ts';
++import { STAGES, STAGE_LABEL, TRACKS, TRACK_LABEL, byStage } from '../../../lib/updates.ts';
++import { formatDate } from '../../../lib/ui.ts';
++
++const stages = byStage(ROADMAP.items);
++const count = (track: string) => ROADMAP.items.filter((i) => i.track === track).length;
++---
++
++<Base title="路线图" description="理性文库的短期、中期和长期计划">
++  <div class="wrap">
++    <UpdatesNav current="roadmap" />
++    <header class="page-head">
++      <h1>路线图</h1>
++      <p>按短期、中期和长期查看内容与功能计划。已上线的事项可在<a href="/updates/features/">功能更新</a>和<a href="/updates/">更新总览</a>中查看。</p>
++      <p class="road-updated">更新于 <time datetime={ROADMAP.updated}>{formatDate(ROADMAP.updated)}</time></p>
++    </header>
++
++    <div class="seg road-filter" role="group" aria-label="显示哪条线" data-tracks>
++      <button type="button" data-value="" aria-pressed="true">全部<small>{ROADMAP.items.length}</small></button>
++      {TRACKS.map((t) => (
++        <button type="button" data-value={t} aria-pressed="false">{TRACK_LABEL[t]}<small>{count(t)}</small></button>
++      ))}
++    </div>
++
++    <div class="road">
++      {
++        STAGES.map((stage) => (
++          <section class={`road-col ${stage}`} aria-labelledby={`stage-${stage}`}>
++            <header class="road-head">
++              <h2 id={`stage-${stage}`}>
++                {STAGE_LABEL[stage]}
++                <small data-count>{stages[stage].length}</small>
++              </h2>
++            </header>
++            <ul class="road-items">
++              {stages[stage].map((item) => (
++                <li class="road-item" id={item.id} data-track={item.track}>
++                  <p class="road-area">
++                    <span class={`track-word ${item.track}`}>{TRACK_LABEL[item.track]}</span>
++                    <span>{item.area}</span>
++                  </p>
++                  <h3>{item.title}</h3>
++                  <p class="road-sum">{item.summary}</p>
++                  {item.note && <p class="road-note">{item.note}</p>}
++                </li>
++              ))}
++            </ul>
++            <p class="road-none" data-none hidden>这一组暂时没有。</p>
++          </section>
++        ))
++      }
++    </div>
++  </div>
++</Base>
++
++<style>
++  .road-updated { margin-top: 0.75rem !important; color: var(--text-3) !important; font-size: 0.8125rem; }
++  .road { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; align-items: start; }
++  .road-head { padding-bottom: 0.75rem; border-bottom: 1.5px solid var(--text); }
++  .road-col.next .road-head { border-bottom-color: color-mix(in srgb, var(--text) 45%, var(--bg)); }
++  .road-col.later .road-head { border-bottom-color: var(--border); }
++  .road-head h2 { display: flex; align-items: baseline; gap: 0.5rem; margin: 0; font-size: 1.125rem; }
++  .road-head h2 small { color: var(--text-3); font: 0.8125rem var(--font-sans); font-variant-numeric: tabular-nums; }
++  .road-head p { margin: 0.2rem 0 0; color: var(--text-3); font-size: 0.8125rem; }
++  .road-items { list-style: none; margin: 0; padding: 0; }
++  .road-item { padding: 1.1rem 0; border-bottom: 1px solid var(--border); scroll-margin-top: calc(var(--hdr, 56px) + 1rem); }
++  .road-item:target h3 { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.22em; }
++  .road-filter { margin: 0 0 1.75rem; }
++  .road-filter small { margin-left: 0.35rem; color: var(--text-3); font-size: 0.85em; font-variant-numeric: tabular-nums; }
++  .road-area { display: flex; gap: 0.5rem; margin: 0 0 0.2rem; color: var(--text-3); font-size: 0.75rem; letter-spacing: 0.04em; }
++  .track-word { font-weight: 600; }
++  .track-word.feature { color: var(--track-feature); }
++  .track-word.content { color: var(--track-content); }
++  .road-none { margin: 1rem 0 0; color: var(--text-3); font-size: 0.875rem; }
++  .road-item[hidden], .road-none[hidden] { display: none; }
++  .road-item h3 { margin: 0; font-size: 1.0625rem; line-height: 1.45; }
++  .road-sum { margin: 0.35rem 0 0; color: var(--text-2); font-size: 0.9375rem; line-height: 1.7; }
++  .road-note { margin: 0.5rem 0 0; padding-left: 0.65rem; border-left: 2px solid var(--border); color: var(--text-3); font-size: 0.8125rem; line-height: 1.65; }
++  .road-col.later .road-item h3 { color: var(--text-2); }
++  @media (max-width: 860px) {
++    .road { grid-template-columns: 1fr; gap: 2.5rem; }
++  }
++</style>
++
++<script>
++  // ?track=feature|content keeps the choice in the address; a link to one item (#id) shows it whatever the filter.
++  const group = document.querySelector<HTMLElement>('[data-tracks]')!;
++  const items = [...document.querySelectorAll<HTMLElement>('.road-item')];
++  const params = new URLSearchParams(location.search);
++  let track = params.get('track') ?? '';
++  const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
++  if (target?.dataset.track && track && target.dataset.track !== track) track = '';
++
++  function apply() {
++    group.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === track)));
++    for (const item of items) item.hidden = !!track && item.dataset.track !== track;
++    document.querySelectorAll<HTMLElement>('.road-col').forEach((col) => {
++      const shown = col.querySelectorAll('.road-item:not([hidden])').length;
++      col.querySelector<HTMLElement>('[data-count]')!.textContent = String(shown);
++      col.querySelector<HTMLElement>('[data-none]')!.hidden = shown > 0;
++    });
++    const q = new URLSearchParams(location.search);
++    if (track) q.set('track', track);
++    else q.delete('track');
++    history.replaceState(history.state, '', `${location.pathname}${q.size ? `?${q}` : ''}${location.hash}`);
++  }
++  group.addEventListener('click', (e) => {
++    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-value]');
++    if (!b) return;
++    track = b.dataset.value!;
++    apply();
++  });
++  apply();
++</script>
+diff --git a/site/src/styles/global.css b/site/src/styles/global.css
+index 239cc65..86419b0 100644
+--- a/site/src/styles/global.css
++++ b/site/src/styles/global.css
+@@ -20,10 +20,12 @@
+   --danger: #a1332b;
+   --term-line: #b7a685;
+   /* Three kinds of reference in a text, each its own colour (reader.css): a translation on this
+-     site, an external page, a glossary term. */
++     site, an external page, a glossary term. The roadmap's two tracks reuse the first and last. */
+   --link-site: #1d5c96;
+   --link-ext: #6b2a8e;
+   --term: #1f6d4d;
++  --track-feature: #1d5c96;
++  --track-content: #1f6d4d;
+   --hl: #fff1b8;
+   --shadow: 0 6px 24px rgb(30 25 15 / 0.12);
+ 
+@@ -69,6 +71,8 @@
+     --link-site: #8ab4e8;
+     --link-ext: #c9a5ee;
+     --term: #85c9a5;
++    --track-feature: #8ab4e8;
++    --track-content: #85c9a5;
+     --hl: #4a4220;
+     --shadow: 0 6px 24px rgb(0 0 0 / 0.5);
+     color-scheme: dark;
+@@ -97,6 +101,8 @@
+   --link-site: #8ab4e8;
+   --link-ext: #c9a5ee;
+   --term: #85c9a5;
++  --track-feature: #8ab4e8;
++  --track-content: #85c9a5;
+   --hl: #4a4220;
+   --shadow: 0 6px 24px rgb(0 0 0 / 0.5);
+   color-scheme: dark;
+@@ -117,6 +123,8 @@
+   --link-site: #1d5287;
+   --link-ext: #692a7c;
+   --term: #285f40;
++  --track-feature: #1d5287;
++  --track-content: #285f40;
+ }
+ 
+ /* 字号 scales the root, so every page's text and rem-based spacing follow it (the lab's HUD is
