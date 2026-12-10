@@ -83,6 +83,21 @@
 .feedback-text { white-space:pre-wrap;overflow-wrap:anywhere; }
 #feedback-inbox nav { margin:1rem 0 3rem; }
 @media print { .feedback-launch,.feedback-dialog { display:none; } }
+/* Phones: the button sits in the corner where lines end, not where they start, and steps aside while
+   the reader scrolls down, as the site header does (html.hdr-hidden, site/src/scripts/header.ts). */
+@media (max-width:720px) {
+  .feedback-launch { inset-inline-start:auto; inset-inline-end:max(.6rem,env(safe-area-inset-right,0px)); padding:.3rem .75rem; font-size:13px; transition:transform .2s ease, opacity .2s ease; }
+  .hdr-hidden .feedback-launch { transform:translateY(calc(100% + 1.5rem)); opacity:0; pointer-events:none; }
+}
+@media (max-width:720px) and (prefers-reduced-motion:reduce) { .feedback-launch { transition:none; } }
+
+/* Phones: the member bar is one row that scrolls sideways instead of three wrapped rows. */
+@media (max-width:720px) {
+  .panel-bar>div { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; gap:1.1rem; white-space:nowrap; }
+  .panel-bar>div::-webkit-scrollbar { display:none; }
+  .panel-bar>div>* { flex:none; }
+  .panel-bar span { margin-inline-start:.35rem; padding-inline-start:1.1rem; border-inline-start:1px solid var(--border,#ccd4c8); }
+}
 
 .proof-board ol { list-style: none; padding: 0; }
 .proof-board li { padding: 1rem 0; border-bottom: 1px solid var(--border, #ccc); overflow-wrap: anywhere; }

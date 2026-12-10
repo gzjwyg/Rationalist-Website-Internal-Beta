@@ -65,6 +65,57 @@ class ProofTests(unittest.TestCase):
         self.assertEqual(vote("equal"),409)
         self.assertEqual(self.call(self.reader,b)[0],409)
 
+    def test_one_click_flags(self):
+        a, author = self.account("甲")
+        b, other = self.account("乙")
+        _, _, headers = self.call("/review/browse", data={"token":"internal-invite"})
+        guest = headers["Set-Cookie"].split(";")[0]
+        flag = "/review/proofreading/flag"
+        mine = "/review/proofreading/flags?" + urlencode({"page": self.page})
+        revision = json.loads(self.call(self.reader,a)[1])["revision"]
+        data = dict(page=self.page,anchor=self.anchor,revision=revision,sentences=[1],actor=author)
+        # Only members flag, as themselves, from this site, on the current text.
+        self.assertEqual(self.call(flag, guest, data)[0],403)
+        self.assertEqual(self.call(flag, b, data)[0],409)
+        self.assertEqual(self.call(flag, a, data, origin="https://elsewhere.test")[0],403)
+        self.assertEqual(self.call(flag, a, {**data,"revision":"0"*64})[0],409)
+        for bad in ([], [2], [-2], ["1"], [-1, 0]):
+            self.assertEqual(self.call(flag, a, {**data,"sentences":bad})[0],400)
+        self.assertEqual(self.call(flag, a, {**data,"reason":"rude"})[0],400)
+        # One click flags a sentence; a second click by the same person changes nothing.
+        for _ in range(2):
+            status, body, _ = self.call(flag, a, data)
+            self.assertEqual(status,200)
+        flags = json.loads(body)["flags"]
+        self.assertEqual([(f["sentence"],f["count"],f["mine"]) for f in flags],[(1,1,True)])
+        # A reason can follow; flagging again without one keeps it.
+        self.call(flag, a, {**data,"reason":"typo"})
+        self.call(flag, a, data)
+        self.call(flag, b, {**data,"actor":other,"sentences":[-1],"reason":"meaning"})
+        seen = {f["sentence"]: f for f in json.loads(self.call(self.reader,b)[1])["flags"]}
+        self.assertEqual((seen[1]["count"],seen[1]["mine"],seen[1]["reasons"]),(1,False,{"typo":1}))
+        self.assertEqual((seen[-1]["mine"],seen[-1]["reason"]),(True,"meaning"))
+        self.assertEqual(json.loads(self.call(mine,a)[1])["flags"],[{"anchor":self.anchor,"sentence":1}])
+        self.assertEqual(json.loads(self.call(mine,guest)[1])["flags"],[])
+        # The board lists flags nobody has rewritten first, with the flagged text.
+        board = self.call("/review/proofreading/", b)[1].decode()
+        self.assertIn("读者标记", board)
+        self.assertIn("第 2 句", board)
+        self.assertIn("1 人标记 · 错别字 1 · 还没有改稿", board)
+        self.assertIn("整段", board)
+        self.call(self.propose, a, dict(page=self.page,anchor=self.anchor,sentence=1,original="第二句！",revised="第二句。",
+                                        revision=revision,actor=author))
+        self.call(flag, b, {**data,"actor":other,"sentences":[0]})
+        listed = {f["sentence"]: f["edits"] for f in self.site.proof.flagged()}
+        self.assertEqual(listed,{0:0,1:1,-1:1})
+        self.assertEqual(self.site.proof.flagged()[0]["sentence"],0)
+        # Clearing is the same click again; flags belong to one revision of the text.
+        self.assertEqual(self.call(flag, a, {**data,"on":False})[0],200)
+        self.assertEqual(json.loads(self.call(mine,a)[1])["flags"],[])
+        self.file.write_text(self.file.read_text("utf-8").replace("第二句！","有变化。"),encoding="utf-8")
+        self.assertEqual(self.call(flag, b, {**data,"actor":other})[0],409)
+        self.assertEqual(self.site.proof.flagged(),[])
+
     def test_native_layout_rebuild_keeps_review_binding(self):
         path = self.site.web / "chapter.html"
         self.site.proof.sources["/fiction/test/001/"] = (path,"native")

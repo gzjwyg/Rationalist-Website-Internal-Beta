@@ -38,8 +38,9 @@ export function init(ctx: ReaderContext) {
     opener = button;
     language = lang;
     button.setAttribute('aria-expanded', 'true');
-    const proof = menu.querySelector<HTMLButtonElement>('[data-act="proof"]');
-    if (proof) proof.hidden = !block.querySelector(':scope > .zh')?.textContent?.trim();
+    // 标记这段有问题 and 校对这段 (added by the beta's proofreading script) need Chinese text.
+    const translated = !!block.querySelector(':scope > .zh')?.textContent?.trim();
+    menu.querySelectorAll<HTMLButtonElement>('[data-act="proof"], [data-act="flag"]').forEach((b) => (b.hidden = !translated));
     positionChapterMenu(menu, point);
     menu.querySelector<HTMLButtonElement>('button')?.focus({preventScroll: true});
   }
@@ -64,6 +65,8 @@ export function init(ctx: ReaderContext) {
     const en = blockText(blk, 'en');
     if (act === 'proof') {
       blk.dispatchEvent(new CustomEvent('reader:proofread', {bubbles: true}));
+    } else if (act === 'flag') {
+      blk.dispatchEvent(new CustomEvent('reader:flag', {bubbles: true}));
     } else if (act === 'link') {
       history.replaceState(null, '', `#${blk.id}`);
       toast((await copyText(pageUrl(blk.id))) ? '已复制段落链接' : '复制失败');

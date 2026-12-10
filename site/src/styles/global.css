@@ -154,6 +154,9 @@ body {
   line-height: 1.7;
   overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
+  /* A thin space between Chinese and Latin letters or digits where the text has none, as
+     中文文案排版指北 (chinese-copywriting-guidelines) asks for. Browsers without it ignore it. */
+  text-autospace: normal;
   /* The page fills at least the window, so on a short page the footer sits at the bottom. */
   min-height: 100svh;
   display: flex;
@@ -234,6 +237,44 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .icon-btn:hover { background: var(--bg-soft); color: var(--text); }
 .icon-btn svg { width: 18px; height: 18px; }
 
+/* The search field in the header, as on GitHub ("Type / to search"): it opens the search palette.
+   Narrow screens keep only the magnifier. */
+.search-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  margin: 1px 6px 0 0;
+  padding: 0 6px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-3);
+  font-size: 14px;
+  text-decoration: none;
+  transition: border-color 0.15s, color 0.15s;
+}
+.search-trigger:hover { color: var(--text-2); border-color: color-mix(in srgb, var(--text) 28%, var(--border)); }
+.search-trigger svg { flex: none; width: 16px; height: 16px; }
+.search-trigger .st-label { min-width: 6.5em; }
+.search-trigger kbd, .search-dlg kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-elev);
+  color: var(--text-2);
+  font: 11px var(--font-mono);
+}
+@media (max-width: 960px), (pointer: coarse) {
+  .search-trigger { justify-content: center; min-width: 36px; height: 36px; margin: 0; padding: 0 6px; border-color: transparent; color: var(--text-2); }
+  .search-trigger:hover { background: var(--bg-soft); color: var(--text); border-color: transparent; }
+  .search-trigger svg { width: 18px; height: 18px; }
+  .search-trigger :is(.st-label, .st-key) { display: none; }
+}
+
 @media (max-width: 720px) {
   .site-header .wrap { flex-wrap: wrap; height: auto; padding-top: 6px; row-gap: 0; gap: 0 12px; }
   .brand { line-height: 40px; }
@@ -304,6 +345,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .page-head { padding: 3rem 0 1.75rem; }
 .page-head h1 { margin: 0 0 0.5rem; font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem); line-height: 1.25; }
 .page-head p { margin: 0; color: var(--text-2); max-width: 40rem; }
+/* Titles break into lines of even length; running text avoids a last line of one or two characters. */
+:is(.page-head h1, .piece-head h1, .entry-title, .section-title, .display) { text-wrap: balance; }
+:is(.page-head p, .piece-head .summary, .entry-sum, .upd-sum, .release-sum) { text-wrap: pretty; }
 .page-head .kicker { margin: 0 0 0.35rem; color: var(--text-3); font-size: 0.875rem; }
 @media (max-width: 720px) { .page-head { padding: 1.75rem 0 1.25rem; } }
 
@@ -414,6 +458,33 @@ a.card:hover { border-color: color-mix(in srgb, var(--text) 30%, var(--border));
 .chip small { margin-left: 0.3rem; color: var(--text-3); font-size: 0.85em; font-variant-numeric: tabular-nums; }
 .chip[aria-pressed='true'] small { color: inherit; opacity: 0.75; }
 
+/* Shelves: the main split of a list page (文库 AI 相关 / 日常, 小说 短篇 / 中篇 / 长篇), as tabs above
+   the finer filters. The count in <small> may be written by a script, so it is styled here. */
+/* The rule under the row is an inset shadow, not a border: the row scrolls sideways, which clips
+   anything outside it, and the current tab's underline has to sit on the rule. */
+.shelf-tabs { display: flex; gap: 1.5rem; margin: 0 0 1.25rem; box-shadow: inset 0 -1px 0 var(--border); overflow-x: auto; scrollbar-width: none; }
+.shelf-tabs::-webkit-scrollbar { display: none; }
+.shelf-tabs button {
+  position: relative;
+  flex: none;
+  padding: 0.25rem 0 0.7rem;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  font: inherit;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.shelf-tabs button:hover:not(:disabled) { color: var(--text); }
+.shelf-tabs button[aria-pressed='true'] { color: var(--text); }
+.shelf-tabs button[aria-pressed='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: currentColor; }
+.shelf-tabs button:disabled { opacity: 0.45; cursor: default; }
+.shelf-tabs button:focus-visible { outline-offset: -2px; }
+.shelf-tabs small { margin-left: 0.3rem; color: var(--text-3); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.shelf-note { margin: -0.5rem 0 1.25rem; color: var(--text-3); font-size: 0.875rem; }
+.shelf-note[hidden] { display: none; }
+
 /* Filter rows: a short label, then its chips. On a phone each row scrolls sideways instead of
    wrapping, so filters take a line each rather than a whole screen. */
 .filters { display: grid; gap: 0.6rem; margin: 0 0 1.25rem; }
@@ -508,6 +579,48 @@ dialog .dlg-body { padding: 1.25rem; display: grid; gap: 0.85rem; }
 dialog h2 { margin: 0; font-size: 1.125rem; }
 dialog label { display: grid; gap: 0.3rem; font-size: 0.875rem; color: var(--text-2); }
 dialog .actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+
+/* --- search palette (scripts/palette.ts) -------------------------------------- */
+
+/* GitHub's command palette, cmdk (shadcn/ui's Command), Starlight and VitePress: a field on top,
+   results grouped by kind, the chosen one shaded, the keys in a footer. Full screen on phones. */
+.search-dlg { width: min(40rem, calc(100vw - 2rem)); max-height: min(36rem, calc(100dvh - 8rem)); margin: 12vh auto auto; font-size: 16px; }
+.search-dlg[open] { display: flex; flex-direction: column; }
+html:has(.search-dlg[open]) { overflow: hidden; scrollbar-gutter: stable; }
+.sd-field { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--border); }
+.sd-field svg { flex: none; width: 18px; height: 18px; color: var(--text-3); }
+.sd-field input { flex: 1; min-width: 0; height: 54px; padding: 0; border: 0; background: none; font-size: 17px; outline: none; }
+.sd-field input::placeholder { color: var(--text-3); }
+.sd-cancel { display: none; padding: 6px 0 6px 6px; border: 0; background: none; color: var(--accent); font-size: 15px; cursor: pointer; }
+.sd-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 10px; }
+.sd-status { margin: 10px 8px 4px; color: var(--text-3); font-size: 13px; }
+.sd-status:empty { display: none; }
+.sd-gh { display: flex; align-items: center; justify-content: space-between; padding: 12px 10px 4px; color: var(--text-3); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
+.sd-clear { padding: 0; border: 0; background: none; color: var(--text-3); font: inherit; font-weight: 400; cursor: pointer; }
+.sd-clear:hover { color: var(--text); text-decoration: underline; }
+.sd-opt { display: block; padding: 8px 10px; border-radius: 8px; color: var(--text); text-decoration: none; scroll-margin: 8px; }
+.sd-opt:hover { color: var(--text); }
+.sd-opt[aria-selected='true'] { background: color-mix(in srgb, var(--accent) 9%, var(--bg-elev)); box-shadow: inset 2px 0 0 var(--accent); }
+.sd-t { display: block; font-size: 15px; font-weight: 600; line-height: 1.45; }
+.sd-en { margin-left: 8px; color: var(--text-3); font-size: 13px; font-weight: 400; }
+.sd-x { display: -webkit-box; margin-top: 2px; overflow: hidden; color: var(--text-2); font-size: 13px; line-height: 1.6; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.sd-opt mark { background: none; color: var(--accent); font-weight: 600; }
+.sd-recent { display: flex; align-items: center; gap: 10px; color: var(--text-2); font-size: 15px; }
+.sd-recent svg { flex: none; width: 16px; height: 16px; color: var(--text-3); }
+.sd-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 9px 16px; border-top: 1px solid var(--border); color: var(--text-3); font-size: 12px; }
+.sd-keys { display: inline-flex; align-items: center; gap: 4px; }
+.sd-more { margin-left: auto; font-size: 13px; }
+@media (pointer: coarse) { .sd-keys { display: none; } }
+@media (max-width: 720px) {
+  .search-dlg { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; }
+  .sd-field { padding: env(safe-area-inset-top) 16px 0; }
+  .sd-cancel { display: block; }
+  .sd-foot { padding-bottom: calc(9px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .search-dlg[open] { animation: sd-in 0.14s ease-out; }
+}
+@keyframes sd-in { from { opacity: 0; transform: translateY(-6px) scale(0.99); } }
 
 /* --- page transitions ------------------------------------------------------ */
 

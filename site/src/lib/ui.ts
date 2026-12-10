@@ -28,6 +28,20 @@ export function readingMinutes(piece: Piece): number {
   return Math.max(1, Math.round(piece.zhChars / 400));
 }
 
+/** A reading time as readers say it: 「约 12 分钟」, then half hours, then whole hours (「约 14 小时」). */
+export function minutesLabel(min: number): string {
+  if (min < 60) return `约 ${Math.max(1, Math.round(min))} 分钟`;
+  const h = min / 60;
+  return `约 ${h < 10 ? Math.round(h * 2) / 2 : Math.round(h)} 小时`;
+}
+
+/** A length in Chinese characters, rounded the way readers say it: 「约 4800 字」, 「约 33 万字」. */
+export function charCount(n: number): string {
+  if (n < 10_000) return `约 ${Math.max(100, Math.round(n / 100) * 100)} 字`;
+  const wan = n / 10_000;
+  return `约 ${wan < 10 ? Number(wan.toFixed(1)) : Math.round(wan)} 万字`;
+}
+
 export function formatDate(d?: string): string {
   if (!d) return '';
   const m = d.match(/^(\d{4})-(\d{2})-(\d{2})/);

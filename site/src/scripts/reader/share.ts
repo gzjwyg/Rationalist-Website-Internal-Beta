@@ -1,4 +1,5 @@
 import { drawCard } from '../share.ts';
+import { copyText } from '../store.ts';
 
 import type { ReaderContext } from './context.ts';
 import { $ } from './dom.ts';
@@ -39,5 +40,12 @@ export function init(ctx: ReaderContext) {
   $('[data-share-close]', share)!.addEventListener('click', () => share.close());
 
   ctx.openShare = openShare;
+
+  // A heading's "#" (Reader.astro) goes to its section and copies the link, as 复制链接 does.
+  ctx.reader.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a.h-anchor');
+    if (!a) return;
+    void copyText(pageUrl(a.hash.slice(1))).then((ok) => ok && toast('已复制本节链接'));
+  });
 
 }

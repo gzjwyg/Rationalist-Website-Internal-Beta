@@ -70,8 +70,10 @@ const current = NAV.find((n) => path.startsWith(n.href))?.href;
           {NAV.map((n) => <a href={n.href} aria-current={n.href === current ? 'page' : undefined}>{n.label}</a>)}
         </nav>
         <div class="header-tools">
-          <a class="icon-btn" href="/search/" aria-label="搜索" title="搜索">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <!-- Opens the search palette (scripts/palette.ts); without JavaScript, the search page. -->
+          <a class="search-trigger" href="/search/" data-search-open aria-label="搜索" aria-keyshortcuts="/ Control+K Meta+K" title="搜索（/）">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+            <span class="st-label" aria-hidden="true">搜索</span><kbd class="st-key" aria-hidden="true">/</kbd>
           </a>
           <button class="icon-btn" type="button" id="settings-btn" aria-expanded="false" aria-controls="settings" title="阅读设置">
             <span aria-hidden="true" style="font-weight:700">Aa</span><span class="sr-only">阅读设置</span>
@@ -138,6 +140,7 @@ const current = NAV.find((n) => path.startsWith(n.href))?.href;
       import { initHeader } from '../scripts/header.ts';
       import { initPreviews } from '../scripts/preview.ts';
       import { initPrefetch } from '../scripts/prefetch.ts';
+      import { initPalette } from '../scripts/palette.ts';
 
       const btn = document.getElementById('settings-btn')!;
       const panel = document.getElementById('settings')!;
@@ -202,6 +205,7 @@ const current = NAV.find((n) => path.startsWith(n.href))?.href;
       initHeader();
       initPreviews();
       initPrefetch();
+      initPalette();
     </script>
   </body>
 </html>

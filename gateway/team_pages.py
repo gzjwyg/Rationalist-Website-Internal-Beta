@@ -3,12 +3,14 @@ import html
 import io
 import json
 import re
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 
 from bs4 import BeautifulSoup
 from listings import Listing, detail_url, filters, option
 from panel import DIMENSIONS, LABELS, ROLES
+from shelves import SECTIONS
 
 
 def e(value):
@@ -81,7 +83,9 @@ class Pages:
         self.home_template = None
         if source.is_file():
             home = BeautifulSoup(source.read_bytes(),"html.parser")
-            for path, text in [("/library/",f"{len(site.archive.groups)} 篇文章"),("/glossary/",f"{len(self.terms)} 个词条")]:
+            sections = Counter(g["section"] for g in site.archive.groups.values())
+            for path, text in [("/library/",f"{len(site.archive.groups)} 篇文章"),("/glossary/",f"{len(self.terms)} 个词条"),
+                               *((f"/library/?section={k}",str(sections[k])) for k in SECTIONS)]:
                 for node in home.select(f'.home-sections a[href="{path}"] [data-count]'):
                     node.string = text
             home.select_one("main").insert(0, "__PANEL_ENTRY__")
@@ -192,7 +196,7 @@ class Pages:
         <form class="panel-search" action="/glossary/" method="get" data-list-form="panel-term-list" id="term-filter"><label>查找词条<input name="q" type="search" maxlength="180" value="{e(query.get("q",""))}" placeholder="中文、英文或其他译名"></label>
         <label>类别<select name="kind">{categories}</select></label><label>我的基础性评分<select name="score">{scores}</select></label>
         <button type="submit" class="btn">筛选</button></form>{results}</section>'''
-        return self.site.wrap("术语筛选",main)
+        return self.site.wrap("术语筛选",main,"/glossary/")
 
     def term(self, tid, voter, context=""):
         t=self.terms[tid]; g=t.get("gemini",{}); mine=self.panel.terms(voter).get(tid) if voter else None
@@ -233,7 +237,7 @@ class Pages:
         control += summary_table(counts(self.panel.stats("term",tid),"term",tid))
         return self.site.wrap(t["zh"], f'<section class="wrap rw-screen rw-reading"><nav class="rw-reader-nav">{nav}</nav>'
                               f'<header class="page-head"><h1>{e(t["zh"])}</h1><p lang="en">{e(t["en"])}</p></header>'
-                              f'<p>{e(t.get("note",""))}</p>{"".join(parts)}{control}<nav class="rw-reader-nav">{nav}</nav></section>')
+                              f'<p>{e(t.get("note",""))}</p>{"".join(parts)}{control}<nav class="rw-reader-nav">{nav}</nav></section>', "/glossary/")
 
     def entries(self, kind):
         if kind=="term":

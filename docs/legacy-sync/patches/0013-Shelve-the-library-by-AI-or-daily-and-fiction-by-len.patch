@@ -1,0 +1,557 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 12:45:06 +0000
+Subject: [PATCH 13/14] Shelve the library by AI or daily and fiction by length
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+文库 splits into AI 相关 and 日常: meta.yaml may set section, otherwise
+the topics decide (lib/content/shelves.ts). 小说 splits into 短篇, 中篇
+and 长篇 by work.yaml length.
+
+Unlike the beta, length is optional here, because content/ belongs to
+the translation team: a work without it is listed under 全部 (heading
+其他) and the content check warns. The examples set section and length.
+docs/CONTENT_FORMAT.md describes both fields.
+
+Beta: 307680a
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0136hq8H3fPpXs2ZLBFdorrx
+---
+ docs/CONTENT_FORMAT.md                        | 12 +++
+ .../ai-alignment-in-five-minutes/meta.yaml    |  1 +
+ examples/content/fiction/lighthouse/work.yaml |  1 +
+ site/src/components/PieceCard.astro           |  2 +-
+ site/src/lib/content/load/collections.ts      | 11 ++-
+ site/src/lib/content/load/meta.ts             |  2 +
+ site/src/lib/content/shelves.test.ts          | 16 ++++
+ site/src/lib/content/shelves.ts               | 38 +++++++++
+ site/src/lib/content/types.ts                 |  5 ++
+ site/src/pages/fiction/[work]/index.astro     |  3 +-
+ site/src/pages/fiction/index.astro            | 80 +++++++++++++++----
+ site/src/pages/library/[slug].astro           |  2 +
+ site/src/pages/library/index.astro            | 29 +++++--
+ site/src/styles/global.css                    | 27 +++++++
+ 14 files changed, 203 insertions(+), 26 deletions(-)
+ create mode 100644 site/src/lib/content/shelves.test.ts
+ create mode 100644 site/src/lib/content/shelves.ts
+
+diff --git a/docs/CONTENT_FORMAT.md b/docs/CONTENT_FORMAT.md
+index 2e5dbdf..5a1ad24 100644
+--- a/docs/CONTENT_FORMAT.md
++++ b/docs/CONTENT_FORMAT.md
+@@ -189,6 +189,7 @@ reviewers: [王五]
+ model: deepseek-chat               # AI model used for the first draft, if any
+ glossary_version: "2026-10-11"
+ topics: [思维工具, 认知偏误]        # filters on the library page
++section: daily                     # articles: ai | daily; inferred from topics when left out
+ summary: 一句话简介
+ published: 2026-10-01              # date it went live on this site
+ updated: 2026-10-20
+@@ -249,6 +250,7 @@ author: Eliezer Yudkowsky
+ rights: hpmor-permission
+ description: …
+ status: complete            # ongoing | complete (the original work)
++length: long                # short | medium | long: the whole original, not what is translated
+ spoiler_key: hpmor          # links reading progress to the Ask spoiler filter
+ difficulty: 2               # optional: for every chapter that does not set its own
+ skills: [noticing, updating]  # optional: likewise
+@@ -266,6 +268,16 @@ description: …
+ 
+ Chapters and episodes inherit `rights` from their work or show when they leave it out.
+ 
++**Shelves.** The library splits into AI 相关 (`section: ai`) and 日常 (`section: daily`). An
++article without `section` is placed by its `topics`: one that names AI, AGI, LLMs, 人工智能, 对齐
++(alignment), 机器学习 (machine learning) and similar goes under AI 相关, the rest under 日常. Novels
++split by the length of the whole original into `short` (up to 30,000 Chinese characters, about
++20,000 English words), `medium` (30,000 to 100,000) and `long` (more). Fill in `length` for the
++whole work even when only a few chapters are translated; a work without it is listed under 全部
++only, and the content check warns, as it does when the translated chapters already exceed the
++limit. `/library/?section=` and `/fiction/?length=` open one shelf. The rules are in
++`site/src/lib/content/shelves.ts`.
++
+ ## Glossary
+ 
+ `glossary/*.yaml` (all files are merged) is a list of entries:
+diff --git a/examples/content/articles/ai-alignment-in-five-minutes/meta.yaml b/examples/content/articles/ai-alignment-in-five-minutes/meta.yaml
+index 8fd7299..7ca7dc3 100644
+--- a/examples/content/articles/ai-alignment-in-five-minutes/meta.yaml
++++ b/examples/content/articles/ai-alignment-in-five-minutes/meta.yaml
+@@ -7,6 +7,7 @@ rights: example-original
+ status: machine_draft
+ model: deepseek-chat
+ topics: [AI 安全]
++section: ai
+ summary: 为什么"让 AI 做我们真正想要的事"比听起来难：目标难以写清、智能与目标正交、工具性趋同。
+ published: 2026-10-09
+ difficulty: 1
+diff --git a/examples/content/fiction/lighthouse/work.yaml b/examples/content/fiction/lighthouse/work.yaml
+index 9f145e0..b356e61 100644
+--- a/examples/content/fiction/lighthouse/work.yaml
++++ b/examples/content/fiction/lighthouse/work.yaml
+@@ -4,6 +4,7 @@ author: Rat-webs 示例
+ rights: example-original
+ description: 风暴夜里，灯塔总在十一点熄灭。守塔人玛拉决定不相信鬼，而是去检验。（为演示编写的三章短篇。）
+ status: complete
++length: short
+ spoiler_key: lighthouse
+ topics: [小说]
+ skills: [noticing, updating]
+diff --git a/site/src/components/PieceCard.astro b/site/src/components/PieceCard.astro
+index 069d954..e8408ff 100644
+--- a/site/src/components/PieceCard.astro
++++ b/site/src/components/PieceCard.astro
+@@ -11,7 +11,7 @@ const { piece } = Astro.props;
+ const { meta } = piece;
+ ---
+ 
+-<a class="card piece-card" href={piece.url} data-topics={meta.topics.join('|')} data-status={meta.status} data-published={meta.published ?? ''} data-chars={piece.zhChars}>
++<a class="card piece-card" href={piece.url} data-topics={meta.topics.join('|')} data-section={meta.section} data-status={meta.status} data-published={meta.published ?? ''} data-chars={piece.zhChars}>
+   <h2>{meta.title}</h2>
+   {meta.title_en && <p class="en" lang="en">{meta.title_en}</p>}
+   {meta.summary && <p>{meta.summary}</p>}
+diff --git a/site/src/lib/content/load/collections.ts b/site/src/lib/content/load/collections.ts
+index 9731991..1f1497f 100644
+--- a/site/src/lib/content/load/collections.ts
++++ b/site/src/lib/content/load/collections.ts
+@@ -5,6 +5,7 @@ import path from 'node:path';
+ import { parse as parseYaml } from 'yaml';
+ import { skillsForTopics } from '../difficulty.ts';
+ import { renderMarkdown } from '../markdown.ts';
++import { LENGTH_LABEL, LENGTH_LIMIT, WORK_LENGTHS, inferSection } from '../shelves.ts';
+ import {
+   SLUG,
+   isObj,
+@@ -43,7 +44,9 @@ export function loadArticles(src: Source, ctx: Ctx): Piece[] {
+     const dir = path.join(base, slug);
+     if (!slugOk(slug, dir, ctx)) continue;
+     const p = loadPiece(dir, 'article', `library/${slug}`, `/library/${slug}/`, src.example, ctx);
+-    if (p) out.push(p);
++    if (!p) continue;
++    p.meta.section ??= inferSection(p.meta.topics);
++    out.push(p);
+   }
+   return out;
+ }
+@@ -68,11 +71,14 @@ export function loadWorks(src: Source, ctx: Ctx): Work[] {
+       rights: str(raw, 'rights', wp, ctx.issues, true) ?? '',
+       description: str(raw, 'description', wp, ctx.issues),
+       status: oneOf(raw, 'status', ['ongoing', 'complete'] as const, wp, ctx.issues, 'ongoing'),
++      length: raw.length === undefined ? undefined : oneOf(raw, 'length', WORK_LENGTHS, wp, ctx.issues, 'long'),
+       spoiler_key: str(raw, 'spoiler_key', wp, ctx.issues) ?? slug,
+       topics: strList(raw, 'topics', wp, ctx.issues),
+       difficulty: readDifficulty(raw, wp, ctx.issues),
+       skills: readSkills(raw, wp, ctx),
+     };
++    if (!meta.length)
++      ctx.issues.warn(wp, '没有 "length"：按整部原作的长度填 short（短篇，3 万字以内）、medium（中篇，3 万到 10 万字）或 long（长篇，10 万字以上），小说页才能把它分到对应篇幅');
+     checkRights(meta.rights, wp, ctx, true);
+     const chapters: Piece[] = [];
+     for (const ch of listDirs(dir)) {
+@@ -92,6 +98,9 @@ export function loadWorks(src: Source, ctx: Ctx): Work[] {
+       chapters.push(p);
+     }
+     chapters.sort((a, b) => (a.meta.number ?? 0) - (b.meta.number ?? 0));
++    const translated = chapters.reduce((n, ch) => n + ch.zhChars, 0);
++    if (meta.length && translated > LENGTH_LIMIT[meta.length])
++      ctx.issues.warn(wp, `已译章节共约 ${translated} 字，超过了${LENGTH_LABEL[meta.length]}的上限，请核对 length`);
+     for (let i = 1;i < chapters.length;i++)
+       if (chapters[i].meta.number === chapters[i - 1].meta.number)
+         ctx.issues.error(chapters[i].dir, `章节编号 ${chapters[i].meta.number} 重复`);
+diff --git a/site/src/lib/content/load/meta.ts b/site/src/lib/content/load/meta.ts
+index 7fcbf41..ae7f02c 100644
+--- a/site/src/lib/content/load/meta.ts
++++ b/site/src/lib/content/load/meta.ts
+@@ -19,6 +19,7 @@ import type {
+   RightsEntry
+ } from '../types.ts';
+ import { STATUSES } from '../types.ts';
++import { SECTIONS } from '../shelves.ts';
+ 
+ import type { Ctx, Source } from './context.ts';
+ 
+@@ -104,6 +105,7 @@ export function readMeta(raw: Obj, where: string, ctx: Ctx): PieceMeta {
+     model: str(raw, 'model', where, issues),
+     glossary_version: str(raw, 'glossary_version', where, issues),
+     topics: strList(raw, 'topics', where, issues),
++    section: raw.section === undefined ? undefined : oneOf(raw, 'section', SECTIONS, where, issues, 'daily'),
+     summary: str(raw, 'summary', where, issues),
+     published: str(raw, 'published', where, issues),
+     updated: str(raw, 'updated', where, issues),
+diff --git a/site/src/lib/content/shelves.test.ts b/site/src/lib/content/shelves.test.ts
+new file mode 100644
+index 0000000..999eb9f
+--- /dev/null
++++ b/site/src/lib/content/shelves.test.ts
+@@ -0,0 +1,16 @@
++import { describe, expect, it } from 'vitest';
++import { inferSection } from './shelves.ts';
++
++describe('inferSection', () => {
++  it('puts articles about AI under AI 相关', () => {
++    for (const topic of ['AI 安全', 'AI', 'AI Risk', 'AGI', 'Language Models (LLMs)', '人工智能', '价值对齐', 'Machine Learning', 'Interpretability (ML & AI)'])
++      expect(inferSection([topic]), topic).toBe('ai');
++    expect(inferSection(['思维工具', 'AI 安全'])).toBe('ai');
++  });
++
++  it('puts everything else under 日常, words that merely contain "ai" included', () => {
++    for (const topic of ['思维工具', '认知偏误', 'Rationality', 'Training', 'Fairness', 'Practical', 'Explaining'])
++      expect(inferSection([topic]), topic).toBe('daily');
++    expect(inferSection([])).toBe('daily');
++  });
++});
+diff --git a/site/src/lib/content/shelves.ts b/site/src/lib/content/shelves.ts
+new file mode 100644
+index 0000000..140aa84
+--- /dev/null
++++ b/site/src/lib/content/shelves.ts
+@@ -0,0 +1,38 @@
++// How the library and the fiction shelf are divided (docs/CONTENT_FORMAT.md, 分类).
++//
++// Articles: AI 相关 or 日常. An article's meta.yaml may say `section: ai | daily`; otherwise its
++// topics decide, by AI_TOPIC below.
++//
++// Novels: 短篇, 中篇 or 长篇, set in work.yaml as `length: short | medium | long` from the length of
++// the whole original work, which a partial translation cannot tell. A work without it is listed
++// under 全部 only, and the content check warns. The limits follow the usual
++// Chinese ones, counted in Chinese characters of a full translation.
++
++export type Section = 'ai' | 'daily';
++export const SECTIONS: readonly Section[] = ['ai', 'daily'];
++
++export const SECTION_LABEL: Record<Section, string> = { ai: 'AI 相关', daily: '日常' };
++export const SECTION_NOTE: Record<Section, string> = {
++  ai: 'AI 安全、对齐和 AI 将怎样改变世界',
++  daily: '思考、决策和生活里用得上的理性方法',
++};
++
++/** A topic about AI: the word AI or AGI on its own, or a few names for the field. */
++export const AI_TOPIC = /(^|[^a-z])(ai|agi|llms?)([^a-z]|$)|人工智能|机器学习|超级智能|对齐|alignment|machine learning|superintelligence|interpretability/i;
++
++export function inferSection(topics: string[]): Section {
++  return topics.some((t) => AI_TOPIC.test(t)) ? 'ai' : 'daily';
++}
++
++export type WorkLength = 'short' | 'medium' | 'long';
++export const WORK_LENGTHS: readonly WorkLength[] = ['short', 'medium', 'long'];
++
++export const LENGTH_LABEL: Record<WorkLength, string> = { short: '短篇', medium: '中篇', long: '长篇' };
++export const LENGTH_NOTE: Record<WorkLength, string> = {
++  short: '3 万字以内，一两次读完',
++  medium: '3 万到 10 万字，几个晚上读完',
++  long: '10 万字以上，适合长期追读',
++};
++
++/** The most Chinese characters a work of each length holds (英文原作约折合 2 万 / 6 万词). */
++export const LENGTH_LIMIT: Record<WorkLength, number> = { short: 30_000, medium: 100_000, long: Infinity };
+diff --git a/site/src/lib/content/types.ts b/site/src/lib/content/types.ts
+index e848806..1dfe007 100644
+--- a/site/src/lib/content/types.ts
++++ b/site/src/lib/content/types.ts
+@@ -3,6 +3,7 @@
+ 
+ import type { Difficulty, DifficultyInfo } from './difficulty.ts';
+ import type { PieceKind } from './kinds.ts';
++import type { Section, WorkLength } from './shelves.ts';
+ 
+ export type Status = 'machine_draft' | 'reviewed' | 'polished' | 'unverified';
+ export const STATUSES: readonly Status[] = ['machine_draft', 'reviewed', 'polished', 'unverified'];
+@@ -37,6 +38,8 @@ export interface PieceMeta {
+   model?: string;
+   glossary_version?: string;
+   topics: string[];
++  /** Articles: AI 相关 or 日常 (shelves.ts). Set from the topics when meta.yaml leaves it out. */
++  section?: Section;
+   summary?: string;
+   published?: string;
+   updated?: string;
+@@ -126,6 +129,8 @@ export interface WorkMeta {
+   rights: string;
+   description?: string;
+   status: 'ongoing' | 'complete';
++  /** 短篇, 中篇 or 长篇, by the length of the whole original (shelves.ts). */
++  length?: WorkLength;
+   /** Key used for "read up to chapter N" and the Ask spoiler filter. */
+   spoiler_key?: string;
+   topics: string[];
+diff --git a/site/src/pages/fiction/[work]/index.astro b/site/src/pages/fiction/[work]/index.astro
+index 5c70fc9..079f264 100644
+--- a/site/src/pages/fiction/[work]/index.astro
++++ b/site/src/pages/fiction/[work]/index.astro
+@@ -2,6 +2,7 @@
+ import Base from '../../../layouts/Base.astro';
+ import { getSiteData } from '../../../lib/content/load/index.ts';
+ import { STATUS_LABEL, charCount, names } from '../../../lib/ui.ts';
++import { LENGTH_LABEL } from '../../../lib/content/shelves.ts';
+ import Difficulty from '../../../components/Difficulty.astro';
+ 
+ export function getStaticPaths() {
+@@ -17,7 +18,7 @@ const translators = [...new Map(work.chapters.flatMap((c) => c.meta.translators)
+ <Base title={meta.title} description={meta.description ?? `${meta.title} 中文译本`}>
+   <div class="narrow">
+     <header class="page-head" data-pagefind-body data-pagefind-filter="类型:小说">
+-      <nav class="crumbs" data-pagefind-ignore><a href="/">首页</a> / <a href="/fiction/">小说</a></nav>
++      <nav class="crumbs" aria-label="位置" data-pagefind-ignore><a href="/">首页</a> / <a href="/fiction/">小说</a>{meta.length && <> / <a href={`/fiction/?length=${meta.length}`}>{LENGTH_LABEL[meta.length]}</a></>}</nav>
+       <h1 data-pagefind-meta="title">{meta.title}</h1>
+       {meta.title_en && <p lang="en" style="color:var(--text-3)">{meta.title_en}</p>}
+       <p style="margin-top:0.75rem">
+diff --git a/site/src/pages/fiction/index.astro b/site/src/pages/fiction/index.astro
+index a356fec..fe82351 100644
+--- a/site/src/pages/fiction/index.astro
++++ b/site/src/pages/fiction/index.astro
+@@ -1,43 +1,73 @@
+ ---
++// 小说: works shelved as 短篇, 中篇 and 长篇 by the length of the whole original (lib/content/shelves.ts).
++// 「全部」 shows every shelf under its own heading; a tab shows one. The choice lives in ?length=.
+ import Base from '../../layouts/Base.astro';
+ import Empty from '../../components/Empty.astro';
+ import { getSiteData } from '../../lib/content/load/index.ts';
+ import { charCount } from '../../lib/ui.ts';
++import { LENGTH_LABEL, LENGTH_NOTE, WORK_LENGTHS } from '../../lib/content/shelves.ts';
+ 
+ const data = getSiteData();
++const shelves = WORK_LENGTHS.map((length) => ({ length, works: data.works.filter((w) => w.meta.length === length) }));
++// Works whose work.yaml has no length yet (the content check warns) are shown under 全部 only.
++const unshelved = data.works.filter((w) => !w.meta.length);
+ ---
+ 
+-<Base title="小说" description="理性主义小说的中文译文">
++<Base title="小说" description="理性主义小说的中文译文，按短篇、中篇、长篇分类">
+   <div class="wrap">
+     <header class="page-head">
+       <h1>小说</h1>
+-      <p>理性主义小说的中文译本。章节里的「概念」注释会链接到文库中解释相关思维方法的文章。</p>
++      <p>理性主义小说的中文译本，按原作篇幅分为短篇、中篇和长篇。章节里的「概念」注释会链接到文库中解释相关思维方法的文章。</p>
+     </header>
+     {
+       data.works.length === 0 ? (
+         <Empty what="小说" />
+       ) : (
+-        <div class="cards">
+-          {data.works.map((w) => (
+-            <a class="card" href={w.url} data-work={w.slug} data-total={w.chapters.length}>
+-              <h3>{w.meta.title}</h3>
+-              {w.meta.title_en && <p class="en" lang="en">{w.meta.title_en}</p>}
+-              {w.meta.description && <p>{w.meta.description}</p>}
+-              <div class="meta">
+-                {w.example && <span class="badge example">示例</span>}
+-                {w.meta.author && <span>{w.meta.author}</span>}
+-                <span>已译 {w.chapters.length} 章 · {charCount(w.chapters.reduce((n, c) => n + c.zhChars, 0))}</span>
+-                <span>{w.meta.status === 'complete' ? '已完结' : '连载中'}</span>
+-                <span data-read-count />
++        <>
++          <div class="shelf-tabs" role="group" aria-label="篇幅" data-shelf-tabs>
++            <button type="button" data-value="" aria-pressed="true">全部<small>{data.works.length}</small></button>
++            {shelves.map((s) => (
++              <button type="button" data-value={s.length} aria-pressed="false" disabled={s.works.length === 0}>
++                {LENGTH_LABEL[s.length]}<small>{s.works.length}</small>
++              </button>
++            ))}
++          </div>
++          {[...shelves, { length: '' as const, works: unshelved }].filter((s) => s.works.length > 0).map(({ length, works }) => (
++            <section class="shelf" data-shelf={length} aria-labelledby={`shelf-${length || 'other'}`}>
++              <h2 class="shelf-head" id={`shelf-${length || 'other'}`}>
++                {length ? <>{LENGTH_LABEL[length]}<span>{LENGTH_NOTE[length]}</span></> : '其他'}
++              </h2>
++              <div class="cards">
++                {works.map((w) => (
++                  <a class="card" href={w.url} data-work={w.slug} data-total={w.chapters.length}>
++                    <h3>{w.meta.title}</h3>
++                    {w.meta.title_en && <p class="en" lang="en">{w.meta.title_en}</p>}
++                    {w.meta.description && <p>{w.meta.description}</p>}
++                    <div class="meta">
++                      {w.example && <span class="badge example">示例</span>}
++                      {w.meta.author && <span>{w.meta.author}</span>}
++                      <span>已译 {w.chapters.length} 章 · {charCount(w.chapters.reduce((n, c) => n + c.zhChars, 0))}</span>
++                      <span>{w.meta.status === 'complete' ? '已完结' : '连载中'}</span>
++                      <span data-read-count />
++                    </div>
++                  </a>
++                ))}
+               </div>
+-            </a>
++            </section>
+           ))}
+-        </div>
++        </>
+       )
+     }
+   </div>
+ </Base>
+ 
++<style>
++  .shelf + .shelf { margin-top: 2.5rem; }
++  .shelf-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.75rem; margin: 0 0 0.75rem; font-size: 1.0625rem; }
++  .shelf-head span { color: var(--text-3); font-size: 0.8125rem; font-weight: 400; }
++  .shelf[hidden] { display: none; }
++</style>
++
+ <script>
+   import { readChapters } from '../../scripts/store.ts';
+   document.querySelectorAll<HTMLElement>('[data-work]').forEach((card) => {
+@@ -45,4 +75,22 @@ const data = getSiteData();
+     const out = card.querySelector('[data-read-count]');
+     if (n && out) out.textContent = `已读 ${n} 章`;
+   });
++
++  // One shelf at a time, kept in the URL so Back and shared links return to it.
++  const tabs = document.querySelector<HTMLElement>('[data-shelf-tabs]');
++  const shelves = [...document.querySelectorAll<HTMLElement>('[data-shelf]')];
++  function show(length: string) {
++    if (length && !shelves.some((s) => s.dataset.shelf === length)) length = '';
++    tabs?.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === length)));
++    for (const s of shelves) s.hidden = !!length && s.dataset.shelf !== length;
++    const q = new URLSearchParams(location.search);
++    if (length) q.set('length', length);
++    else q.delete('length');
++    history.replaceState(history.state, '', `${location.pathname}${q.size ? `?${q}` : ''}`);
++  }
++  tabs?.addEventListener('click', (e) => {
++    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-value]');
++    if (b && !b.disabled) show(b.dataset.value!);
++  });
++  show(new URLSearchParams(location.search).get('length') ?? '');
+ </script>
+diff --git a/site/src/pages/library/[slug].astro b/site/src/pages/library/[slug].astro
+index e652216..8507ca0 100644
+--- a/site/src/pages/library/[slug].astro
++++ b/site/src/pages/library/[slug].astro
+@@ -2,6 +2,7 @@
+ import Base from '../../layouts/Base.astro';
+ import Reader from '../../components/Reader.astro';
+ import { getSiteData } from '../../lib/content/load/index.ts';
++import { SECTION_LABEL } from '../../lib/content/shelves.ts';
+ 
+ export function getStaticPaths() {
+   return getSiteData().articles.map((piece) => ({ params: { slug: piece.key.split('/')[1] }, props: { key: piece.key } }));
+@@ -19,6 +20,7 @@ const piece = data.pieces.get(Astro.props.key as string)!;
+     crumbs={[
+       { href: '/', label: '首页' },
+       { href: '/library/', label: '文库' },
++      ...(piece.meta.section ? [{ href: `/library/?section=${piece.meta.section}`, label: SECTION_LABEL[piece.meta.section] }] : []),
+     ]}
+   />
+ </Base>
+diff --git a/site/src/pages/library/index.astro b/site/src/pages/library/index.astro
+index c02746f..9341293 100644
+--- a/site/src/pages/library/index.astro
++++ b/site/src/pages/library/index.astro
+@@ -7,17 +7,19 @@ import { getSiteData } from '../../lib/content/load/index.ts';
+ import { STATUS_LABEL } from '../../lib/ui.ts';
+ import { STATUSES } from '../../lib/content/types.ts';
+ import { RULES } from '../../lib/progression.ts';
++import { SECTIONS, SECTION_LABEL, SECTION_NOTE } from '../../lib/content/shelves.ts';
+ 
+ const data = getSiteData();
+ const articles = data.articles;
+ const topics = [...new Set(articles.flatMap((a) => a.meta.topics))].sort((a, b) => a.localeCompare(b, 'zh'));
++const sections = SECTIONS.map((id) => ({ id, n: articles.filter((a) => a.meta.section === id).length }));
+ ---
+ 
+-<Base title="文库" description="理性主义与 AI 安全文章的中文译文">
++<Base title="文库" description="理性主义与 AI 安全文章的中文译文，分 AI 相关和日常两类">
+   <div class="wrap">
+     <header class="page-head">
+       <h1>文库</h1>
+-      <p>理性主义与 AI 安全文章的中文译文。每篇都标明翻译状态，可中英对照阅读。没找到想读的？看看<a href="/directory/">译文索引</a>里其他平台的译本{SIGN_IN && <>，或者<a href="/requests/">提议翻译</a></>}。</p>
++      <p>理性主义与 AI 安全文章的中文译文，分「AI 相关」和「日常」两类。每篇都标明翻译状态，可中英对照阅读。没找到想读的？看看<a href="/directory/">译文索引</a>里其他平台的译本{SIGN_IN && <>，或者<a href="/requests/">提议翻译</a></>}。</p>
+     </header>
+ 
+     {
+@@ -25,6 +27,13 @@ const topics = [...new Set(articles.flatMap((a) => a.meta.topics))].sort((a, b)
+         <Empty what="文章" />
+       ) : (
+         <>
++          <div class="shelf-tabs" role="group" aria-label="分类" data-filter="section">
++            <button type="button" data-value="" aria-pressed="true">全部</button>
++            {sections.map((c) => (
++              <button type="button" data-value={c.id} aria-pressed="false" data-note={SECTION_NOTE[c.id]} disabled={c.n === 0}>{SECTION_LABEL[c.id]}</button>
++            ))}
++          </div>
++          <p class="shelf-note" data-shelf-note hidden></p>
+           <div class="filters">
+             <div class="filter-row">
+               <span class="filter-label" id="filter-topic">主题</span>
+@@ -76,24 +85,25 @@ const topics = [...new Set(articles.flatMap((a) => a.meta.topics))].sort((a, b)
+ </Base>
+ 
+ <script>
+-  // Filters and sort live in the URL (?topic=&status=&level=&sort=), so Back and shared links keep
+-  // them. Each chip shows how many articles it would leave, given the other filters.
+-  const KEYS = ['topic', 'status', 'level'] as const;
++  // Filters and sort live in the URL (?section=&topic=&status=&level=&sort=), so Back and shared
++  // links keep them. Each chip shows how many articles it would leave, given the other filters.
++  const KEYS = ['section', 'topic', 'status', 'level'] as const;
+   type Key = (typeof KEYS)[number];
+   const params = new URLSearchParams(location.search);
+-  const state: Record<Key, string> = { topic: params.get('topic') ?? '', status: params.get('status') ?? '', level: params.get('level') ?? '' };
++  const state: Record<Key, string> = { section: params.get('section') ?? '', topic: params.get('topic') ?? '', status: params.get('status') ?? '', level: params.get('level') ?? '' };
+   let sort = params.get('sort') ?? 'new';
+   const grid = document.querySelector<HTMLElement>('[data-cards]');
+   const cards = [...document.querySelectorAll<HTMLElement>('[data-cards] > .card')];
+   const none = document.querySelector<HTMLElement>('[data-none]');
+   const groups = [...document.querySelectorAll<HTMLElement>('[data-filter]')];
+   const sortGroup = document.querySelector<HTMLElement>('[data-sort]');
++  const note = document.querySelector<HTMLElement>('[data-shelf-note]');
+ 
+   const d = (c: HTMLElement) => c.querySelector<HTMLElement>('.diff')?.dataset;
+   const matches = (c: HTMLElement, key: Key, value: string) => {
+     if (!value) return true;
+     if (key === 'topic') return c.dataset.topics!.split('|').includes(value);
+-    if (key === 'status') return c.dataset.status === value;
++    if (key === 'status' || key === 'section') return c.dataset[key] === value;
+     const diff = d(c);
+     return value === 'fit' ? diff?.vs === 'fit' || diff?.vs === 'stretch' : diff?.d === value;
+   };
+@@ -118,6 +128,11 @@ const topics = [...new Set(articles.flatMap((a) => a.meta.topics))].sort((a, b)
+         b.disabled = n === 0 && state[key] !== value;
+       });
+     }
++    const current = document.querySelector<HTMLElement>(`[data-filter="section"] [data-value="${CSS.escape(state.section)}"]`);
++    if (note) {
++      note.textContent = current?.dataset.note ?? '';
++      note.hidden = !note.textContent;
++    }
+     sortGroup?.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === sort)));
+     const order = [...cards].sort((a, b) => {
+       if (sort === 'easy') return Number(d(a)?.d ?? 0) - Number(d(b)?.d ?? 0) || (b.dataset.published ?? '').localeCompare(a.dataset.published ?? '');
+diff --git a/site/src/styles/global.css b/site/src/styles/global.css
+index 05843fe..239cc65 100644
+--- a/site/src/styles/global.css
++++ b/site/src/styles/global.css
+@@ -416,6 +416,33 @@ a.card:hover { border-color: var(--accent); color: var(--text); }
+ .chip small { margin-left: 0.3rem; color: var(--text-3); font-size: 0.8em; font-variant-numeric: tabular-nums; }
+ .chip[aria-pressed='true'] small { color: inherit; opacity: 0.8; }
+ 
++/* Shelves: the main split of a list page (文库 AI 相关 / 日常, 小说 短篇 / 中篇 / 长篇), as tabs above
++   the finer filters. The count in <small> may be written by a script, so it is styled here. */
++/* The rule under the row is an inset shadow, not a border: the row scrolls sideways, which clips
++   anything outside it, and the current tab's underline has to sit on the rule. */
++.shelf-tabs { display: flex; gap: 1.5rem; margin: 0 0 1.25rem; box-shadow: inset 0 -1px 0 var(--border); overflow-x: auto; scrollbar-width: none; }
++.shelf-tabs::-webkit-scrollbar { display: none; }
++.shelf-tabs button {
++  position: relative;
++  flex: none;
++  padding: 0.25rem 0 0.7rem;
++  border: 0;
++  background: none;
++  color: var(--text-3);
++  font: inherit;
++  font-size: 0.9375rem;
++  white-space: nowrap;
++  cursor: pointer;
++}
++.shelf-tabs button:hover:not(:disabled) { color: var(--text); }
++.shelf-tabs button[aria-pressed='true'] { color: var(--text); }
++.shelf-tabs button[aria-pressed='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: currentColor; }
++.shelf-tabs button:disabled { opacity: 0.45; cursor: default; }
++.shelf-tabs button:focus-visible { outline-offset: -2px; }
++.shelf-tabs small { margin-left: 0.3rem; color: var(--text-3); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
++.shelf-note { margin: -0.5rem 0 1.25rem; color: var(--text-3); font-size: 0.875rem; }
++.shelf-note[hidden] { display: none; }
++
+ /* Filter rows: a short label, then its chips. On a phone each row scrolls sideways instead of
+    wrapping, so four filters take four lines rather than a whole screen. */
+ .filters { display: grid; gap: 0.5rem; margin: 0.5rem 0 1.5rem; }

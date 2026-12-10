@@ -90,11 +90,16 @@ class AdminTests(unittest.TestCase):
                 db.execute("INSERT INTO proof_edits VALUES(?,?,?,?,?,?,?,?,?,?)",
                            (index,"/review/read/"+PRIMARY+"/","a"*64,"b"*64+"-1",index-1,"原句","新句","writer","校对样本",int(time.time())))
             db.execute("INSERT INTO proof_votes VALUES(2,'reader','better')")
+            # Two readers flag one sentence today; an older flag falls outside the period. The text
+            # they flagged is not the installed revision, so none of them counts as still open.
+            for author,sentence,created in (("r1",0,int(time.time())),("r2",0,int(time.time())),("r3",1,1)):
+                db.execute("INSERT INTO proof_flags(page,revision,anchor,sentence,original,author,title,created) VALUES(?,?,?,?,?,?,?,?)",
+                           ("/review/read/"+PRIMARY+"/","a"*64,"b"*64+"-1",sentence,"原句",author,"校对样本",created))
         admin = self.login()
         doc = self.request("/review/dashboard/?range=today",admin)[2]
         self.assertEqual([[c.get_text() for c in r.select("td")] for r in doc.select("#collaboration tbody tr")],
                          [["1","0","1","1","1"],["0","0","0","0","0"]])
-        self.assertEqual([b.get_text() for b in doc.select("#proof-queue b")],["2","1","1"])
+        self.assertEqual([b.get_text() for b in doc.select("#proof-queue b")],["2","1","1","2","1","0"])
         self.assertEqual(len(doc.select("#proof-queue li a")),1)
         self.assertEqual(doc.find("section", attrs={"aria-labelledby":"feedback"}).select_one("p > b").get_text(),"2")
         url = "/review/feedback/?" + urlencode({"status":"open","q":"意见"})

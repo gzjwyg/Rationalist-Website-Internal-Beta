@@ -1,7 +1,8 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import { getSiteData } from '../../../lib/content/load/index.ts';
-import { STATUS_LABEL, names } from '../../../lib/ui.ts';
+import { STATUS_LABEL, charCount, names } from '../../../lib/ui.ts';
+import { LENGTH_LABEL } from '../../../lib/content/shelves.ts';
 
 export function getStaticPaths() {
   return getSiteData().works.map((w) => ({ params: { work: w.slug } }));
@@ -19,14 +20,14 @@ const countLabel = work.chapters.length === translated ? `已译 ${translated} �
 <Base title={meta.title} description={meta.description ?? `${meta.title} 中文译本`}>
   <div class="narrow">
     <header class="page-head work-head" data-pagefind-body data-pagefind-filter="类型:小说">
-      <nav class="crumbs" data-pagefind-ignore><a href="/fiction/">小说</a></nav>
+      <nav class="crumbs" aria-label="位置" data-pagefind-ignore><a href="/fiction/">小说</a> / <a href={`/fiction/?length=${meta.length}`}>{LENGTH_LABEL[meta.length]}</a></nav>
       <h1 data-pagefind-meta="title">{meta.title}</h1>
       {meta.title_en && <p class="work-en" lang="en">{meta.title_en}</p>}
       {meta.description && <p class="work-desc">{meta.description}</p>}
-      <p class="work-by">
+      <p class="work-by" data-pagefind-ignore>
         {meta.author && <span>{meta.author}</span>}
         {translators.length > 0 && <span>翻译 {names(translators)}</span>}
-        <span>{countLabel} · {meta.status === 'complete' ? '原作已完结' : '原作连载中'}</span>
+        <span>{countLabel} · {charCount(work.chapters.reduce((n, c) => n + c.zhChars, 0))} · {meta.status === 'complete' ? '原作已完结' : '原作连载中'}</span>
       </p>
       {work.chapters[0] && <p class="work-go" data-pagefind-ignore><a class="btn primary" href={work.chapters[0].url} data-continue>从第一章开始</a></p>}
     </header>

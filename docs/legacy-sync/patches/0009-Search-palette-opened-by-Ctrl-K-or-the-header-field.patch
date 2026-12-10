@@ -1,0 +1,774 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 12:45:05 +0000
+Subject: [PATCH 09/14] Search palette opened by /, Ctrl+K or the header field
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+A search dialog on every page: results grouped by kind (terms first),
+arrow keys and Enter, Esc to close, recent searches when empty, full
+screen on phones. The header's magnifier becomes a search field with a
+/ hint; below 1080px it is the magnifier alone, because this header has
+more navigation than the beta's. The search page and the palette share
+scripts/search.ts. The search page keeps 问答 and 译文索引 in its type
+filter and its link to Ask.
+
+Beta: d0116bb
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0136hq8H3fPpXs2ZLBFdorrx
+---
+ site/src/layouts/Base.astro     |   8 +-
+ site/src/pages/search.astro     | 106 ++++-----------
+ site/src/scripts/palette.ts     | 225 ++++++++++++++++++++++++++++++++
+ site/src/scripts/search.test.ts |  55 ++++++++
+ site/src/scripts/search.ts      | 134 +++++++++++++++++++
+ site/src/scripts/shortcuts.ts   |  12 +-
+ site/src/styles/global.css      |  80 ++++++++++++
+ 7 files changed, 529 insertions(+), 91 deletions(-)
+ create mode 100644 site/src/scripts/palette.ts
+ create mode 100644 site/src/scripts/search.test.ts
+ create mode 100644 site/src/scripts/search.ts
+
+diff --git a/site/src/layouts/Base.astro b/site/src/layouts/Base.astro
+index 1dc963a..968ffc1 100644
+--- a/site/src/layouts/Base.astro
++++ b/site/src/layouts/Base.astro
+@@ -74,8 +74,10 @@ const skillsLive = liveSkills(getSiteData()).join(' ');
+         </nav>
+         <div class="header-tools">
+           <a class="lv-chip" href="/me/" data-lv-chip hidden><b>L0</b><span class="lv-bar"><i></i></span><span class="lv-pips" data-pips hidden aria-hidden="true"><i></i><i></i><i></i></span></a>
+-          <a class="icon-btn" href="/search/" aria-label="搜索" title="搜索">
+-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
++          <!-- Opens the search palette (scripts/palette.ts); without JavaScript, the search page. -->
++          <a class="search-trigger" href="/search/" data-search-open aria-label="搜索" aria-keyshortcuts="/ Control+K Meta+K" title="搜索（/）">
++            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
++            <span class="st-label" aria-hidden="true">搜索</span><kbd class="st-key" aria-hidden="true">/</kbd>
+           </a>
+           <button class="icon-btn" type="button" id="settings-btn" aria-expanded="false" aria-controls="settings" title="阅读设置">
+             <span aria-hidden="true" style="font-weight:700">Aa</span><span class="sr-only">阅读设置</span>
+@@ -156,6 +158,7 @@ const skillsLive = liveSkills(getSiteData()).join(' ');
+       import { initCompanion } from '../scripts/companion.ts';
+       import { initPreviews } from '../scripts/preview.ts';
+       import { initPrefetch } from '../scripts/prefetch.ts';
++      import { initPalette } from '../scripts/palette.ts';
+ 
+       const btn = document.getElementById('settings-btn')!;
+       const panel = document.getElementById('settings')!;
+@@ -223,6 +226,7 @@ const skillsLive = liveSkills(getSiteData()).join(' ');
+       initMissions();
+       initPreviews();
+       initPrefetch();
++      initPalette();
+       void initCompanion();
+     </script>
+   </body>
+diff --git a/site/src/pages/search.astro b/site/src/pages/search.astro
+index ccdd782..059d011 100644
+--- a/site/src/pages/search.astro
++++ b/site/src/pages/search.astro
+@@ -34,73 +34,14 @@ const types = ['文章', '小说', '播客', '术语', '阅读指南', '问答',
+ </style>
+ 
+ <script>
++  import { rememberSearch, searchSite } from '../scripts/search.ts';
+   import { escapeHtml } from '../scripts/store.ts';
+ 
+-  interface PfResult {
+-    url: string;
+-    excerpt: string;
+-    meta: { title?: string };
+-    filters: Record<string, string[]>;
+-    sub_results?: { url: string; title: string; excerpt: string }[];
+-  }
+-  interface Pagefind {
+-    options(o: object): Promise<void>;
+-    debouncedSearch(q: string, o?: object, ms?: number): Promise<{ results: { data(): Promise<PfResult> }[] } | null>;
+-  }
+-
+   const input = document.querySelector<HTMLInputElement>('[data-q]')!;
+   const status = document.querySelector<HTMLElement>('[data-search-status]')!;
+   const out = document.querySelector<HTMLElement>('[data-results]')!;
+   const typeSeg = document.querySelector<HTMLElement>('[data-types]')!;
+   let type = '';
+-  let pf: Pagefind | null = null;
+-
+-  // The glossary is one page in the index, so a hit on it would only say "术语表". Match the terms
+-  // themselves instead and link each one to its entry (/glossary/#id).
+-  interface Term { id: string; zh: string; en: string; zh_variants: string[]; en_variants: string[]; zh_avoid: string[]; note?: string }
+-  let terms: Promise<Term[] | null> | null = null;
+-  const glossary = () =>
+-    (terms ??= fetch('/glossary.json')
+-      .then((r) => (r.ok ? (r.json() as Promise<{ terms: Term[] }>) : null))
+-      .then((j) => j?.terms ?? null)
+-      .catch(() => null));
+-
+-  function matchTerms(list: Term[], q: string): Term[] {
+-    const n = q.toLowerCase();
+-    const rank = (t: Term) => {
+-      const names = [t.zh, t.en, ...t.zh_variants, ...t.en_variants, ...t.zh_avoid].map((x) => x.toLowerCase());
+-      if (names.includes(n)) return 0;
+-      if (names.some((x) => x.startsWith(n))) return 1;
+-      if (names.some((x) => x.includes(n))) return 2;
+-      return t.note?.toLowerCase().includes(n) ? 3 : 9;
+-    };
+-    return list
+-      .map((t) => [rank(t), t] as const)
+-      .filter(([r]) => r < 9)
+-      .sort((a, b) => a[0] - b[0])
+-      .slice(0, 5)
+-      .map(([, t]) => t);
+-  }
+-
+-  const mark = (text: string, q: string) => {
+-    const safe = escapeHtml(text);
+-    const needle = escapeHtml(q);
+-    const i = safe.toLowerCase().indexOf(needle.toLowerCase());
+-    return i < 0 ? safe : `${safe.slice(0, i)}<mark>${safe.slice(i, i + needle.length)}</mark>${safe.slice(i + needle.length)}`;
+-  };
+-
+-  async function load(): Promise<Pagefind | null> {
+-    if (pf) return pf;
+-    try {
+-      const url = '/pagefind/pagefind.js';
+-      pf = (await import(/* @vite-ignore */ url)) as Pagefind;
+-      await pf.options({ excerptLength: 40 });
+-      return pf;
+-    } catch {
+-      status.textContent = '搜索索引还没有生成（开发模式下需要先运行 npm run build）。';
+-      return null;
+-    }
+-  }
+ 
+   async function run() {
+     const q = input.value.trim();
+@@ -113,33 +54,26 @@ const types = ['文章', '小说', '播客', '术语', '阅读指南', '问答',
+       status.textContent = '';
+       return;
+     }
+-    const p = await load();
+-    if (!p) return;
+-    const search = await p.debouncedSearch(q, type ? { filters: { 类型: type } } : {}, 250);
+-    if (!search) return; // superseded by a newer keystroke
+-    const all = await glossary();
+-    const termHits = all && (type === '' || type === '术语') ? matchTerms(all, q) : [];
+-    let items = await Promise.all(search.results.slice(0, 30).map((r) => r.data()));
+-    // With the term list loaded, the glossary page itself is replaced by its matching entries.
+-    if (all) items = items.filter((d) => !d.url.startsWith('/glossary/'));
+-    const count = items.length + termHits.length;
+-    status.textContent = count ? `找到 ${count} 个结果` : '没有找到结果。换个说法，或者去问答里问问？';
+-    out.innerHTML =
+-      termHits
+-        .map(
+-          (t) =>
+-            `<li><a class="rt" href="/glossary/#${encodeURIComponent(t.id)}">${mark(t.zh, q)}</a><span class="re" lang="en">${mark(t.en, q)}</span><span class="badge rk">术语</span>${t.note ? `<p>${mark(t.note, q)}</p>` : ''}</li>`,
+-        )
+-        .join('') +
+-      items
+-      .map((d) => {
+-        const kind = d.filters['类型']?.[0];
+-        const subs = (d.sub_results ?? [])
+-          .filter((s) => s.url !== d.url)
++    const r = await searchSite(q, type);
++    if (r === 'superseded') return;
++    if (r === 'unavailable') {
++      status.textContent = '搜索索引还没有生成（开发模式下需要先运行 npm run build）。';
++      return;
++    }
++    status.textContent = r.hits.length ? `找到 ${r.hits.length} 个结果` : '没有找到结果。换个说法，或者试试英文原题。';
++    out.innerHTML = r.hits
++      .map((h) => {
++        const subs = h.subs
+           .slice(0, 2)
+           .map((s) => `<a class="sub" href="${escapeHtml(s.url)}">${escapeHtml(s.title)}</a>`)
+           .join('');
+-        return `<li><a class="rt" href="${escapeHtml(d.url)}">${escapeHtml(d.meta.title ?? d.url)}</a>${kind ? `<span class="badge rk">${escapeHtml(kind)}</span>` : ''}<p>${d.excerpt}</p>${subs}</li>`;
++        return (
++          `<li><a class="rt" href="${escapeHtml(h.url)}">${h.titleHtml}</a>` +
++          (h.enHtml ? `<span class="re" lang="en">${h.enHtml}</span>` : '') +
++          `<span class="badge rk">${escapeHtml(h.kind)}</span>` +
++          (h.excerptHtml ? `<p>${h.excerptHtml}</p>` : '') +
++          `${subs}</li>`
++        );
+       })
+       .join('');
+   }
+@@ -149,6 +83,10 @@ const types = ['文章', '小说', '播客', '术语', '阅读指南', '问答',
+     e.preventDefault();
+     void run();
+   });
++  // A query that led somewhere is offered again in the search palette (scripts/palette.ts).
++  out.addEventListener('click', (e) => {
++    if ((e.target as HTMLElement).closest('a')) rememberSearch(input.value);
++  });
+   typeSeg.addEventListener('click', (e) => {
+     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-value]');
+     if (!b) return;
+diff --git a/site/src/scripts/palette.ts b/site/src/scripts/palette.ts
+new file mode 100644
+index 0000000..f640a1d
+--- /dev/null
++++ b/site/src/scripts/palette.ts
+@@ -0,0 +1,225 @@
++// The search palette. ⌘K / Ctrl+K, "/" or the header's search field opens a dialog that searches as
++// you type, the way GitHub's command palette, shadcn/ui's Command (cmdk), Starlight and VitePress do:
++// ↑ ↓ choose a result, Enter opens it, Esc closes. While the field is empty it offers the recent
++// searches (as DocSearch does). Without JavaScript the header link still goes to /search/.
++
++import type { Hit } from './search.ts';
++import { forgetSearch, loadIndex, recentSearches, rememberSearch, searchSite } from './search.ts';
++import { escapeHtml } from './store.ts';
++
++const MAX_PAGES = 8;
++const MAX_TERMS = 3;
++const ICON_SEARCH =
++  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>';
++const ICON_RECENT =
++  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg>';
++
++let dlg: HTMLDialogElement | null = null;
++let input: HTMLInputElement;
++let list: HTMLElement;
++let status: HTMLElement;
++let more: HTMLAnchorElement;
++let active = -1;
++let seq = 0;
++
++const options = () => [...list.querySelectorAll<HTMLAnchorElement>('[role="option"]')];
++
++function setActive(i: number, scroll = true) {
++  const all = options();
++  active = all.length ? (i + all.length) % all.length : -1;
++  all.forEach((o, n) => o.setAttribute('aria-selected', String(n === active)));
++  const cur = all[active];
++  if (cur) {
++    input.setAttribute('aria-activedescendant', cur.id);
++    if (scroll) cur.scrollIntoView({ block: 'nearest' });
++  } else input.removeAttribute('aria-activedescendant');
++  input.setAttribute('aria-expanded', String(all.length > 0));
++}
++
++function say(text: string, visible = true) {
++  status.textContent = text;
++  status.classList.toggle('sr-only', !visible);
++}
++
++function showRecent() {
++  const recent = recentSearches();
++  list.innerHTML = recent.length
++    ? `<div role="group" aria-labelledby="sd-g-recent"><div class="sd-gh"><span id="sd-g-recent">最近搜索</span><button type="button" class="sd-clear" data-clear>清除</button></div>` +
++      recent
++        .map(
++          (q, i) =>
++            `<a role="option" tabindex="-1" id="sd-o-${i}" class="sd-opt sd-recent" href="/search/?q=${encodeURIComponent(q)}" data-q="${escapeHtml(q)}">${ICON_RECENT}<span>${escapeHtml(q)}</span></a>`,
++        )
++        .join('') +
++      '</div>'
++    : '';
++  say(recent.length ? '' : '搜索文章、小说、播客和术语，中文英文都可以。');
++  setActive(recent.length ? 0 : -1);
++}
++
++function render(hits: Hit[]) {
++  const terms = hits.filter((h) => h.kind === '术语').slice(0, MAX_TERMS);
++  const pages = hits.filter((h) => h.kind !== '术语').slice(0, MAX_PAGES);
++  // Groups in the order their best result ranks; terms (exact names) first.
++  const groups = new Map<string, Hit[]>();
++  for (const h of [...terms, ...pages]) groups.set(h.kind, [...(groups.get(h.kind) ?? []), h]);
++  let n = 0;
++  list.innerHTML = [...groups]
++    .map(
++      ([kind, items], g) =>
++        `<div role="group" aria-labelledby="sd-g-${g}"><div class="sd-gh" id="sd-g-${g}">${escapeHtml(kind)}</div>` +
++        items
++          .map(
++            (h) =>
++              `<a role="option" tabindex="-1" id="sd-o-${n++}" class="sd-opt" href="${escapeHtml(h.url)}">` +
++              `<span class="sd-t">${h.titleHtml}${h.enHtml ? `<span class="sd-en" lang="en">${h.enHtml}</span>` : ''}</span>` +
++              (h.excerptHtml ? `<span class="sd-x">${h.excerptHtml}</span>` : '') +
++              '</a>',
++          )
++          .join('') +
++        '</div>',
++    )
++    .join('');
++  const shown = terms.length + pages.length;
++  say(shown ? `${shown} 个结果` : '没有找到结果。换个说法，或者试试英文原题。', !shown);
++  setActive(shown ? 0 : -1, false);
++  list.scrollTop = 0;
++}
++
++async function run() {
++  const q = input.value.trim();
++  more.href = q ? `/search/?q=${encodeURIComponent(q)}` : '/search/';
++  const mine = ++seq;
++  if (!q) return showRecent();
++  // Say something if the index is slow to arrive (first search on a slow connection).
++  const slow = window.setTimeout(() => mine === seq && say('正在搜索…'), 400);
++  const r = await searchSite(q, '', { pages: MAX_PAGES + 4, terms: MAX_TERMS });
++  window.clearTimeout(slow);
++  if (mine !== seq || r === 'superseded') return;
++  if (r === 'unavailable') {
++    list.innerHTML = '';
++    setActive(-1);
++    say('搜索暂时不可用，可以去搜索页再试。');
++    return;
++  }
++  render(r.hits);
++}
++
++function choose(opt: HTMLAnchorElement, newTab = false) {
++  if (opt.dataset.q !== undefined) {
++    input.value = opt.dataset.q;
++    input.focus();
++    void run();
++    return;
++  }
++  rememberSearch(input.value);
++  if (newTab) {
++    window.open(opt.href, '_blank', 'noopener');
++    return;
++  }
++  dlg!.close();
++  location.href = opt.href;
++}
++
++function build(): HTMLDialogElement {
++  const d = document.createElement('dialog');
++  d.className = 'search-dlg';
++  d.setAttribute('aria-label', '搜索');
++  d.innerHTML =
++    `<div class="sd-field">${ICON_SEARCH}` +
++    '<input type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sd-list" aria-label="搜索" placeholder="搜索文章、小说、播客和术语" autocomplete="off" spellcheck="false" enterkeyhint="search" />' +
++    '<button type="button" class="sd-cancel" data-close>取消</button></div>' +
++    '<div class="sd-body"><p class="sd-status" role="status"></p><div id="sd-list" role="listbox" aria-label="搜索结果"></div></div>' +
++    '<div class="sd-foot"><span class="sd-keys"><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span class="sd-keys"><kbd>↵</kbd> 打开</span><span class="sd-keys"><kbd>Esc</kbd> 关闭</span><a class="sd-more" href="/search/">在搜索页查看全部结果 →</a></div>';
++  document.body.append(d);
++  input = d.querySelector('input')!;
++  list = d.querySelector('#sd-list')!;
++  status = d.querySelector('.sd-status')!;
++  more = d.querySelector('.sd-more')!;
++
++  let composing = false;
++  input.addEventListener('compositionstart', () => (composing = true));
++  input.addEventListener('compositionend', () => {
++    composing = false;
++    void run();
++  });
++  // Pinyin still being composed is not searched; the finished word is (compositionend).
++  input.addEventListener('input', () => composing || void run());
++  input.addEventListener('keydown', (e) => {
++    if (e.isComposing || composing) return; // Enter and arrows belong to the input method.
++    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
++      e.preventDefault();
++      setActive(active + (e.key === 'ArrowDown' ? 1 : -1));
++    } else if (e.key === 'Enter') {
++      e.preventDefault();
++      const opt = options()[active];
++      if (opt) choose(opt, e.metaKey || e.ctrlKey);
++      else if (input.value.trim()) location.href = more.href;
++    }
++  });
++  list.addEventListener('pointermove', (e) => {
++    const opt = (e.target as HTMLElement).closest<HTMLAnchorElement>('[role="option"]');
++    const i = opt ? options().indexOf(opt) : -1;
++    if (i >= 0 && i !== active) setActive(i, false);
++  });
++  list.addEventListener('click', (e) => {
++    const t = e.target as HTMLElement;
++    if (t.closest('[data-clear]')) {
++      forgetSearch();
++      showRecent();
++      input.focus();
++      return;
++    }
++    const opt = t.closest<HTMLAnchorElement>('[role="option"]');
++    if (!opt) return;
++    if (opt.dataset.q !== undefined) {
++      e.preventDefault();
++      choose(opt);
++    } else if (!(e.metaKey || e.ctrlKey || e.shiftKey)) {
++      rememberSearch(input.value);
++      d.close(); // a link to the page already open (a glossary entry) would otherwise leave it up
++    } else rememberSearch(input.value);
++  });
++  // A click on the dimmed page or on 取消 closes it.
++  d.addEventListener('click', (e) => (e.target === d || (e.target as HTMLElement).closest('[data-close]')) && d.close());
++  return d;
++}
++
++export function openPalette() {
++  dlg ??= build();
++  if (!dlg.open) dlg.showModal();
++  input.focus();
++  input.select();
++  void loadIndex(); // start fetching the index while the reader types
++  void run();
++}
++
++/** The search page has its own field: the shortcuts focus it there instead. */
++function pageField(): HTMLInputElement | null {
++  return document.querySelector<HTMLInputElement>('[data-search-form] input');
++}
++
++export function openSearch() {
++  const field = pageField();
++  if (field) {
++    field.focus();
++    field.select();
++  } else openPalette();
++}
++
++export function initPalette() {
++  document.addEventListener('click', (e) => {
++    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[data-search-open]');
++    if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
++    e.preventDefault();
++    openSearch();
++  });
++  // ⌘K / Ctrl+K works even while typing elsewhere, as on GitHub; pressed again it closes.
++  document.addEventListener('keydown', (e) => {
++    if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') return;
++    if (document.querySelector('dialog[open]:not(.search-dlg)')) return;
++    e.preventDefault();
++    if (dlg?.open) dlg.close();
++    else openSearch();
++  });
++}
+diff --git a/site/src/scripts/search.test.ts b/site/src/scripts/search.test.ts
+new file mode 100644
+index 0000000..87644dc
+--- /dev/null
++++ b/site/src/scripts/search.test.ts
+@@ -0,0 +1,55 @@
++// @vitest-environment jsdom
++import { beforeEach, describe, expect, it } from 'vitest';
++import { forgetSearch, markFirst, matchTerms, recentSearches, rememberSearch } from './search.ts';
++
++const term = (id: string, zh: string, en: string, extra: Partial<{ zh_variants: string[]; en_variants: string[]; note: string }> = {}) => ({
++  id, zh, en, zh_variants: [], en_variants: [], zh_avoid: [], ...extra,
++});
++
++describe('matchTerms', () => {
++  const list = [
++    term('bayes', '贝叶斯定理', "Bayes' theorem"),
++    term('update', '更新', 'Bayesian updating', { zh_variants: ['贝叶斯更新'] }),
++    term('prior', '先验', 'prior', { note: '在看到证据之前的概率' }),
++  ];
++
++  it('ranks exact names, then prefixes, then substrings, then notes', () => {
++    expect(matchTerms(list, '先验').map((t) => t.id)).toEqual(['prior']);
++    expect(matchTerms(list, '贝叶斯').map((t) => t.id)).toEqual(['bayes', 'update']);
++    expect(matchTerms(list, 'bayes').map((t) => t.id)).toEqual(['bayes', 'update']);
++    expect(matchTerms(list, '证据').map((t) => t.id)).toEqual(['prior']);
++    expect(matchTerms(list, '贝叶斯', 1)).toHaveLength(1);
++  });
++});
++
++describe('markFirst', () => {
++  it('escapes the text and marks the first match, ignoring case', () => {
++    expect(markFirst('Bayes <rule>', 'bayes')).toBe('<mark>Bayes</mark> &lt;rule&gt;');
++    expect(markFirst('a < b', '<')).toBe('a <mark>&lt;</mark> b');
++    expect(markFirst('先验', '后验')).toBe('先验');
++    expect(markFirst('先验', '')).toBe('先验');
++  });
++});
++
++describe('recent searches', () => {
++  beforeEach(() => localStorage.clear());
++
++  it('keeps the five newest distinct queries, newest first', () => {
++    for (const q of ['一', '二', '三', '二', '四', '五', '六', '  ']) rememberSearch(q);
++    expect(recentSearches()).toEqual(['六', '五', '四', '二', '三']);
++  });
++
++  it('forgets one query or all of them', () => {
++    rememberSearch('一');
++    rememberSearch('二');
++    forgetSearch('一');
++    expect(recentSearches()).toEqual(['二']);
++    forgetSearch();
++    expect(recentSearches()).toEqual([]);
++  });
++
++  it('ignores whatever else is stored under the key', () => {
++    localStorage.setItem('rw:recent-searches', '{"not":"a list"}');
++    expect(recentSearches()).toEqual([]);
++  });
++});
+diff --git a/site/src/scripts/search.ts b/site/src/scripts/search.ts
+new file mode 100644
+index 0000000..72d7bbf
+--- /dev/null
++++ b/site/src/scripts/search.ts
+@@ -0,0 +1,134 @@
++// Site search, shared by the search page (pages/search.astro) and the search palette
++// (scripts/palette.ts): Pagefind's full-text index, plus the glossary's own terms.
++
++import { escapeHtml, load, save } from './store.ts';
++
++/** One result. The *Html fields are safe to insert: escaped, with matches wrapped in <mark>. */
++export interface Hit {
++  url: string;
++  kind: string;
++  titleHtml: string;
++  enHtml?: string;
++  excerptHtml: string;
++  subs: { url: string; title: string }[];
++}
++
++export type SearchResult = { hits: Hit[] } | 'superseded' | 'unavailable';
++
++interface PfResult {
++  url: string;
++  excerpt: string;
++  meta: { title?: string };
++  filters: Record<string, string[]>;
++  sub_results?: { url: string; title: string; excerpt: string }[];
++}
++interface Pagefind {
++  options(o: object): Promise<void>;
++  debouncedSearch(q: string, o?: object, ms?: number): Promise<{ results: { data(): Promise<PfResult> }[] } | null>;
++}
++
++let pf: Promise<Pagefind | null> | null = null;
++
++/** Loads the index script once; null when the site was built without it (dev mode). */
++export function loadIndex(): Promise<Pagefind | null> {
++  return (pf ??= (async () => {
++    try {
++      const url = '/pagefind/pagefind.js';
++      const p = (await import(/* @vite-ignore */ url)) as Pagefind;
++      await p.options({ excerptLength: 40 });
++      return p;
++    } catch {
++      return null;
++    }
++  })());
++}
++
++// The glossary is one page in the index, so a hit on it would only say "术语表". Match the terms
++// themselves instead and link each one to its entry (/glossary/#id).
++interface Term { id: string; zh: string; en: string; zh_variants: string[]; en_variants: string[]; zh_avoid: string[]; note?: string }
++let terms: Promise<Term[] | null> | null = null;
++const glossary = () =>
++  (terms ??= fetch('/glossary.json')
++    .then((r) => (r.ok ? (r.json() as Promise<{ terms: Term[] }>) : null))
++    .then((j) => j?.terms ?? null)
++    .catch(() => null));
++
++export function matchTerms<T extends Term>(list: T[], q: string, limit = 5): T[] {
++  const n = q.toLowerCase();
++  const rank = (t: Term) => {
++    const names = [t.zh, t.en, ...t.zh_variants, ...t.en_variants, ...t.zh_avoid].map((x) => x.toLowerCase());
++    if (names.includes(n)) return 0;
++    if (names.some((x) => x.startsWith(n))) return 1;
++    if (names.some((x) => x.includes(n))) return 2;
++    return t.note?.toLowerCase().includes(n) ? 3 : 9;
++  };
++  return list
++    .map((t) => [rank(t), t] as const)
++    .filter(([r]) => r < 9)
++    .sort((a, b) => a[0] - b[0])
++    .slice(0, limit)
++    .map(([, t]) => t);
++}
++
++/** Escapes `text` and marks the first occurrence of `q` in it. */
++export function markFirst(text: string, q: string): string {
++  const safe = escapeHtml(text);
++  const needle = escapeHtml(q);
++  const i = needle ? safe.toLowerCase().indexOf(needle.toLowerCase()) : -1;
++  return i < 0 ? safe : `${safe.slice(0, i)}<mark>${safe.slice(i, i + needle.length)}</mark>${safe.slice(i + needle.length)}`;
++}
++
++/**
++ * Searches pages and terms. `type` narrows to one 类型 (文章, 小说, 播客, 术语, 阅读指南, 问答, 译文索引); '' is all.
++ * Typing fast supersedes earlier calls, which then resolve to 'superseded'.
++ */
++export async function searchSite(q: string, type = '', opts: { pages?: number; terms?: number } = {}): Promise<SearchResult> {
++  const p = await loadIndex();
++  if (!p) return 'unavailable';
++  const search = await p.debouncedSearch(q, type ? { filters: { 类型: type } } : {}, 200);
++  if (!search) return 'superseded';
++  const all = await glossary();
++  const termHits = all && (type === '' || type === '术语') ? matchTerms(all, q, opts.terms ?? 5) : [];
++  let items = await Promise.all(search.results.slice(0, opts.pages ?? 30).map((r) => r.data()));
++  // With the term list loaded, the glossary page itself is replaced by its matching entries.
++  if (all) items = items.filter((d) => !d.url.startsWith('/glossary/'));
++  return {
++    hits: [
++      ...termHits.map((t) => ({
++        url: `/glossary/#${encodeURIComponent(t.id)}`,
++        kind: '术语',
++        titleHtml: markFirst(t.zh, q),
++        enHtml: markFirst(t.en, q),
++        excerptHtml: t.note ? markFirst(t.note, q) : '',
++        subs: [],
++      })),
++      ...items.map((d) => ({
++        url: d.url,
++        kind: d.filters['类型']?.[0] ?? '其他',
++        titleHtml: escapeHtml(d.meta.title ?? d.url),
++        // Pagefind's excerpt is already escaped, with its matches in <mark>.
++        excerptHtml: d.excerpt,
++        subs: (d.sub_results ?? []).filter((s) => s.url !== d.url).map((s) => ({ url: s.url, title: s.title })),
++      })),
++    ],
++  };
++}
++
++// Recent searches, newest first, as in DocSearch: kept when a result is opened.
++const RECENT_KEY = 'recent-searches';
++const RECENT_MAX = 5;
++
++export function recentSearches(): string[] {
++  const list = load<unknown>(RECENT_KEY, []);
++  return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string').slice(0, RECENT_MAX) : [];
++}
++
++export function rememberSearch(q: string): void {
++  const t = q.trim();
++  if (!t) return;
++  save(RECENT_KEY, [t, ...recentSearches().filter((x) => x !== t)].slice(0, RECENT_MAX));
++}
++
++export function forgetSearch(q?: string): void {
++  save(RECENT_KEY, q === undefined ? [] : recentSearches().filter((x) => x !== q));
++}
+diff --git a/site/src/scripts/shortcuts.ts b/site/src/scripts/shortcuts.ts
+index dd0572a..1d3b0cc 100644
+--- a/site/src/scripts/shortcuts.ts
++++ b/site/src/scripts/shortcuts.ts
+@@ -1,6 +1,7 @@
+-// "?" opens a list of the keyboard shortcuts that work on the current page; "/" goes to search;
+-// "+" and "-" change the text size (the 字号 setting).
++// "?" opens a list of the keyboard shortcuts that work on the current page; "/" opens the search
++// palette (scripts/palette.ts, which also handles ⌘K / Ctrl+K); "+" and "-" change the text size.
+ 
++import { openSearch } from './palette.ts';
+ import { getPref, setPref } from './prefs.ts';
+ import { toast } from './store.ts';
+ 
+@@ -18,8 +19,9 @@ function stepSize(by: number) {
+   toast(`字号：${next[1]}`);
+ }
+ 
++const MOD = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl';
+ const KEYS: [string, string[][]][] = [
+-  ['全站', [['?', '显示这份说明'], ['/', '搜索'], ['+ -', '字号 大一号 / 小一号']]],
++  ['全站', [['?', '显示这份说明'], ['/', '搜索'], [`${MOD} K`, '搜索（正在输入时也可用）'], ['+ -', '字号 大一号 / 小一号']]],
+   ['阅读页', [['M', '切换 中文 / 对照 / 英文'], ['← →', '上一章 / 下一章'], ['Esc', '关闭弹出的菜单和窗口']]],
+   ['信息流', [['J K', '下一张 / 上一张'], ['L', '赞'], ['S', '收藏'], ['O', '打开']]],
+ ];
+@@ -50,9 +52,9 @@ export function initShortcuts() {
+     if (e.key === '?') open();
+     else if (e.key === '+' || e.key === '=') stepSize(1);
+     else if (e.key === '-') stepSize(-1);
+-    else if (e.key === '/' && location.pathname !== '/search/') {
++    else if (e.key === '/') {
+       e.preventDefault();
+-      location.href = '/search/';
++      openSearch();
+     }
+   });
+   document.querySelector('[data-keys]')?.addEventListener('click', open);
+diff --git a/site/src/styles/global.css b/site/src/styles/global.css
+index 145b72c..9b0047f 100644
+--- a/site/src/styles/global.css
++++ b/site/src/styles/global.css
+@@ -206,6 +206,44 @@ button, input, select, textarea { font: inherit; color: inherit; }
+ .icon-btn:hover { background: var(--bg-soft); color: var(--text); }
+ .icon-btn svg { width: 18px; height: 18px; }
+ 
++/* The search field in the header, as on GitHub ("Type / to search"): it opens the search palette.
++   Narrower screens keep only the magnifier: below 1080px the label would crowd the navigation. */
++.search-trigger {
++  display: inline-flex;
++  align-items: center;
++  gap: 8px;
++  height: 34px;
++  margin: 1px 6px 0 0;
++  padding: 0 6px 0 10px;
++  border: 1px solid var(--border);
++  border-radius: 8px;
++  color: var(--text-3);
++  font-size: 14px;
++  text-decoration: none;
++  transition: border-color 0.15s, color 0.15s;
++}
++.search-trigger:hover { color: var(--text-2); border-color: color-mix(in srgb, var(--text) 28%, var(--border)); }
++.search-trigger svg { flex: none; width: 16px; height: 16px; }
++.search-trigger .st-label { min-width: 6.5em; }
++.search-trigger kbd, .search-dlg kbd {
++  display: inline-grid;
++  place-items: center;
++  min-width: 20px;
++  height: 20px;
++  padding: 0 4px;
++  border: 1px solid var(--border);
++  border-radius: 5px;
++  background: var(--bg-elev);
++  color: var(--text-2);
++  font: 11px var(--font-mono);
++}
++@media (max-width: 1080px), (pointer: coarse) {
++  .search-trigger { justify-content: center; min-width: 36px; height: 36px; margin: 0; padding: 0 6px; border-color: transparent; color: var(--text-2); }
++  .search-trigger:hover { background: var(--bg-soft); color: var(--text); border-color: transparent; }
++  .search-trigger svg { width: 18px; height: 18px; }
++  .search-trigger :is(.st-label, .st-key) { display: none; }
++}
++
+ @media (max-width: 720px) {
+   .site-header .wrap { flex-wrap: wrap; height: auto; padding-top: 6px; row-gap: 0; }
+   .brand small { display: none; }
+@@ -563,6 +601,48 @@ dialog blockquote { margin: 0; padding: 0.5rem 0.75rem; background: var(--bg-sof
+ .login-status.is-error { color: var(--danger); }
+ .login-note { color: var(--text-3); }
+ 
++/* --- search palette (scripts/palette.ts) -------------------------------------- */
++
++/* GitHub's command palette, cmdk (shadcn/ui's Command), Starlight and VitePress: a field on top,
++   results grouped by kind, the chosen one shaded, the keys in a footer. Full screen on phones. */
++.search-dlg { width: min(40rem, calc(100vw - 2rem)); max-height: min(36rem, calc(100dvh - 8rem)); margin: 12vh auto auto; font-size: 16px; }
++.search-dlg[open] { display: flex; flex-direction: column; }
++html:has(.search-dlg[open]) { overflow: hidden; scrollbar-gutter: stable; }
++.sd-field { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--border); }
++.sd-field svg { flex: none; width: 18px; height: 18px; color: var(--text-3); }
++.sd-field input { flex: 1; min-width: 0; height: 54px; padding: 0; border: 0; background: none; font-size: 17px; outline: none; }
++.sd-field input::placeholder { color: var(--text-3); }
++.sd-cancel { display: none; padding: 6px 0 6px 6px; border: 0; background: none; color: var(--accent); font-size: 15px; cursor: pointer; }
++.sd-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 10px; }
++.sd-status { margin: 10px 8px 4px; color: var(--text-3); font-size: 13px; }
++.sd-status:empty { display: none; }
++.sd-gh { display: flex; align-items: center; justify-content: space-between; padding: 12px 10px 4px; color: var(--text-3); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
++.sd-clear { padding: 0; border: 0; background: none; color: var(--text-3); font: inherit; font-weight: 400; cursor: pointer; }
++.sd-clear:hover { color: var(--text); text-decoration: underline; }
++.sd-opt { display: block; padding: 8px 10px; border-radius: 8px; color: var(--text); text-decoration: none; scroll-margin: 8px; }
++.sd-opt:hover { color: var(--text); }
++.sd-opt[aria-selected='true'] { background: color-mix(in srgb, var(--accent) 9%, var(--bg-elev)); box-shadow: inset 2px 0 0 var(--accent); }
++.sd-t { display: block; font-size: 15px; font-weight: 600; line-height: 1.45; }
++.sd-en { margin-left: 8px; color: var(--text-3); font-size: 13px; font-weight: 400; }
++.sd-x { display: -webkit-box; margin-top: 2px; overflow: hidden; color: var(--text-2); font-size: 13px; line-height: 1.6; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
++.sd-opt mark { background: none; color: var(--accent); font-weight: 600; }
++.sd-recent { display: flex; align-items: center; gap: 10px; color: var(--text-2); font-size: 15px; }
++.sd-recent svg { flex: none; width: 16px; height: 16px; color: var(--text-3); }
++.sd-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 9px 16px; border-top: 1px solid var(--border); color: var(--text-3); font-size: 12px; }
++.sd-keys { display: inline-flex; align-items: center; gap: 4px; }
++.sd-more { margin-left: auto; font-size: 13px; }
++@media (pointer: coarse) { .sd-keys { display: none; } }
++@media (max-width: 720px) {
++  .search-dlg { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; }
++  .sd-field { padding: env(safe-area-inset-top) 16px 0; }
++  .sd-cancel { display: block; }
++  .sd-foot { padding-bottom: calc(9px + env(safe-area-inset-bottom)); }
++}
++@media (prefers-reduced-motion: no-preference) {
++  .search-dlg[open] { animation: sd-in 0.14s ease-out; }
++}
++@keyframes sd-in { from { opacity: 0; transform: translateY(-6px) scale(0.99); } }
++
+ /* --- page transitions ------------------------------------------------------ */
+ 
+ /* Same-site pages cross-fade (browsers without support just navigate). The header stays put, and a

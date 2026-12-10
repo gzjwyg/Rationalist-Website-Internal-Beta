@@ -9,6 +9,7 @@
 
 import type { PiecePreview } from '../lib/preview.ts';
 import { previewPath } from '../lib/preview.ts';
+import { minutesLabel } from '../lib/ui.ts';
 import { escapeHtml as esc, getProgress, isRead } from './store.ts';
 
 const SHOW_AFTER = 300;
@@ -83,7 +84,7 @@ export function pieceCard(p: PiecePreview): string {
   const meta = [
     `<span>${esc(kindLine(p))}</span>`,
     p.author ? `<span>${esc(p.author)}</span>` : '',
-    p.minutes ? `<span>约 ${p.minutes} 分钟</span>` : '',
+    p.minutes ? `<span>${minutesLabel(p.minutes)}</span>` : '',
   ].join('');
   const opening = p.excerpt.length ? `<div class="pv-ex">${p.excerpt.map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : '';
   return (

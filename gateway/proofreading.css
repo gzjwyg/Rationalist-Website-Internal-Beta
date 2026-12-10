@@ -17,3 +17,23 @@
 .proof-dialog [role=status]:empty { margin:0 }
 .proof-votes button { font-size:.875rem }
 .proof-hint { padding:.25rem 0 }
+/* Flags: one click marks a paragraph or sentence as having a problem, without a fix. */
+.proof-flag-row { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .6rem; margin:.5rem 0 .75rem }
+.proof-flag-row > small { color:var(--text-2,#575750); font-size:.875rem }
+.proof-reasons { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; flex-basis:100% }
+.proof-reasons small { color:var(--text-3,#6f6b63); font-size:.8125rem; margin-inline-end:.15rem }
+.proof-dialog .proof-reasons button, .proof-toast .proof-reasons button { min-height:2rem; padding:.15rem .6rem; border-radius:999px; font-size:.8125rem }
+.proof-note { margin:.75rem 0 0; color:var(--text-3,#6f6b63); font-size:.875rem }
+.proof-dialog .proof-head + [data-body] > button { margin:0 .4rem .4rem 0 }
+/* Your own flags, so you can see what you marked: a thin bar beside the paragraph. */
+.blk.proof-mine::before { content:""; position:absolute; inset-block:.35em; inset-inline-start:-.85rem; width:3px; border-radius:2px; background:var(--warn,#8a5300); opacity:.7 }
+.proof-sel { position:fixed; z-index:47; padding:.3rem .8rem; border:0; border-radius:999px; background:var(--text,#222); color:var(--bg,#fff); font:600 13px/1.5 system-ui,sans-serif; box-shadow:0 2px 10px rgb(0 0 0 / .18); cursor:pointer }
+.proof-sel[hidden], .proof-toast[hidden] { display:none }
+.proof-toast { position:fixed; z-index:48; inset-inline:0; bottom:calc(1rem + env(safe-area-inset-bottom,0px)); box-sizing:border-box; width:min(34rem,calc(100% - 1.5rem)); margin:auto;
+  display:flex; flex-wrap:wrap; align-items:center; gap:.45rem .75rem; padding:.7rem .9rem; border:1px solid var(--border,#ccc); border-radius:.75rem;
+  background:var(--bg-elev,#fff); color:var(--text,#222); box-shadow:0 6px 24px rgb(0 0 0 / .16); font:14px/1.55 system-ui,sans-serif }
+.proof-toast > span:first-child { flex:1 1 14rem }
+.proof-toast button { padding:.2rem .7rem; min-height:2rem; border:1px solid var(--border,#bbb); border-radius:.4rem; background:none; color:inherit; font:inherit; cursor:pointer }
+.proof-toast .proof-undo { margin-inline-start:auto }
+.proof-toast a { color:var(--accent,#235e88) }
+@media print { .proof-sel, .proof-toast, .proof-hint { display:none !important } }

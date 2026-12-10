@@ -27,6 +27,9 @@
 .reader-bar .seg button { font-size: 13px; padding: 4px 11px; }
 .reader-bar .btn { font-size: 13px; padding: 4px 11px; border-radius: 8px; }
 .reader-bar .spacer { flex: 1; }
+.reader-bar .bar-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 0.35rem; color: var(--text-2); font-size: 13px; opacity: 0; transition: opacity 0.2s; }
+.reader-bar .bar-title.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .reader-bar .bar-title { transition: none; } }
 .reader-bar .progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--text-3); width: 0; transition: width 0.1s linear; }
 @media (max-width: 720px) {
   .reader-bar { top: var(--hdr, 5.6rem); }
@@ -59,6 +62,13 @@
 
 .blocks { font-family: var(--reader-font); font-size: var(--reader-size); line-height: 1.9; letter-spacing: 0.01em; }
 .blk { position: relative; margin: 0 0 1.2em; padding-right: 1.9rem; }
+/* Chinese text set as W3C clreq (Requirements for Chinese Text Layout) and the heti stylesheet set
+   it: justified to both edges, space shared out between characters. Paragraphs avoid ending on a
+   lone character; headings break into even lines. English keeps a ragged right edge. */
+.blk > .zh { text-align: justify; text-justify: inter-character; }
+.blk > .zh :is(table, h2, h3, h4) { text-align: start; }
+.blk :is(p, li) { text-wrap: pretty; }
+.blk :is(h2, h3, h4) { text-wrap: balance; }
 .blk > .zh > :first-child,
 .blk > .en > :first-child { margin-top: 0; }
 .blk > .zh > :last-child,
@@ -72,6 +82,30 @@
 .blk code { font-family: var(--font-mono); font-size: 0.9em; }
 .blk table { border-collapse: collapse; display: block; overflow-x: auto; font-size: 0.9em; }
 .blk th, .blk td { border: 1px solid var(--border); padding: 0.3em 0.6em; }
+/* Section links beside headings, as GitHub shows them on rendered Markdown: a "#" in the left margin
+   on hover or keyboard focus. Following it also copies the link (scripts/reader/share.ts). */
+.h-anchor { display: none; }
+@media (hover: hover) and (min-width: 721px) {
+  .h-anchor {
+    display: block;
+    position: absolute;
+    top: 0;
+    inset-inline-start: -1.4em;
+    width: 1.2em;
+    color: var(--text-3);
+    font: 500 1em/1.82 var(--font-sans);
+    text-align: center;
+    text-decoration: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .h-anchor[data-level='3'] { line-height: 1.57; }
+  .h-anchor[data-level='4'] { line-height: 1.4; }
+  .blk:hover > .h-anchor, .h-anchor:focus-visible { opacity: 1; }
+  .h-anchor:hover { color: var(--accent); }
+}
+@media print { .h-anchor { display: none !important; } }
+
 .blk:target,
 .blk.flash { background: var(--hl); border-radius: 6px; box-shadow: 0 0 0 0.4rem var(--hl); }
 
@@ -224,11 +258,18 @@
 .piece-foot dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 1rem; margin: 0.75rem 0 0.25rem; }
 .piece-foot dt { color: var(--text-3); }
 .piece-foot dd { margin: 0; }
-.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: 0.75rem 0 1.25rem; border-bottom: 1px solid var(--border); }
-.pager a { display: block; padding: 0.5rem 0; text-decoration: none; color: var(--text); font-family: var(--font-display); font-size: 1.0625rem; line-height: 1.45; }
-.pager a:hover { color: var(--accent); }
+/* Previous / next as two cards, the way VitePress and Starlight end a page: the whole card is the
+   target, which matters on a phone. One column there. */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; padding: 1rem 0 1.25rem; border-bottom: 1px solid var(--border); }
+.pager a { display: block; padding: 0.7rem 1rem 0.8rem; border: 1px solid var(--border); border-radius: 10px; text-decoration: none; color: var(--text); font-family: var(--font-display); font-size: 1.0625rem; line-height: 1.45; transition: border-color 0.15s, color 0.15s; }
+.pager a:hover { border-color: var(--accent); color: var(--accent); }
 .pager a small { display: block; margin-bottom: 0.2rem; color: var(--text-3); font: 0.8125rem var(--font-sans); }
 .pager .next { text-align: right; grid-column: 2; }
+@media (max-width: 560px) {
+  .pager { grid-template-columns: 1fr; }
+  .pager > span:empty { display: none; }
+  .pager .next { grid-column: auto; }
+}
 .piece-end { margin: 1.25rem 0 0; color: var(--text-3); font-size: 0.8125rem; }
 
 .resume {
@@ -249,10 +290,15 @@
 .blk figure.fig img { max-width: 100%; height: auto; border-radius: 6px; background: var(--bg-soft); }
 .blk figure.fig figcaption { margin-top: 0.45em; font-size: 0.85em; color: var(--text-3); line-height: 1.6; }
 .blk img { max-width: 100%; height: auto; }
-/* Glowfic-style post header: the writer's avatar, then the speaker and their alignment hint. */
-.blk p.post-head { display: flex; align-items: center; gap: 0.6rem; margin: 1.5em 0 0.4em; color: var(--text-3); font-size: 0.9375rem; line-height: 1.45; }
-.blk p.post-head img.avatar { width: 2.4rem; height: 2.4rem; flex: none; border-radius: 6px; object-fit: cover; background: var(--bg-soft); }
-.blk p.post-head strong { color: var(--text); font-weight: 600; }
+
+/* Forum-style fiction (Glowfic threads such as Planecrash): each post opens with the speaker's icon
+   and name (Block.post). Set as a byline with a small icon, as Glowfic and Discourse do, rather than
+   a full-size picture; the avatar stays inline with its speaker. */
+.blk.is-post { margin-top: 2.4em; }
+.blk.is-post:first-child { margin-top: 0; }
+.blk.is-post > :is(.zh, .en) > p { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; color: var(--text-3); font-size: 0.875em; line-height: 1.45; text-align: start; }
+.blk.is-post > :is(.zh, .en) > p > img:first-child { flex: none; width: 2.75em; height: 2.75em; border-radius: 6px; object-fit: cover; background: var(--bg-soft); }
+.blk.is-post > :is(.zh, .en) > p > strong { color: var(--text); font-size: 1.07em; }
 [data-mode='bi'] .blk.is-fig { display: block; }
 [data-mode='bi'] .blk.is-fig .en img { display: none; }
 [data-mode='bi'] .blk.is-fig .en figure.fig { margin-top: 0; }

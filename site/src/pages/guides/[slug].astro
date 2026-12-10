@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { getSiteData } from '../../lib/content/load/index.ts';
-import { readingMinutes } from '../../lib/ui.ts';
+import { minutesLabel, readingMinutes } from '../../lib/ui.ts';
 
 export function getStaticPaths() {
   return getSiteData().guides.map((g) => ({ params: { slug: g.slug } }));
@@ -38,7 +38,7 @@ const parts = guide.items.map((i) => {
                   {item.title}
                 </a>
                 {item.external && ' ↗'}
-                <small>{[item.kindLabel, pieces[i] && pieces[i].zhChars > 0 && `约 ${readingMinutes(pieces[i])} 分钟`].filter(Boolean).join(' · ')}</small>
+                <small>{[item.kindLabel, pieces[i] && pieces[i].zhChars > 0 && minutesLabel(readingMinutes(pieces[i]))].filter(Boolean).join(' · ')}</small>
                 {item.note && <span class="guide-note">{item.note}</span>}
               </span>
               <label class="guide-tick" data-pagefind-ignore>

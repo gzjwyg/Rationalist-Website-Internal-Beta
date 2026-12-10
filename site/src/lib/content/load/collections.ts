@@ -5,6 +5,7 @@ import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { skillsForTopics } from '../difficulty.ts';
 import { renderMarkdown } from '../markdown.ts';
+import { LENGTH_LABEL, LENGTH_LIMIT, WORK_LENGTHS, inferSection } from '../shelves.ts';
 import {
   SLUG,
   isObj,
@@ -43,7 +44,9 @@ export function loadArticles(src: Source, ctx: Ctx): Piece[] {
     const dir = path.join(base, slug);
     if (!slugOk(slug, dir, ctx)) continue;
     const p = loadPiece(dir, 'article', `library/${slug}`, `/library/${slug}/`, src.example, ctx);
-    if (p) out.push(p);
+    if (!p) continue;
+    p.meta.section ??= inferSection(p.meta.topics);
+    out.push(p);
   }
   return out;
 }
@@ -68,11 +71,14 @@ export function loadWorks(src: Source, ctx: Ctx): Work[] {
       rights: str(raw, 'rights', wp, ctx.issues, true) ?? '',
       description: str(raw, 'description', wp, ctx.issues),
       status: oneOf(raw, 'status', ['ongoing', 'complete'] as const, wp, ctx.issues, 'ongoing'),
+      length: oneOf(raw, 'length', WORK_LENGTHS, wp, ctx.issues, 'long'),
       spoiler_key: str(raw, 'spoiler_key', wp, ctx.issues) ?? slug,
       topics: strList(raw, 'topics', wp, ctx.issues),
       difficulty: readDifficulty(raw, wp, ctx.issues),
       skills: readSkills(raw, wp, ctx),
     };
+    if (raw.length === undefined || raw.length === null || raw.length === '')
+      ctx.issues.error(wp, '缺少 "length"：按整部原作的长度填 short（短篇，3 万字以内）、medium（中篇，3 万到 10 万字）或 long（长篇，10 万字以上）');
     checkRights(meta.rights, wp, ctx, true);
     const chapters: Piece[] = [];
     for (const ch of listDirs(dir)) {
@@ -92,6 +98,9 @@ export function loadWorks(src: Source, ctx: Ctx): Work[] {
       chapters.push(p);
     }
     chapters.sort((a, b) => (a.meta.number ?? 0) - (b.meta.number ?? 0));
+    const translated = chapters.reduce((n, c) => n + c.zhChars, 0);
+    if (translated > LENGTH_LIMIT[meta.length])
+      ctx.issues.warn(wp, `已译章节共约 ${translated} 字，超过了${LENGTH_LABEL[meta.length]}的上限，请核对 length`);
     for (let i = 1;i < chapters.length;i++)
       if (chapters[i].meta.number === chapters[i - 1].meta.number)
         ctx.issues.error(chapters[i].dir, `章节编号 ${chapters[i].meta.number} 重复`);

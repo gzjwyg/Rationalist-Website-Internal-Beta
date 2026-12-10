@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Reader from '../../components/Reader.astro';
 import { getSiteData } from '../../lib/content/load/index.ts';
+import { SECTION_LABEL } from '../../lib/content/shelves.ts';
 
 export function getStaticPaths() {
   return getSiteData().articles.map((piece) => ({ params: { slug: piece.key.split('/')[1] }, props: { key: piece.key } }));
@@ -19,6 +20,7 @@ const piece = data.pieces.get(Astro.props.key as string)!;
     crumbs={[
       { href: '/', label: '首页' },
       { href: '/library/', label: '文库' },
+      ...(piece.meta.section ? [{ href: `/library/?section=${piece.meta.section}`, label: SECTION_LABEL[piece.meta.section] }] : []),
     ]}
   />
 </Base>

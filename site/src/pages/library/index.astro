@@ -5,18 +5,20 @@ import Empty from '../../components/Empty.astro';
 import { getSiteData } from '../../lib/content/load/index.ts';
 import { STATUS_LABEL } from '../../lib/ui.ts';
 import { STATUSES } from '../../lib/content/types.ts';
+import { SECTIONS, SECTION_LABEL, SECTION_NOTE } from '../../lib/content/shelves.ts';
 
 const data = getSiteData();
 const articles = data.articles;
 const topics = [...new Set(articles.flatMap((a) => a.meta.topics))].sort((a, b) => a.localeCompare(b, 'zh'));
 const statuses = STATUSES.filter((s) => articles.some((a) => a.meta.status === s));
+const sections = SECTIONS.map((id) => ({ id, n: articles.filter((a) => a.meta.section === id).length }));
 ---
 
-<Base title="文库" description="理性主义与 AI 安全文章的中文译文">
+<Base title="文库" description="理性主义与 AI 安全文章的中文译文，分 AI 相关和日常两类">
   <div class="column">
     <header class="page-head">
       <h1>文库</h1>
-      <p>理性主义与 AI 安全文章的中文译文。每篇都标明翻译状态，可以中英对照阅读。</p>
+      <p>理性主义与 AI 安全文章的中文译文，分「AI 相关」和「日常」两类。每篇都标明翻译状态，可以中英对照阅读。</p>
     </header>
 
     {
@@ -24,6 +26,13 @@ const statuses = STATUSES.filter((s) => articles.some((a) => a.meta.status === s
         <Empty what="文章" />
       ) : (
         <>
+          <div class="shelf-tabs" role="group" aria-label="分类" data-filter="section">
+            <button type="button" data-value="" aria-pressed="true">全部</button>
+            {sections.map((c) => (
+              <button type="button" data-value={c.id} aria-pressed="false" data-note={SECTION_NOTE[c.id]} disabled={c.n === 0}>{SECTION_LABEL[c.id]}</button>
+            ))}
+          </div>
+          <p class="shelf-note" data-shelf-note hidden></p>
           <div class="filters">
             {topics.length > 1 && (
               <div class="filter-row">
@@ -68,10 +77,10 @@ const statuses = STATUSES.filter((s) => articles.some((a) => a.meta.status === s
 <script>
   // Filters and sort live in the URL (?topic=&status=&sort=), so Back and shared links keep them.
   // Each chip shows how many articles it would leave, given the other filters.
-  const KEYS = ['topic', 'status'] as const;
+  const KEYS = ['section', 'topic', 'status'] as const;
   type Key = (typeof KEYS)[number];
   const params = new URLSearchParams(location.search);
-  const state: Record<Key, string> = { topic: params.get('topic') ?? '', status: params.get('status') ?? '' };
+  const state: Record<Key, string> = { section: params.get('section') ?? '', topic: params.get('topic') ?? '', status: params.get('status') ?? '' };
   let sort = params.get('sort') ?? 'new';
   const list = document.querySelector<HTMLElement>('[data-entries]');
   const rows = [...document.querySelectorAll<HTMLElement>('[data-entries] > li')];
@@ -79,8 +88,9 @@ const statuses = STATUSES.filter((s) => articles.some((a) => a.meta.status === s
   const groups = [...document.querySelectorAll<HTMLElement>('[data-filter]')];
   const sortGroup = document.querySelector<HTMLElement>('[data-sort]');
 
+  const note = document.querySelector<HTMLElement>('[data-shelf-note]');
   const matches = (row: HTMLElement, key: Key, value: string) =>
-    !value || (key === 'topic' ? row.dataset.topics!.split('|').includes(value) : row.dataset.status === value);
+    !value || (key === 'topic' ? row.dataset.topics!.split('|').includes(value) : row.dataset[key] === value);
   const passes = (row: HTMLElement, s: Record<Key, string>) => KEYS.every((k) => matches(row, k, s[k]));
 
   function apply() {
@@ -101,6 +111,11 @@ const statuses = STATUSES.filter((s) => articles.some((a) => a.meta.status === s
         small.textContent = String(n);
         b.disabled = n === 0 && state[key] !== value;
       });
+    }
+    const current = document.querySelector<HTMLElement>(`[data-filter="section"] [data-value="${CSS.escape(state.section)}"]`);
+    if (note) {
+      note.textContent = current?.dataset.note ?? '';
+      note.hidden = !note.textContent;
     }
     sortGroup?.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === sort)));
     const order = [...rows].sort((a, b) =>
@@ -130,5 +145,6 @@ const statuses = STATUSES.filter((s) => articles.some((a) => a.meta.status === s
     for (const k of KEYS) state[k] = '';
     apply();
   });
-  apply();
+  // The beta gateway reuses this page's shell, script included, for its own lists: leave those alone.
+  if (list) apply();
 </script>

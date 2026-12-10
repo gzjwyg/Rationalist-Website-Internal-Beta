@@ -1,0 +1,236 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 12:45:06 +0000
+Subject: [PATCH 11/14] Fold podcast transcripts into timed parts
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+An episode's transcript is a list of folded parts (at its headings, or
+every 12 lines or 5 minutes), each headed by its start time and first
+line. With 跟随 on, playback opens the part being played and closes the
+one it opened before; a #p-N link opens its part. Listening credit
+(creditListen, settle.listen) is unchanged.
+
+Beta: 043d973
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0136hq8H3fPpXs2ZLBFdorrx
+---
+ site/src/components/Reader.astro        | 32 ++++++++++++--
+ site/src/components/ReadingBlocks.astro | 36 ++++++++++++++++
+ site/src/scripts/reader/context.ts      |  4 ++
+ site/src/scripts/reader/podcast.ts      | 56 +++++++++++++++++++++----
+ site/src/scripts/reader/progress.ts     |  2 +-
+ 5 files changed, 118 insertions(+), 12 deletions(-)
+ create mode 100644 site/src/components/ReadingBlocks.astro
+
+diff --git a/site/src/components/Reader.astro b/site/src/components/Reader.astro
+index f4e7c91..3252fbb 100644
+--- a/site/src/components/Reader.astro
++++ b/site/src/components/Reader.astro
+@@ -2,6 +2,7 @@
+ // Shared reading view for articles, fiction chapters and podcast episodes.
+ import '../styles/reader.css';
+ import Badges from './Badges.astro';
++import ReadingBlocks from './ReadingBlocks.astro';
+ import Difficulty from './Difficulty.astro';
+ import type { Piece, SiteData } from '../lib/content/types.ts';
+ import { formatTime } from '../lib/content/blocks.ts';
+@@ -42,6 +43,29 @@ const notesByBlock = new Map<number, typeof piece.notes>();
+ for (const n of piece.notes) notesByBlock.set(n.block, [...(notesByBlock.get(n.block) ?? []), n]);
+ // Footnote definitions are blocks too (their p-N anchors stay stable) but are shown together at the end.
+ const body = piece.blocks.filter((b) => !b.fn);
++// A transcript folds into parts: at its headings when it has them, otherwise every 12 lines or
++// 5 minutes, so a long episode opens as a list of times to jump to.
++const transcript = piece.kind === 'episode';
++const sections: (typeof body)[] = [];
++if (transcript) {
++  const editorial = body.some((b) => b.heading);
++  let part: typeof body = [];
++  let firstTime = 0;
++  for (const block of body) {
++    if (part.length && (block.heading || (!editorial && (part.length >= 12 || (block.start ?? firstTime) - firstTime >= 300)))) {
++      sections.push(part);
++      part = [];
++    }
++    if (!part.length) firstTime = block.start ?? 0;
++    part.push(block);
++  }
++  if (part.length) sections.push(part);
++} else sections.push(body);
++function partTitle(blocks: typeof body) {
++  const first = blocks[0];
++  const text = first?.zhText || first?.enText || '台词';
++  return first?.heading || text.length <= 30 ? text : `${text.slice(0, 30)}…`;
++}
+ const footnotes = piece.blocks.filter((b) => b.fn).sort((a, b) => a.fn!.n - b.fn!.n);
+ // Note links take the colours of links in the text (reader.css): in-site in blue, the rest purple.
+ const inSite = (href: string) => /^\/(?!\/)/.test(href);
+@@ -179,9 +203,10 @@ const upNext = nextUp(piece, data);
+         </details>
+       )
+     }
+-    <div class="blocks">
++    {sections.map((blocks) => (
++      <ReadingBlocks transcript={transcript} title={transcript ? partTitle(blocks) : ''} start={transcript ? blocks.find((b) => b.start !== undefined)?.start : undefined}>
+       {
+-        body.map((b) => (
++        blocks.map((b) => (
+           <section class:list={['blk', { 'no-en': !b.enHtml, 'is-fig': b.fig, 'is-head': b.heading, 'is-post': b.post }]} id={b.id} data-n={b.n} data-fp={b.fp} data-start={b.start}>
+             {b.start !== undefined && (
+               <button type="button" class="ts" data-seek={b.start} data-pagefind-ignore>
+@@ -215,7 +240,8 @@ const upNext = nextUp(piece, data);
+           </section>
+         ))
+       }
+-    </div>
++      </ReadingBlocks>
++    ))}
+ 
+     {
+       footnotes.length > 0 && (
+diff --git a/site/src/components/ReadingBlocks.astro b/site/src/components/ReadingBlocks.astro
+new file mode 100644
+index 0000000..47b896d
+--- /dev/null
++++ b/site/src/components/ReadingBlocks.astro
+@@ -0,0 +1,36 @@
++---
++// One run of reading blocks. A podcast transcript comes in folded parts, each headed by its start
++// time and first line (or its heading); everything else is a single open run.
++import { formatTime } from '../lib/content/blocks.ts';
++
++interface Props {
++  transcript: boolean;
++  title: string;
++  start?: number;
++}
++const { transcript, title, start } = Astro.props;
++---
++
++{
++  transcript ? (
++    <details class="transcript-part" data-transcript-part>
++      <summary>
++        {start !== undefined && <time>{formatTime(start)}</time>}
++        <span data-part-title>{title}</span>
++      </summary>
++      <div class="blocks">
++        <slot />
++      </div>
++    </details>
++  ) : (
++    <div class="blocks">
++      <slot />
++    </div>
++  )
++}
++
++<style>
++  .transcript-part { border-bottom: 1px solid var(--border); }
++  summary { padding: 0.85rem 0; cursor: pointer; font-weight: 600; }
++  summary time { display: inline-block; min-width: 3.5rem; margin-inline: 0.3rem 0.55rem; color: var(--text-2); font-weight: 500; font-variant-numeric: tabular-nums; }
++</style>
+diff --git a/site/src/scripts/reader/context.ts b/site/src/scripts/reader/context.ts
+index eee93fe..f23b89b 100644
+--- a/site/src/scripts/reader/context.ts
++++ b/site/src/scripts/reader/context.ts
+@@ -51,6 +51,10 @@ export class ReaderContext {
+   position = () => {
+     const edge = ($('.reader-bar')?.getBoundingClientRect().bottom ?? 0) + 8;
+     const at = this.blocks.find((b) => b.getBoundingClientRect().bottom > edge);
++    // In a folded transcript the blocks may all be hidden; the line being played is the position.
++    if (!at && this.data.kind === 'episode') {
++      return Number(this.reader.querySelector<HTMLElement>('.blk.playing')?.dataset.n) || 0;
++    }
+     return at ? Number(at.dataset.n) || 0 : this.total;
+   };
+   shownSidenote = (label: string) => this.reader.querySelector<HTMLElement>(`.sidenotes:not([hidden]) .sidenote[data-fn="${CSS.escape(label)}"]`);
+diff --git a/site/src/scripts/reader/podcast.ts b/site/src/scripts/reader/podcast.ts
+index 41ecc52..551022a 100644
+--- a/site/src/scripts/reader/podcast.ts
++++ b/site/src/scripts/reader/podcast.ts
+@@ -21,6 +21,49 @@ export function init(ctx: ReaderContext) {
+     let played = 0;
+     let lastT = audio.currentTime;
+     let listened = false;
++    // The line being played is highlighted; with 跟随 on, the page follows it, opening its folded
++    // part (ReadingBlocks.astro) and closing the part it opened before.
++    let followedPart: HTMLDetailsElement | null = null;
++    let autoOpened: HTMLDetailsElement | null = null;
++    const sync = (force = false) => {
++      const t = audio.currentTime;
++      let hit: HTMLElement | null = null;
++      for (const b of timed) if (Number(b.dataset.start) <= t) hit = b;
++      const changed = hit !== playing;
++      if (changed) {
++        playing?.classList.remove('playing');
++        playing = hit;
++        hit?.classList.add('playing');
++      }
++      if (!hit || !follow?.checked || !(force || (changed && !audio.paused))) return;
++      const part = hit.closest<HTMLDetailsElement>('details[data-transcript-part]');
++      if (part) {
++        const moved = part !== followedPart;
++        if (moved && autoOpened && autoOpened !== part) {
++          autoOpened.open = false;
++          autoOpened = null;
++        }
++        if (!part.open && (moved || force)) {
++          part.open = true;
++          autoOpened = part;
++        }
++        followedPart = part;
++        if (!part.open) return;
++      }
++      hit.scrollIntoView({ block: 'center', behavior: 'instant' });
++    };
++    // A link to a line (#p-N) opens the part that holds it.
++    const revealAnchor = () => {
++      if (!/^#p-\d+$/.test(location.hash)) return;
++      const target = document.getElementById(location.hash.slice(1));
++      const part = target?.closest<HTMLDetailsElement>('details[data-transcript-part]');
++      if (part && target) {
++        part.open = true;
++        target.scrollIntoView({ block: 'center' });
++      }
++    };
++    revealAnchor();
++    window.addEventListener('hashchange', revealAnchor);
+     audio.addEventListener('timeupdate', () => {
+       const t = audio.currentTime;
+       if (!audio.paused && t > lastT && t - lastT < 2) played += t - lastT;
+@@ -28,14 +71,11 @@ export function init(ctx: ReaderContext) {
+       settle.listen(played, audio.duration || 0);
+       if (!listened && d.key && audio.duration && played >= audio.duration * 0.8)
+         listened = !!creditListen(facts, played / 60) || true;
+-      let hit: HTMLElement | null = null;
+-      for (const b of timed) if (Number(b.dataset.start) <= t) hit = b;
+-      if (hit === playing) return;
+-      playing?.classList.remove('playing');
+-      playing = hit;
+-      if (!hit) return;
+-      hit.classList.add('playing');
+-      if (follow?.checked && !audio.paused) hit.scrollIntoView({ block: 'center', behavior: 'smooth' });
++      sync();
++    });
++    for (const name of ['playing', 'seeking']) audio.addEventListener(name, () => sync(true));
++    follow?.addEventListener('change', () => {
++      if (follow.checked) sync(true);
+     });
+   }
+ 
+diff --git a/site/src/scripts/reader/progress.ts b/site/src/scripts/reader/progress.ts
+index 490bbd9..cea60fb 100644
+--- a/site/src/scripts/reader/progress.ts
++++ b/site/src/scripts/reader/progress.ts
+@@ -52,7 +52,7 @@ export function init(ctx: ReaderContext) {
+ 
+   const commit = () => {
+     const now = position();
+-    if (moved && now !== pos) {
++    if (moved && now > 0 && now !== pos) {
+       pos = now;
+       dirty = true;
+     }

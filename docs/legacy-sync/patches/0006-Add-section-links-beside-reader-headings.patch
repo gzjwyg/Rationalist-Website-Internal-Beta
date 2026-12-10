@@ -1,0 +1,93 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 12:45:05 +0000
+Subject: [PATCH 06/14] Add section links beside reader headings
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+A "#" in the left margin of each heading on hover or keyboard focus, as
+on GitHub-rendered Markdown. Following it also copies the section link
+and shows 已复制本节链接.
+
+Beta: d0116bb
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0136hq8H3fPpXs2ZLBFdorrx
+---
+ site/src/components/Reader.astro |  3 +++
+ site/src/scripts/reader/share.ts |  8 ++++++++
+ site/src/styles/reader.css       | 24 ++++++++++++++++++++++++
+ 3 files changed, 35 insertions(+)
+
+diff --git a/site/src/components/Reader.astro b/site/src/components/Reader.astro
+index 534988d..90507e5 100644
+--- a/site/src/components/Reader.astro
++++ b/site/src/components/Reader.astro
+@@ -185,6 +185,9 @@ const upNext = nextUp(piece, data);
+                 {formatTime(b.start)}
+               </button>
+             )}
++            {b.heading && (
++              <a class="h-anchor" href={`#${b.id}`} data-level={b.heading} aria-label={`本节链接：${b.zhText || b.enText}`} data-pagefind-ignore>#</a>
++            )}
+             {b.zhHtml && <div class="zh" lang="zh-CN" set:html={b.zhHtml} />}
+             {b.enHtml && <div class="en" lang="en" set:html={b.enHtml} />}
+             <button type="button" class={piece.kind === 'chapter' ? 'blk-menu-key' : 'blk-act'} aria-label={`第 ${b.n} 段：更多操作`} aria-haspopup="menu" aria-controls="blk-menu" data-pagefind-ignore>
+diff --git a/site/src/scripts/reader/share.ts b/site/src/scripts/reader/share.ts
+index 2455dcf..bb4ccda 100644
+--- a/site/src/scripts/reader/share.ts
++++ b/site/src/scripts/reader/share.ts
+@@ -1,4 +1,5 @@
+ import { drawCard } from '../share.ts';
++import { copyText } from '../store.ts';
+ 
+ import type { ReaderContext } from './context.ts';
+ import { $ } from './dom.ts';
+@@ -40,4 +41,11 @@ export function init(ctx: ReaderContext) {
+ 
+   ctx.openShare = openShare;
+ 
++  // A heading's "#" (Reader.astro) goes to its section and copies the link, as 复制链接 does.
++  ctx.reader.addEventListener('click', (e) => {
++    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a.h-anchor');
++    if (!a) return;
++    void copyText(pageUrl(a.hash.slice(1))).then((ok) => ok && toast('已复制本节链接'));
++  });
++
+ }
+diff --git a/site/src/styles/reader.css b/site/src/styles/reader.css
+index d7edc9f..f361f75 100644
+--- a/site/src/styles/reader.css
++++ b/site/src/styles/reader.css
+@@ -90,6 +90,30 @@
+ .blk code { font-family: var(--font-mono); font-size: 0.9em; }
+ .blk table { border-collapse: collapse; display: block; overflow-x: auto; font-size: 0.9em; }
+ .blk th, .blk td { border: 1px solid var(--border); padding: 0.3em 0.6em; }
++/* Section links beside headings, as GitHub shows them on rendered Markdown: a "#" in the left margin
++   on hover or keyboard focus. Following it also copies the link (scripts/reader/share.ts). */
++.h-anchor { display: none; }
++@media (hover: hover) and (min-width: 721px) {
++  .h-anchor {
++    display: block;
++    position: absolute;
++    top: 0;
++    inset-inline-start: -1.4em;
++    width: 1.2em;
++    color: var(--text-3);
++    font: 500 1em/1.82 var(--font-sans);
++    text-align: center;
++    text-decoration: none;
++    opacity: 0;
++    transition: opacity 0.15s;
++  }
++  .h-anchor[data-level='3'] { line-height: 1.57; }
++  .h-anchor[data-level='4'] { line-height: 1.4; }
++  .blk:hover > .h-anchor, .h-anchor:focus-visible { opacity: 1; }
++  .h-anchor:hover { color: var(--accent); }
++}
++@media print { .h-anchor { display: none !important; } }
++
+ .blk:target,
+ .blk.flash { background: var(--hl); border-radius: 6px; box-shadow: 0 0 0 0.4rem var(--hl); }
+ 

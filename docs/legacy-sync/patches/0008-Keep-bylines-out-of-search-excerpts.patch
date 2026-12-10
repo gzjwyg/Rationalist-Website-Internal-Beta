@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 12:45:05 +0000
+Subject: [PATCH 08/14] Keep bylines out of search excerpts
+
+Crumbs, byline, badges and credits are data-pagefind-ignore, so a search
+excerpt starts at the text.
+
+Beta: d0116bb
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0136hq8H3fPpXs2ZLBFdorrx
+---
+ site/src/components/Reader.astro | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/site/src/components/Reader.astro b/site/src/components/Reader.astro
+index 90507e5..02d7b56 100644
+--- a/site/src/components/Reader.astro
++++ b/site/src/components/Reader.astro
+@@ -71,23 +71,24 @@ const upNext = nextUp(piece, data);
+ >
+   <div class="narrow">
+     <header class="piece-head">
+-      <nav class="crumbs" aria-label="位置">
++      {/* Crumbs, byline, labels and credits stay out of the search index, so an excerpt starts at the text. */}
++      <nav class="crumbs" aria-label="位置" data-pagefind-ignore>
+         {crumbs.map((c, i) => <>{i > 0 && ' / '}<a href={c.href}>{c.label}</a></>)}
+       </nav>
+       <h1 data-pagefind-meta="title">{meta.title}</h1>
+       {meta.title_en && <p class="en-title" lang="en">{meta.title_en}</p>}
+-      <p class="byline">
++      <p class="byline" data-pagefind-ignore>
+         {meta.author && <span>作者：{meta.author}</span>}
+         {meta.translators.length > 0 && <span>翻译：{names(meta.translators)}</span>}
+         {meta.reviewers.length > 0 && <span>校对：{names(meta.reviewers)}</span>}
+         {piece.zhChars > 0 && <span>{minutesLabel(readingMinutes(piece))}</span>}
+       </p>
+-      <div class="badges"><Difficulty piece={piece} /><Badges piece={piece} /><button type="button" class="save-btn" data-save-piece aria-pressed="false">☆ 收藏</button></div>
++      <div class="badges" data-pagefind-ignore><Difficulty piece={piece} /><Badges piece={piece} /><button type="button" class="save-btn" data-save-piece aria-pressed="false">☆ 收藏</button></div>
+       {meta.summary && <p class="summary">{meta.summary}</p>}
+       {piece.kind === 'chapter' && <p class="chapter-menu-hint" data-pagefind-ignore><span class="hint-touch">长按段落可复制引用、分享或查看更多操作。</span><span class="hint-hover">右键或长按段落可打开段落菜单。</span></p>}
+       {
+         meta.credits && (
+-          <p class="credits">
++          <p class="credits" data-pagefind-ignore>
+             由 {meta.credits.proposed_by} 提议，{meta.credits.translated_by} 翻译{SIGN_IN && <>，{meta.credits.backers} 位读者以 {meta.credits.points} 积分支持</>}
+           </p>
+         )

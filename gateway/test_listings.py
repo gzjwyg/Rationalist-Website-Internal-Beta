@@ -51,6 +51,44 @@ class ListTests(unittest.TestCase):
         filtered = get({"q":"作者","page":"2"})
         self.assertEqual(parse_qs(urlsplit(filtered.select_one('a[rel=next]')["href"]).query),{"q":["作者"],"page":["3"]})
 
+    def test_catalog_splits_ai_and_daily(self):
+        root = self.site.web / "shelves"
+        root.mkdir()
+        raw = b"<html><body><p>Fixture</p></body></html>"
+        (root/"reader.html").write_bytes(raw)
+        def item(pid, tags=(), topics=(), **extra):
+            return dict(source="lesswrong",collection="completed_lw",source_type="body",post_id=pid,title_zh="标题 "+pid,
+                        title_en="Title "+pid,page_url="https://example.org/"+pid,tags_en=list(tags),
+                        booklist_selection={"topic_tags":list(topics)},
+                        files={"reader":{"path":"reader.html","sha256":hashlib.sha256(raw).hexdigest()}},**extra)
+        items = [item("risk",tags=["AI Risk"]), item("llm",tags=["Language Models (LLMs)"]), item("safety",topics=["AI 安全"]),
+                 item("declared",section="ai"), item("training",tags=["Rationality","Training","Fairness"]),
+                 item("plain",topics=["思维工具"]), item("override",tags=["AI"],section="daily")]
+        manifest = json.dumps({"schema":"lw-trans.completed-bodies-export/1","counts":{"unique_articles":len(items)},"articles":items}).encode()
+        (root/"manifest.json").write_bytes(manifest)
+        self.site.archive = Archive(root,hashlib.sha256(manifest).hexdigest())
+        self.assertEqual({g["pid"]:g["section"] for g in self.site.archive.groups.values()},
+                         {"risk":"ai","llm":"ai","safety":"ai","declared":"ai","training":"daily","plain":"daily","override":"daily"})
+        def get(params):
+            return BeautifulSoup(self.site.catalog({},params),"html.parser")
+        def titles(page):
+            return sorted(h.get_text() for h in page.select("[data-work] h2"))
+        ai = get({"section":"ai"})
+        self.assertEqual(titles(ai),["标题 declared","标题 llm","标题 risk","标题 safety"])
+        self.assertEqual(ai.select_one(".rw-shelves input:checked")["value"],"ai")
+        self.assertEqual({s["data-shelf-count"]:s.get_text() for s in ai.select("[data-shelf-count]")},{"":"7","ai":"4","daily":"3"})
+        self.assertTrue(ai.select_one("[data-work] .rw-meta").get_text().startswith("AI 相关"))
+        # The tab counts follow the other filters; the list follows the tab too.
+        searched = get({"section":"daily","q":"plain"})
+        self.assertEqual(titles(searched),["标题 plain"])
+        self.assertEqual(json.loads(searched.select_one("#list-results")["data-shelves"]),{"":1,"ai":0,"daily":1})
+        self.assertEqual(parse_qs(urlsplit(searched.select_one("#list-results")["data-url"]).query),{"q":["plain"],"section":["daily"]})
+        self.assertEqual(len(get({"section":"other"}).select("[data-work]")),7)
+        # The page marks 文库 as the current section of the site, and only that.
+        self.assertEqual([a["href"] for a in ai.select(".site-nav a[aria-current]")],["/library/"])
+        glossary = BeautifulSoup(Pages(self.site,None,{"terms":[]}).glossary({}),"html.parser")
+        self.assertEqual([a["href"] for a in glossary.select(".site-nav a[aria-current]")],["/glossary/"])
+
     def test_glossary_search_and_zero_score_include_later_pages(self):
         terms = [{"id":f"word-{i}","en":f"term {i}","zh":f"词条{i}","kind":"term","zh_variants":[f"替代{i}"]} for i in range(51)]
         pages = Pages(self.site,None,{"terms":terms})

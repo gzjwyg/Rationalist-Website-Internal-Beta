@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 12:45:05 +0000
+Subject: [PATCH 07/14] Stack the previous and next cards on phones
+
+The pager here is already a pair of cards; on phones they now stack so
+each is a full-width target.
+
+Beta: d0116bb
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0136hq8H3fPpXs2ZLBFdorrx
+---
+ site/src/styles/reader.css | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/site/src/styles/reader.css b/site/src/styles/reader.css
+index f361f75..3f67f46 100644
+--- a/site/src/styles/reader.css
++++ b/site/src/styles/reader.css
+@@ -269,6 +269,11 @@
+ .pager a:hover { border-color: var(--accent); }
+ .pager a small { display: block; color: var(--text-3); }
+ .pager .next { text-align: right; }
++/* Phones: the two cards stack, so each is a full-width target (as VitePress and Starlight do). */
++@media (max-width: 560px) {
++  .pager { flex-direction: column; }
++  .pager > span:empty { display: none; }
++}
+ 
+ .resume {
+   position: fixed;

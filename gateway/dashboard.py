@@ -296,8 +296,12 @@ def operations(site, period, today):
                 SELECT page,anchor,sentence,revision,title,original,revised FROM proof_edits e
                 WHERE e.created>=? AND e.created<? AND NOT EXISTS (SELECT 1 FROM proof_votes v WHERE v.edit=e.id)
                 ORDER BY e.created,e.id LIMIT 5""", span).fetchall()
+            marks = db.execute("""SELECT count(*),count(DISTINCT page||' '||revision||' '||anchor||' '||sentence)
+                                  FROM proof_flags WHERE created>=? AND created<?""", span).fetchone()
         else:
-            edits, queue = (0,0,0), []
+            edits, queue, marks = (0,0,0), [], (0,0)
+    # Flags still waiting for a rewrite, in the text as it is now (not bound to the period).
+    open_flags = sum(1 for f in site.proof.flagged(500) if not f["edits"]) if site.proof else 0
     by_role = {role:values for role,*values in ballots}
     rows = []
     for key, name in (("inside","圈内人"),("outside","圈外人")):
@@ -315,6 +319,7 @@ def operations(site, period, today):
             f'<tbody>{"".join(rows)}</tbody></table></div></section>'
             f'<section id="proof-queue"><div class="section-head"><h2>校对进度</h2><a href="/review/proofreading/">校对广场</a></div>'
             f'<p>本期提交 <b>{edits[0]:,}</b> 条改稿，其中 <b>{edits[1]:,}</b> 条仍待首票。已收到 <b>{edits[2]:,}</b> 票评判。</p>'
+            f'<p>本期读者标记问题 <b>{marks[0]:,}</b> 次，涉及 <b>{marks[1]:,}</b> 处；当前正文中仍有 <b>{open_flags:,}</b> 处标记还没有改稿。</p>'
             '<p class="meta">按改稿提交时间归入本期，评判票数显示当前累计值。优先显示等待最久的五条。</p>'
             f'{waiting}</section>'), feedback
 

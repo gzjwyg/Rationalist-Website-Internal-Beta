@@ -60,6 +60,11 @@ function loadNotes(dir: string, blockCount: number, ctx: Ctx): Note[] {
   return notes.sort((a, b) => a.block - b.block);
 }
 
+/** Whether a block opens a forum post: an image, then a bold name (Block.post). */
+export function isPostHead(md: string): boolean {
+  return /^!\[[^\]]*\]\([^)\s]+\)\s*\*\*[^*\n]+\*\*/.test(md.trimStart());
+}
+
 export function loadPiece(
   dir: string,
   kind: PieceKind,
@@ -145,6 +150,7 @@ export function loadPiece(
     const zhHtml = zh ? renderMarkdown(zh, ctx.zh, state, rich) : null;
     const enHtml = en && !same ? renderMarkdown(en, ctx.en, state, rich) : null;
     const heading = !def ? (zh ?? en ?? '').match(/^(#{2,4})\s/)?.[1].length : undefined;
+    const post = !def && isPostHead(zh ?? en ?? '');
     const enText = en ? plainText(en) : '';
     blocks.push({
       id: `p-${i + 1}`,
@@ -158,6 +164,7 @@ export function loadPiece(
       fn: def ? { label: def.label, n: footnotes.get(def.label)! } : undefined,
       fig: !!zhHtml?.startsWith('<figure') && !!enHtml?.startsWith('<figure'),
       heading,
+      post: post || undefined,
     });
   }
 

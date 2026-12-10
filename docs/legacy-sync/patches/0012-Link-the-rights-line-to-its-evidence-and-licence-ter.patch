@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 12:45:06 +0000
+Subject: [PATCH 12/14] Link the rights line to its evidence and licence terms
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+查看来源 when the rights entry has an http(s) evidence link; 许可条款
+for CC BY 4.0 and CC BY-ND 3.0.
+
+Beta: 13572aa
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0136hq8H3fPpXs2ZLBFdorrx
+---
+ site/src/components/Reader.astro | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/site/src/components/Reader.astro b/site/src/components/Reader.astro
+index 3252fbb..79d997e 100644
+--- a/site/src/components/Reader.astro
++++ b/site/src/components/Reader.astro
+@@ -331,6 +331,9 @@ const upNext = nextUp(piece, data);
+               <dd>
+                 {rights.license === 'permission' ? `已获${rights.holder ?? '作者'}授权` : rights.license}
+                 {rights.granted && `（${formatDate(rights.granted)}）`}
++                {rights.evidence && /^https?:\/\//.test(rights.evidence) && <> · <a href={rights.evidence} rel="noopener" target="_blank">查看来源</a></>}
++                {rights.license.startsWith('CC BY 4.0') && <> · <a href="https://creativecommons.org/licenses/by/4.0/">许可条款</a></>}
++                {rights.license.includes('CC BY-ND 3.0') && <> · <a href="https://creativecommons.org/licenses/by-nd/3.0/">许可条款</a></>}
+               </dd>
+             </>
+           )}
