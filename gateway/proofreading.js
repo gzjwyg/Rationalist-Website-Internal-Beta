@@ -77,8 +77,11 @@
   }
   const markTarget = block => kind === 'native' ? block.parentElement : block;
   async function paint() {
-    for (const [block, anchor] of await anchors()) {
-      markTarget(block)?.classList.toggle('proof-mine', [...mine].some(key => key.startsWith(anchor + '|')));
+    if (!mine.size && !anchorMap) return;
+    const map = await anchors();
+    const marked = new Set([...mine].map(key => key.split('|')[0]));
+    for (const [block, anchor] of map) {
+      markTarget(block).classList.toggle('proof-mine', marked.has(anchor));
     }
   }
   function remember(anchor, paragraph) {
@@ -88,7 +91,8 @@
     revision = paragraph.revision;
     void paint();
   }
-  async function loadMine() {
+  let loadingMine;
+  async function refreshMine() {
     if (!blocks.length) return;
     try {
       const result = await request('flags?' + new URLSearchParams({page}));
@@ -97,6 +101,9 @@
       for (const f of result.flags) mine.add(f.anchor + '|' + f.sentence);
       await paint();
     } catch { /* marks are a convenience; flagging still works */ }
+  }
+  function loadMine() {
+    return loadingMine ??= refreshMine().finally(() => { loadingMine = null; });
   }
   async function flag(block, picks, on = true, reason) {
     const anchor = (await anchors()).get(block);
@@ -136,10 +143,6 @@
     }
     notify(label + '，谢谢！不用自己改，校对的人会看到。', [why, undo], 8000);
   }
-  async function flagBlock(block, picks = [WHOLE]) {
-    if (!actor) { notify('用昵称登录后可以标记问题。', [login('去登录')]); return; }
-    try { await flag(block, picks); confirmFlag(block, picks); } catch (err) { notify(err.message || '标记失败，请重试。'); }
-  }
   // The sentences a selection touches, found in the paragraph as the server splits it.
   async function flagSelection(block, range) {
     if (!actor) { notify('用昵称登录后可以标记问题。', [login('去登录')]); return; }
@@ -171,13 +174,6 @@
     } catch (err) { notify(err.message || '标记失败，请重试。'); }
   }
 
-  function showMenu(block) {
-    open('段落操作', block);
-    const mark = button('标记这段有问题', () => { dialog.close(); void flagBlock(block); });
-    const item = button('校对这段', () => pick(block));
-    body.append(mark, item, node('p', '标记不用自己改，校对的人会看到；也可以选中句子再点「标记问题」。', 'proof-note'));
-    mark.focus();
-  }
   async function pick(block) {
     open('段落校对', block);
     const seq = serial;
@@ -331,7 +327,7 @@
     };
     // A press on a link or control inside a paragraph is left to it; a selection may cross them.
     const find = target => !target?.closest || target.closest(controls) ? null : owner(target);
-    function trigger(block) { cancel(); consumed = true; hideSel(); showMenu(block); }
+    function trigger(block) { cancel(); consumed = true; hideSel(); pick(block); }
     doc.addEventListener('pointerdown', e => {
       cancel(); consumed = false;
       const block = find(e.target);
@@ -356,13 +352,12 @@
     doc.addEventListener('keydown', e => {
       const block = find(e.target);
       if (block && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10') || e.key === 'Enter')) {
-        e.preventDefault(); showMenu(block);
+        e.preventDefault(); pick(block);
       }
     });
     nodes.forEach(b => { if (!b.hasAttribute('tabindex')) b.tabIndex = 0; });
     const style = doc.createElement('style');
-    style.textContent = '.proof-tracking{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}' +
-      '.proof-mine{background:rgb(201 138 28 / .12);box-shadow:-.4em 0 0 rgb(201 138 28 / .12),.4em 0 0 rgb(201 138 28 / .12);border-radius:3px}';
+    style.textContent = '.proof-tracking{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}';
     doc.head.append(style);
     attachSelect(doc, target => owner(target?.nodeType === 1 ? target : target?.parentElement));
   }
@@ -384,6 +379,124 @@
       await loadParagraph(match[1], Number(match[2]), match[3]);
     } catch (err) { if (seq === serial) error(err); }
   }
+  // Keep feedback outside the text nodes: text plus occurrence is the review anchor.
+  const hand = button('', togglePicking);
+  hand.className = 'proof-hand';
+  hand.setAttribute('aria-label', '标记段落翻译问题');
+  hand.title = '标记段落翻译问题';
+  hand.setAttribute('aria-pressed', 'false');
+  hand.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 13V6a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-6.5a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7.2c0 3.6-2.2 6-5.8 6h-1.3c-2.2 0-3.7-.9-5-2.7l-4-5.7a1.6 1.6 0 0 1 2.4-2.1l2.7 2.8"/></svg>';
+  let picking = false, saving = false, candidates = new Map(), observer, teardown;
+  const bubble = node('div', undefined, 'proof-bubble');
+  bubble.setAttribute('role','status');
+  bubble.hidden = true;
+  document.body.append(bubble);
+  let timer;
+  function dismissBubble() { clearTimeout(timer); bubble.hidden = true; }
+  function beside(block, message, extras = []) {
+    dismissBubble();
+    bubble.replaceChildren(node('span', message), ...extras);
+    bubble.hidden = false;
+    const rect = markTarget(block).getBoundingClientRect();
+    const offset = frame?.getBoundingClientRect();
+    const gap = 6, bottom = rect.bottom + (offset?.top || 0);
+    const top = (bottom + bubble.offsetHeight + gap < innerHeight) ? bottom + gap : rect.top + (offset?.top || 0) - bubble.offsetHeight - gap;
+    bubble.style.top = Math.max(gap, Math.min(top, innerHeight - bubble.offsetHeight - gap)) + 'px';
+    bubble.style.left = Math.max(gap, Math.min(rect.left + (offset?.left || 0), innerWidth - bubble.offsetWidth - gap)) + 'px';
+    timer = setTimeout(dismissBubble, 6500);
+  }
+  function setPicking(on) {
+    picking = on;
+    hand.setAttribute('aria-pressed', String(on));
+    hand.title = on ? '取消选择段落' : '标记段落翻译问题';
+    observer?.disconnect();
+    for (const target of candidates.keys()) {
+      if (on) observer.observe(target);
+      else clearChoice(target);
+    }
+  }
+  function clearChoice(target) {
+    target.classList.remove('proof-choice');
+    if (target.hasAttribute('data-proof-tab')) {
+      target.removeAttribute('tabindex');
+      target.removeAttribute('data-proof-tab');
+    }
+  }
+  function togglePicking() {
+    if (saving) return;
+    dismissBubble();
+    setPicking(!picking);
+    if (picking) notify('点选高亮段落，标记翻译疑似有误。', [], 2500);
+    else toast.hidden = true;
+  }
+  async function chooseBlock(block) {
+    if (saving) return;
+    saving = true;
+    setPicking(false);
+    toast.hidden = true;
+    if (!actor) {
+      beside(block, '用昵称登录后可以保存标记。', [login('昵称登录')]);
+      saving = false;
+      return;
+    }
+    try {
+      if (!revision) await loadMine();
+      const anchor = (await anchors()).get(block);
+      const undo = button('撤销', async () => {
+        try { await flag(block, [WHOLE], false); beside(block, '已撤销段落标记。'); }
+        catch (err) { notify(err.message); }
+      });
+      if (!mine.has(anchor + '|' + WHOLE)) await flag(block, [WHOLE]);
+      beside(block, '该段落翻译疑似有误', [undo]);
+    } catch (err) { beside(block, err.message || '标记失败，请重试。'); }
+    finally { saving = false; }
+  }
+  function bindPicker(doc) {
+    teardown?.();
+    candidates = new Map(blocks.map(b => [markTarget(b), b]));
+    const style = doc.createElement('style');
+    style.textContent = '.proof-choice{outline:2px dashed var(--accent,#28678b);outline-offset:-2px;border-radius:5px;background:rgb(62 135 174 / .12);cursor:pointer}' +
+      '.proof-mine::after{content:"✓";display:inline-block;color:var(--accent,#256483);font:bold .9rem/1.4 system-ui;margin-inline-start:.25em}';
+    doc.head.append(style);
+    observer = new IntersectionObserver(entries => {
+      for (const e of entries) {
+        if (!picking || !e.isIntersecting || !e.intersectionRect.height) { clearChoice(e.target); continue; }
+        e.target.classList.add('proof-choice');
+        if (!e.target.hasAttribute('tabindex')) {
+          e.target.tabIndex = 0;
+          e.target.setAttribute('data-proof-tab','');
+        }
+      }
+    });
+    const inner = document.querySelector('.reader-bar .inner');
+    if (inner) inner.prepend(hand);
+    else { hand.classList.add('proof-float'); document.body.append(hand); }
+    const bar = inner && new IntersectionObserver(([e]) => {
+      hand.classList.toggle('proof-float', !e.isIntersecting);
+      if (e.isIntersecting && hand.parentNode !== inner) inner.prepend(hand);
+      if (!e.isIntersecting && hand.parentNode !== document.body) document.body.append(hand);
+    });
+    if (inner) bar.observe(inner.parentElement);
+    const ctl = new AbortController();
+    function intercept(e) {
+      if (!picking) return;
+      if (e.key === 'Escape') { setPicking(false); hand.focus({preventScroll:true}); toast.hidden=true; return; }
+      const hit = e.target.closest?.('.proof-choice');
+      if (!hit || !candidates.has(hit) || (e.type === 'keydown' && !['Enter',' '].includes(e.key))) return;
+      if (e.type === 'click' || e.type === 'keydown') {
+        e.preventDefault(); e.stopImmediatePropagation(); void chooseBlock(candidates.get(hit));
+      } else {
+        if (e.type === 'contextmenu') e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }
+    const capture = {capture:true, signal:ctl.signal};
+    for (const event of ['click','keydown','pointerdown','contextmenu']) doc.defaultView.addEventListener(event,intercept,capture);
+    if (frame) window.addEventListener('keydown',intercept,capture);
+    for (const win of new Set([window, doc.defaultView])) win.addEventListener('scroll',dismissBubble,{capture:true, passive:true, signal:ctl.signal});
+    window.addEventListener('resize',dismissBubble,{signal:ctl.signal});
+    teardown = () => { setPicking(false); bar?.disconnect(); ctl.abort(); dismissBubble(); };
+  }
   let previous;
   function bind() {
     const doc = frame ? frame.contentDocument : document;
@@ -396,13 +509,10 @@
       blocks = [...doc.querySelectorAll('.blocks > .blk > .zh')].filter(b=>plain(b));
       const menu = doc.getElementById('blk-menu');
       if (!menu) return;
-      for (const [act, text] of [['flag','标记这段有问题'],['proof','校对这段']]) {
-        const action = node('button',text); action.type='button'; action.dataset.act=act; action.setAttribute('role','menuitem');
-        menu.append(action);
-      }
+      const action = node('button','校对这段'); action.type='button'; action.dataset.act='proof'; action.setAttribute('role','menuitem');
+      menu.append(action);
       const zh = blk => blk.querySelector(':scope > .zh');
       doc.addEventListener('reader:proofread', e => { const block = zh(e.target); if (block && plain(block)) pick(block); });
-      doc.addEventListener('reader:flag', e => { const block = zh(e.target); if (block && plain(block)) void flagBlock(block); });
       // The reader's own selection bar gets 标记问题 next to 复制引用. The reader's module script
       // makes the bar and runs after this deferred script, so wait for it to appear.
       const addFlag = () => {
@@ -430,9 +540,8 @@
       attachPress(doc,blocks);
     }
     if (blocks.length) {
-      const how = kind === 'native' ? '选中句子点「标记问题」，或打开段落菜单标记整段，不用自己改。'
-        : '选中句子点「标记问题」，或长按、右键点段落标记整段，不用自己改。';
-      const hint = node('p', '发现译文有问题？' + how,'proof-hint');
+      bindPicker(doc);
+      const hint = node('p', '点手形按钮，再点一段即可标记译文问题。', 'proof-hint');
       const link = node('a','校对广场'); link.href=base; hint.append(' ',link);
       const near = frame || document.querySelector(kind==='native' ? '[data-transcript-part], .blocks' : 'details[data-transcript-part], .cue');
       near?.before(hint);

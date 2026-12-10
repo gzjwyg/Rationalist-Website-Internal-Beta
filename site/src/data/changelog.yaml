@@ -11,6 +11,16 @@
 #
 # 构建时会检查格式（src/lib/updates.ts），写错会停止构建并指出是哪一项。
 
+- date: 2026-12-11
+  id: 2026-12-reading-flags-and-title-search
+  title: 点手形按钮标记译文，搜索先显示标题
+  summary: 阅读时点上方的手形按钮，再点一段译文，段旁会显示确认提示和勾号。
+  changes:
+    - type: improved
+      text: 用昵称登录后可标记或撤销整段问题，重新打开页面仍可看到自己的标记。长按段落可继续校对。
+    - type: improved
+      text: 搜索框先显示匹配标题，全文结果随后补入。
+
 - date: 2026-12-09
   id: 2026-12-faster-pages
   title: 页面打开更快

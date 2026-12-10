@@ -25,8 +25,14 @@
 .proof-dialog .proof-reasons button, .proof-toast .proof-reasons button { min-height:2rem; padding:.15rem .6rem; border-radius:999px; font-size:.8125rem }
 .proof-note { margin:.75rem 0 0; color:var(--text-3,#6f6b63); font-size:.875rem }
 .proof-dialog .proof-head + [data-body] > button { margin:0 .4rem .4rem 0 }
-/* Your own flags, so you can see what you marked: a thin bar beside the paragraph. */
-.blk.proof-mine::before { content:""; position:absolute; inset-block:.35em; inset-inline-start:-.85rem; width:3px; border-radius:2px; background:var(--warn,#8a5300); opacity:.7 }
+.proof-hand { display:inline-grid; place-items:center; flex:none; width:44px; height:44px; padding:8px; border:1px solid var(--border,#bfc4bd); border-radius:50%; background:var(--bg,#fffdf8); color:var(--accent,#245e82); cursor:pointer }
+.proof-hand svg { display:block; width:24px; height:24px }
+.proof-hand[aria-pressed=true] { background:var(--accent,#245e82); color:white }
+.proof-hand.proof-float { position:fixed; z-index:38; inset-inline-start:max(.5rem,env(safe-area-inset-left)); top:calc(var(--hdr,3.25rem) + env(safe-area-inset-top,0px) + .4rem) }
+.proof-bubble { position:fixed; z-index:48; display:flex; align-items:center; gap:.65rem; max-width:calc(100vw - 12px); padding:.45rem .7rem; border:1px solid var(--border,#bbb); border-radius:.55rem; color:var(--text,#222); background:var(--bg-elev,#fffdf8); box-shadow:0 3px 14px #0002; font:14px/1.5 system-ui,sans-serif }
+.proof-bubble[hidden] { display:none }
+.proof-bubble button { color:var(--accent,#245e82); border:0; padding:.25rem; background:transparent; cursor:pointer }
+@media print { .proof-bubble,.proof-hand { display:none } }
 .proof-sel { position:fixed; z-index:47; padding:.3rem .8rem; border:0; border-radius:999px; background:var(--text,#222); color:var(--bg,#fff); font:600 13px/1.5 system-ui,sans-serif; box-shadow:0 2px 10px rgb(0 0 0 / .18); cursor:pointer }
 .proof-sel[hidden], .proof-toast[hidden] { display:none }
 .proof-toast { position:fixed; z-index:48; inset-inline:0; bottom:calc(1rem + env(safe-area-inset-bottom,0px)); box-sizing:border-box; width:min(34rem,calc(100% - 1.5rem)); margin:auto;

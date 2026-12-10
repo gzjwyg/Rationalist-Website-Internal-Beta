@@ -4,7 +4,7 @@
 // searches (as DocSearch does). Without JavaScript the header link still goes to /search/.
 
 import type { Hit } from './search.ts';
-import { forgetSearch, loadIndex, recentSearches, rememberSearch, searchSite } from './search.ts';
+import { forgetSearch, loadIndex, markFirst, recentSearches, rememberSearch, searchSite } from './search.ts';
 import { escapeHtml } from './store.ts';
 
 const MAX_PAGES = 8;
@@ -86,23 +86,56 @@ function render(hits: Hit[]) {
   list.scrollTop = 0;
 }
 
+type Title = [string, string, string, string];
+let titleIndex: Promise<Title[]> | undefined;
+function titles() {
+  return titleIndex ??= fetch('/data/search-titles.json').then(r => {
+    if (!r.ok) throw Error();
+    return r.json() as Promise<Title[]>;
+  }).catch(() => { titleIndex = undefined; return []; });
+}
+function titleHits(rows: Title[], q: string): Hit[] {
+  const query = q.toLowerCase();
+  return rows.filter(([, , zh, en]) => [zh, en].some(t => t?.toLowerCase().includes(query)))
+    .sort((a, b) => Number(b.slice(2).some(t => t?.toLowerCase() === query)) - Number(a.slice(2).some(t => t?.toLowerCase() === query)))
+    .slice(0, MAX_PAGES).map(([url, kind, zh, en]) => ({
+      url, kind, titleHtml: markFirst(zh, q), enHtml: en ? markFirst(en, q) : '', excerptHtml: '', subs: [],
+    }));
+}
+
 async function run() {
   const q = input.value.trim();
   more.href = q ? `/search/?q=${encodeURIComponent(q)}` : '/search/';
   const mine = ++seq;
   if (!q) return showRecent();
   // Say something if the index is slow to arrive (first search on a slow connection).
-  const slow = window.setTimeout(() => mine === seq && say('正在搜索…'), 400);
-  const r = await searchSite(q, '', { pages: MAX_PAGES + 4, terms: MAX_TERMS });
+  list.replaceChildren();
+  setActive(-1, false);
+  say('');
+  let finished = false;
+  let quick: Hit[] = [];
+  void titles().then(rows => {
+    if (mine !== seq || finished) return;
+    quick = titleHits(rows, q);
+    if (quick.length) render(quick);
+  });
+  const slow = window.setTimeout(() => mine === seq && !quick.length && say('正在搜索…'), 400);
+  const r = await searchSite(q, '', { pages: MAX_PAGES + 1, terms: MAX_TERMS });
+  finished = true;
   window.clearTimeout(slow);
   if (mine !== seq || r === 'superseded') return;
   if (r === 'unavailable') {
+    if (quick.length) return;
     list.innerHTML = '';
     setActive(-1);
     say('搜索暂时不可用，可以去搜索页再试。');
     return;
   }
-  render(r.hits);
+  const prior = options()[active]?.getAttribute('href');
+  const seen = new Set(quick.map(h => h.url));
+  render([...quick, ...r.hits.filter(h => !seen.has(h.url))]);
+  const index = prior ? options().findIndex(a => a.getAttribute('href') === prior) : -1;
+  if (index >= 0) setActive(index, false);
 }
 
 function choose(opt: HTMLAnchorElement, newTab = false) {
@@ -190,6 +223,7 @@ export function openPalette() {
   if (!dlg.open) dlg.showModal();
   input.focus();
   input.select();
+  void titles();
   void loadIndex(); // start fetching the index while the reader types
   void run();
 }

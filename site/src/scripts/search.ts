@@ -83,13 +83,14 @@ export function markFirst(text: string, q: string): string {
  * Typing fast supersedes earlier calls, which then resolve to 'superseded'.
  */
 export async function searchSite(q: string, type = '', opts: { pages?: number; terms?: number } = {}): Promise<SearchResult> {
+  const termsPromise = glossary();
   const p = await loadIndex();
   if (!p) return 'unavailable';
   const search = await p.debouncedSearch(q, type ? { filters: { 类型: type } } : {}, 200);
   if (!search) return 'superseded';
-  const all = await glossary();
+  const [all, pages] = await Promise.all([termsPromise, Promise.all(search.results.slice(0, opts.pages ?? 30).map((r) => r.data()))]);
   const termHits = all && (type === '' || type === '术语') ? matchTerms(all, q, opts.terms ?? 5) : [];
-  let items = await Promise.all(search.results.slice(0, opts.pages ?? 30).map((r) => r.data()));
+  let items = pages;
   // With the term list loaded, the glossary page itself is replaced by its matching entries.
   if (all) items = items.filter((d) => !d.url.startsWith('/glossary/'));
   return {
