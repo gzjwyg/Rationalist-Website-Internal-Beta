@@ -11,8 +11,9 @@ const types = ['文章', '小说', '播客', '术语', '阅读指南'];
       <p>中文、英文都可以搜。</p>
     </header>
     <form data-search-form role="search">
-      <input class="input" type="search" name="q" placeholder="例如：贝叶斯、奇洛、alignment" autofocus data-q style="font-size:1.0625rem" />
+      <input class="input" type="search" name="q" placeholder="例如：贝叶斯、预测、alignment" autofocus data-q style="font-size:1.0625rem" />
     </form>
+    <p><a data-archive-search hidden href="/library/">在译稿目录中搜索</a></p>
     <div class="chips" data-types role="group" aria-label="类型">
       <button type="button" class="chip" data-value="" aria-pressed="true">全部</button>
       {types.map((t) => <button type="button" class="chip" data-value={t} aria-pressed="false">{t}</button>)}
@@ -41,10 +42,13 @@ const types = ['文章', '小说', '播客', '术语', '阅读指南'];
   const status = document.querySelector<HTMLElement>('[data-search-status]')!;
   const out = document.querySelector<HTMLElement>('[data-results]')!;
   const typeSeg = document.querySelector<HTMLElement>('[data-types]')!;
+  const archive = document.querySelector<HTMLAnchorElement>('[data-archive-search]')!;
+  archive.hidden = !document.querySelector('script[src="/review/assets/team.js"]');
   let type = '';
 
   async function run() {
     const q = input.value.trim();
+    archive.href = q ? `/library/?q=${encodeURIComponent(q)}` : '/library/';
     const params = new URLSearchParams(location.search);
     if (q) params.set('q', q);
     else params.delete('q');

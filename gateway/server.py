@@ -719,7 +719,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.page(self.site.pages.results(dict(parse_qsl(urlsplit(self.path).query))),member)
         if self.site.pages and route == "/review/results.csv":
             return self.reply(200,self.site.pages.export(),"text/csv; charset=utf-8",{"Content-Disposition":'attachment; filename="cohort-results.csv"'})
-        if route.rstrip("/") in {"","/library","/catalog","/directory","/search","/review","/guides/archive-catalog"} or (not member and route.rstrip("/")=="/feed"):
+        if (route.rstrip("/") in {"","/library","/catalog","/directory","/review","/guides/archive-catalog"}
+                or (route.rstrip("/") == "/search" and not (self.site.web / "search/index.html").is_file())
+                or (not member and route.rstrip("/")=="/feed")):
             params = dict(parse_qsl(urlsplit(self.path).query))
             partial = self.headers.get("X-List-Results") == "1"
             markup = self.site.catalog(self.site.panel.articles(member[0]) if member else None,params,partial)
