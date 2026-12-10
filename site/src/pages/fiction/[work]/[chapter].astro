@@ -15,7 +15,8 @@ const work = data.works.find((w) => w.slug === Astro.params.work)!;
 const i = work.chapters.indexOf(piece);
 const prev = work.chapters[i - 1];
 const next = work.chapters[i + 1];
-const label = (c: typeof piece) => `第 ${c.meta.number} 章 ${c.meta.title}`;
+const label = (c: typeof piece) =>
+  Number.isInteger(c.meta.number) ? `第 ${c.meta.number} 章 ${c.meta.title}` : c.meta.title;
 ---
 
 <Base title={`${label(piece)} · ${work.meta.title}`} description={piece.meta.summary ?? `${work.meta.title} ${label(piece)}`}>

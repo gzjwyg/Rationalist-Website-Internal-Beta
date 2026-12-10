@@ -82,6 +82,12 @@ export function latestPieces(data: Pick<SiteData, 'pieces'>, n: number): Piece[]
 /** [1, 2, 3, 5] → "第 1–3、5 章": the chapters of one folded entry. */
 export function chapterRange(numbers: number[]): string {
   const sorted = [...new Set(numbers)].sort((a, b) => a - b);
+  // A chapter split into reading pages (1.1 … 1.9) is one chapter's worth of updates: one range.
+  if (
+    sorted.length > 2 &&
+    sorted.every((n) => !Number.isInteger(n) && Math.floor(n) === Math.floor(sorted[0]))
+  )
+    return `第 ${sorted[0]}–${sorted.at(-1)} 节`;
   const runs: string[] = [];
   for (let i = 0; i < sorted.length; ) {
     let j = i;

@@ -139,6 +139,11 @@ export function rehypeRich(options: { ctx: RichContext }) {
         // A paragraph that is only an image becomes a figure; the image title is the caption.
         if (node.tagName === 'p') {
           const kids = (node.children ?? []).filter((k) => !(k.type === 'text' && !k.value?.trim()));
+          // Glowfic-style post header: the writer's avatar, then the speaker and their hint.
+          if (kids.length > 1 && kids[0].tagName === 'img' && kids.some((k) => k.tagName === 'strong')) {
+            node.properties = { ...(node.properties ?? {}), className: ['post-head'] };
+            kids[0].properties = { ...(kids[0].properties ?? {}), className: ['avatar'] };
+          }
           if (kids.length === 1 && kids[0].tagName === 'img') {
             const img = kids[0];
             resolveImage(img, ctx);

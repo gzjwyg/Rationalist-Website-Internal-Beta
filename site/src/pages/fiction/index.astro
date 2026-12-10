@@ -2,8 +2,15 @@
 import Base from '../../layouts/Base.astro';
 import Empty from '../../components/Empty.astro';
 import { getSiteData } from '../../lib/content/load/index.ts';
+import type { Work } from '../../lib/content/types.ts';
 
 const data = getSiteData();
+// A long chapter may be split into 1.1, 1.2, ... reading pages; those still count as one chapter.
+const translated = (w: Work) => new Set(w.chapters.map((c) => Math.floor(c.meta.number ?? 0))).size;
+const countLabel = (w: Work) => {
+  const n = translated(w);
+  return w.chapters.length === n ? `已译 ${n} 章` : `已译 ${n} 章（${w.chapters.length} 节）`;
+};
 ---
 
 <Base title="小说" description="理性主义小说的中文译文">
@@ -25,7 +32,7 @@ const data = getSiteData();
                 {w.meta.description && <p class="entry-sum">{w.meta.description}</p>}
                 <p class="entry-meta">
                   {w.meta.author && <span>{w.meta.author}</span>}
-                  <span>已译 {w.chapters.length} 章</span>
+                  <span>{countLabel(w)}</span>
                   <span>{w.meta.status === 'complete' ? '原作已完结' : '原作连载中'}</span>
                   <span data-read-count hidden />
                   {w.example && <span class="badge example">示例</span>}

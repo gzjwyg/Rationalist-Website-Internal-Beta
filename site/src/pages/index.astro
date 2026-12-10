@@ -16,7 +16,11 @@ const owner = (p: Piece) =>
   data.works.find((w) => w.chapters.includes(p))?.meta.title ?? data.shows.find((s) => s.episodes.includes(p))?.meta.title;
 const kicker = (p: Piece) => [KIND_LABEL[p.kind], owner(p) ?? p.meta.topics[0]].filter(Boolean).join(' · ');
 
-const chapters = data.works.reduce((n, w) => n + w.chapters.length, 0);
+// Count original chapters, not reading pages: a long chapter split into 1.1-1.9 is still one chapter.
+const chapters = data.works.reduce(
+  (n, w) => n + new Set(w.chapters.map((c) => Math.floor(c.meta.number ?? 0))).size,
+  0,
+);
 const episodes = data.shows.reduce((n, s) => n + s.episodes.length, 0);
 // The `data-count` spans are rewritten with live numbers by the beta gateway (gateway/team_pages.py).
 const sections = [

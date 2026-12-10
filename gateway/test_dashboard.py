@@ -4,12 +4,12 @@ import json
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
-from datetime import timedelta
+from datetime import datetime, timedelta
 from unittest.mock import patch
 from urllib.parse import quote
 
 from bs4 import BeautifulSoup
-from dashboard import Traffic
+from dashboard import TZ, Traffic
 from panel import Panel
 from server import COOKIE, Site
 from team_pages import Pages
@@ -91,6 +91,18 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(self.call("/review/dashboard/?range=bogus", self.owner)[0], 400)
         self.assertEqual(self.call("/review/dashboard/?page=-2", self.owner)[0], 400)
         self.assertIn("没有找到", self.call("/review/dashboard/?q=不存在", self.owner)[1].decode())
+
+    def test_daily_outbound_traffic(self):
+        today = datetime.now(TZ).date()
+        self.assertEqual(self.call("/")[0], 200)
+        traffic = self.panel.traffic.bytes_snapshot(today, today)
+        requests, total = traffic[today.isoformat()]
+        self.assertGreater(requests, 0)
+        self.assertGreater(total, 0)
+        doc = BeautifulSoup(self.call("/review/dashboard/?range=today", self.owner)[1], "html.parser")
+        self.assertIn("出站流量", doc.get_text())
+        headers = [th.get_text(strip=True) for th in doc.select("details .trend-table thead th")]
+        self.assertIn("流量", headers)
 
     def test_utc8_ranges_and_period_unique(self):
         now = self.panel.traffic.snapshot("all")[2]

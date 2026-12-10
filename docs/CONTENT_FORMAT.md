@@ -15,6 +15,8 @@
 
 **段落与富文本。** 中英文空行对应阅读块。保持段落顺序以便双语切换和 `#p-…` 引用。概念注与译注通过 `notes.yaml` 的 `block` 关联正文。公式、表格、脚注、带图注图片、折叠块的写法在样张中可直接对照。[中文样张](../content/articles/rich-content-sample/zh.md) · [段落备注](../content/articles/noticing-confusion/notes.yaml)
 
+**帖头与头像。** 小说正文可以用帖头块标明说话人，写法是 `![凯尔瑟姆](img/a200467.jpg) **凯尔瑟姆** · 守序而混乱`。图片放在本章节的 `img/` 下；构建时把“图片 + 加粗名字”的段落渲染成 `.post-head`，头像固定为小圆角图，不参与插图放大。没有头像时只写 `**名字** · 提示`。样本见 [`content/fiction/planecrash/001`](../content/fiction/planecrash/001)。
+
 **时间轴。** 播客段落以 `[00:09]` 或时分秒开头，之后可写说话人。元数据的 `duration` 是整期时长，`audio_url` 指到本地小样或 HTTPS 音频。公开播放器从已经生成的阅读块提取开始时间，以下一段开头或节目结尾确定高亮区间。
 
 **归档译稿。** 独立的筛选包使用 `lw-trans.completed-bodies-export/1` 格式。`source + post_id` 关联同一原文，`collection + post_id` 区分译稿。浏览器在隔离的正文框内加载文件，服务启动时按清单校验其字节摘要。样本保留消费端需要的字段，完整采集库还可以保存来源修订、提示词哈希与结构校验报告。[可用的清单](../samples/archive/manifest.json)

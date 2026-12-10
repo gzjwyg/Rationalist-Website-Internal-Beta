@@ -469,6 +469,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(content)
             except (BrokenPipeError, ConnectionResetError, TimeoutError):
                 self.close_connection = True
+        # Daily outbound traffic for the owner dashboard: the response bodies this gateway writes.
+        # Health probes and the owner's speed test are infrastructure, not reading traffic.
+        if self.command != "HEAD" and status == 200 and len(content) and getattr(self.site, "panel", None):
+            path = urlsplit(self.path).path
+            if path != "/review/health" and not path.startswith("/review/speed"):
+                self.site.panel.traffic.add_bytes(len(content))
 
     @property
     def site(self):

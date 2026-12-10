@@ -65,6 +65,10 @@ describe('content updates', () => {
     expect(chapterRange([4])).toBe('第 4 章');
     expect(chapterRange([3, 1, 2, 5, 7, 8])).toBe('第 1–3、5、7–8 章');
   });
+
+  it('folds the pages of one split chapter into one range', () => {
+    expect(chapterRange([1.3, 1.1, 1.2, 1.4])).toBe('第 1.1–1.4 节');
+  });
 });
 
 describe('changelog', () => {

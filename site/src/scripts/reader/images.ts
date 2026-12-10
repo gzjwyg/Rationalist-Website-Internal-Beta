@@ -4,7 +4,8 @@ export function init(ctx: ReaderContext) {
   const { reader } = ctx;
   // ---- images open full size ----------------------------------------------------------
   const zoomable = (img: HTMLImageElement) => img.naturalWidth > img.clientWidth * 1.15;
-  for (const img of reader.querySelectorAll<HTMLImageElement>('.zh img, .en img')) {
+  // Avatars are part of a post header, not illustrations to open full size.
+  for (const img of reader.querySelectorAll<HTMLImageElement>('.zh img:not(.avatar), .en img:not(.avatar)')) {
     const mark = () => img.classList.toggle('zoomable', zoomable(img));
     if (img.complete) mark();
     else img.addEventListener('load', mark, { once: true });

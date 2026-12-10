@@ -249,6 +249,10 @@
 .blk figure.fig img { max-width: 100%; height: auto; border-radius: 6px; background: var(--bg-soft); }
 .blk figure.fig figcaption { margin-top: 0.45em; font-size: 0.85em; color: var(--text-3); line-height: 1.6; }
 .blk img { max-width: 100%; height: auto; }
+/* Glowfic-style post header: the writer's avatar, then the speaker and their alignment hint. */
+.blk p.post-head { display: flex; align-items: center; gap: 0.6rem; margin: 1.5em 0 0.4em; color: var(--text-3); font-size: 0.9375rem; line-height: 1.45; }
+.blk p.post-head img.avatar { width: 2.4rem; height: 2.4rem; flex: none; border-radius: 6px; object-fit: cover; background: var(--bg-soft); }
+.blk p.post-head strong { color: var(--text); font-weight: 600; }
 [data-mode='bi'] .blk.is-fig { display: block; }
 [data-mode='bi'] .blk.is-fig .en img { display: none; }
 [data-mode='bi'] .blk.is-fig .en figure.fig { margin-top: 0; }

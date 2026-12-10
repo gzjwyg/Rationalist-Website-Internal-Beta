@@ -11,6 +11,9 @@ const data = getSiteData();
 const work = data.works.find((w) => w.slug === Astro.params.work)!;
 const { meta } = work;
 const translators = [...new Map(work.chapters.flatMap((c) => c.meta.translators).map((p) => [p.name, p])).values()];
+// A long chapter may be split into 1.1, 1.2, ... reading pages; those still count as one chapter.
+const translated = new Set(work.chapters.map((c) => Math.floor(c.meta.number ?? 0))).size;
+const countLabel = work.chapters.length === translated ? `已译 ${translated} 章` : `已译 ${translated} 章（${work.chapters.length} 节）`;
 ---
 
 <Base title={meta.title} description={meta.description ?? `${meta.title} 中文译本`}>
@@ -23,7 +26,7 @@ const translators = [...new Map(work.chapters.flatMap((c) => c.meta.translators)
       <p class="work-by">
         {meta.author && <span>{meta.author}</span>}
         {translators.length > 0 && <span>翻译 {names(translators)}</span>}
-        <span>已译 {work.chapters.length} 章 · {meta.status === 'complete' ? '原作已完结' : '原作连载中'}</span>
+        <span>{countLabel} · {meta.status === 'complete' ? '原作已完结' : '原作连载中'}</span>
       </p>
       {work.chapters[0] && <p class="work-go" data-pagefind-ignore><a class="btn primary" href={work.chapters[0].url} data-continue>从第一章开始</a></p>}
     </header>
@@ -34,7 +37,7 @@ const translators = [...new Map(work.chapters.flatMap((c) => c.meta.translators)
           work.chapters.map((c) => (
             <li>
               <a class="list-row" href={c.url} data-ch={c.meta.number}>
-                <span class="num">{c.meta.number}</span>
+                <span class="num">{Number.isInteger(c.meta.number) ? c.meta.number : ''}</span>
                 <span class="t">
                   {c.meta.title}
                   {c.meta.title_en && <small lang="en">{c.meta.title_en}</small>}

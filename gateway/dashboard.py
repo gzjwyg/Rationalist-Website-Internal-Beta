@@ -4,6 +4,7 @@ import hmac
 import json
 import re
 import secrets
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 from html import escape
@@ -25,6 +26,17 @@ class MediaPage(NamedTuple):
 
 
 Counts = dict[str, tuple[int, int]]
+
+
+def format_bytes(size):
+    """Human-readable outbound traffic size, in binary units."""
+    if size >= 1024 ** 3:
+        return f"{size / 1024 ** 3:.2f} GB"
+    if size >= 1024 ** 2:
+        return f"{size / 1024 ** 2:.1f} MB"
+    if size >= 1024:
+        return f"{size / 1024:.0f} KB"
+    return f"{size} B"
 
 
 class MediaReport(NamedTuple):
@@ -73,6 +85,11 @@ class Traffic:
     def __init__(self, db, secret):
         self.db = db
         self.key = hmac.digest(secret, b"rat-webs/site-analytics/v1", "sha256")
+        # Bytes handed to clients are accumulated in memory and flushed to SQLite, so a reader
+        # loading one page does not open a write transaction for every style sheet and image.
+        self._pending = {}
+        self._pending_lock = threading.Lock()
+        self._flushed = time.time()
         with db() as conn:
             conn.executescript("""
                 CREATE TABLE IF NOT EXISTS traffic_config (
@@ -84,8 +101,64 @@ class Traffic:
                 CREATE TABLE IF NOT EXISTS traffic_media_pages (
                     path TEXT PRIMARY KEY, category TEXT NOT NULL, series TEXT NOT NULL,
                     level TEXT NOT NULL, title TEXT NOT NULL, added INTEGER NOT NULL);
+                CREATE TABLE IF NOT EXISTS traffic_bytes (
+                    day TEXT PRIMARY KEY, requests INTEGER NOT NULL, bytes INTEGER NOT NULL);
             """)
             conn.execute("INSERT OR IGNORE INTO traffic_config VALUES(1,?)", (int(time.time()),))
+
+    def add_bytes(self, size):
+        """Count one response body written to a client."""
+        if size <= 0:
+            return
+        day = datetime.now(TZ).date().isoformat()
+        with self._pending_lock:
+            requests, total = self._pending.get(day, (0, 0))
+            self._pending[day] = (requests + 1, total + size)
+            due = time.time() - self._flushed >= 30
+        if due:
+            try:
+                self.flush_bytes()
+            except Exception:
+                # A busy SQLite must not break the response that was already written.
+                pass
+
+    def flush_bytes(self):
+        with self._pending_lock:
+            pending, self._pending = self._pending, {}
+            self._flushed = time.time()
+        if not pending:
+            return
+        try:
+            with self.db() as db:
+                db.executemany("INSERT INTO traffic_bytes(day,requests,bytes) VALUES(?,?,?) "
+                               "ON CONFLICT(day) DO UPDATE SET requests=requests+excluded.requests, "
+                               "bytes=bytes+excluded.bytes",
+                               ((day, requests, total) for day, (requests, total) in pending.items()))
+        except Exception:
+            # Keep the counts for the next flush instead of losing a burst of page views.
+            with self._pending_lock:
+                for day, (requests, total) in pending.items():
+                    old_requests, old_total = self._pending.get(day, (0, 0))
+                    self._pending[day] = (old_requests + requests, old_total + total)
+            raise
+
+    def bytes_snapshot(self, since, today):
+        """{day: (requests, bytes)} for the selected period, including the not-yet-flushed tail."""
+        try:
+            self.flush_bytes()
+        except Exception:
+            pass
+        with self.db() as db:
+            rows = db.execute("SELECT day,requests,bytes FROM traffic_bytes WHERE day BETWEEN ? AND ?",
+                              (since.isoformat(), today.isoformat()))
+            out = {day: (requests, total) for day, requests, total in rows}
+        with self._pending_lock:
+            pending = dict(self._pending)
+        for day, (requests, total) in pending.items():
+            if since.isoformat() <= day <= today.isoformat():
+                old_requests, old_total = out.get(day, (0, 0))
+                out[day] = (old_requests + requests, old_total + total)
+        return out
 
     def register_media(self, pages):
         now = int(time.time())
@@ -278,6 +351,9 @@ def previous_traffic(site, period, today, started, totals):
 
 def dashboard_page(site, period, query, page):
     started, since, today, totals, daily, reads, roles, feedback, media = site.panel.traffic.snapshot(period)
+    traffic = site.panel.traffic.bytes_snapshot(since, today)
+    traffic_bytes = sum(total for _, total in traffic.values())
+    traffic_requests = sum(requests for requests, _ in traffic.values())
     esc = escape
     def link(range_key=period, search=query, number=1):
         params = {"range": range_key}
@@ -292,8 +368,10 @@ def dashboard_page(site, period, query, page):
     metrics = [("独立访客", totals[0], "按浏览器去重"), ("网页浏览量", totals[1], "全站页面打开次数"),
                ("文章浏览量", totals[2], "文章阅读页打开次数"),
                ('<a href="#fiction-stats">小说章节浏览量</a>', media.categories.get("fiction", (0, 0))[0], "章节阅读页打开次数"),
-               ('<a href="#podcasts-stats">播客单集浏览量</a>', totals[3], "单集页面打开次数")]
-    cards = "".join(f'<div><dt>{name}</dt><dd>{value:,}<small>{hint}</small></dd></div>' for name, value, hint in metrics)
+               ('<a href="#podcasts-stats">播客单集浏览量</a>', totals[3], "单集页面打开次数"),
+               ("出站流量", format_bytes(traffic_bytes), "本期网关写出的响应体，未计压缩节省")]
+    cards = "".join(f'<div><dt>{name}</dt><dd>{value if isinstance(value, str) else f"{value:,}"}<small>{hint}</small></dd></div>'
+                    for name, value, hint in metrics)
     work, period_feedback = operations(site, period, today)
     inventory = reading_coverage(site, reads, media)
     comparison = previous_traffic(site, period, today, started, totals)
@@ -304,7 +382,9 @@ def dashboard_page(site, period, query, page):
         day = (today - timedelta(days=offset)).isoformat()
         uv, pv, article_pv, fiction_pv, podcast_pv = daily.get(day, (0, 0, 0, 0, 0))
         fiction_cell = f"{fiction_pv:,}" if media.started and day >= media.started.date().isoformat() else "—"
-        trend.append(f'<tr><th scope="row">{day}</th><td>{uv:,}</td><td>{pv:,}</td><td>{article_pv:,}</td><td>{fiction_cell}</td><td>{podcast_pv:,}</td></tr>')
+        day_requests, day_bytes = traffic.get(day, (0, 0))
+        traffic_cell = format_bytes(day_bytes) if day_requests else "—"
+        trend.append(f'<tr><th scope="row">{day}</th><td>{uv:,}</td><td>{pv:,}</td><td>{article_pv:,}</td><td>{fiction_cell}</td><td>{podcast_pv:,}</td><td>{traffic_cell}</td></tr>')
     catalog = []
     for key, (title, url) in site.article_index.items():
         if query and query.casefold() not in title.casefold() and query.casefold() not in key.casefold():
@@ -345,9 +425,10 @@ def dashboard_page(site, period, query, page):
 <nav class="jump-links" aria-label="后台栏目"><a href="#activity">访问</a><a href="#coverage">内容触达</a><a href="#feedback">建议</a>
 <a href="#collaboration">筛选</a><a href="#proof-queue">校对</a><a href="#articles">文章排行</a><a href="#fiction-stats">小说</a><a href="#podcasts-stats">播客</a></nav>
 <section aria-labelledby="activity"><div class="section-head"><h2 id="activity">网站访问</h2><nav class="periods" aria-label="统计时段">{periods}</nav></div>
-<dl class="metrics">{cards}</dl>{comparison}<p class="meta">访问统计始于 {started:%Y-%m-%d %H:%M}。同一浏览器在所选时段算一位访客，刷新页面会增加浏览量。管理员浏览、正文内嵌框和资源加载均已排除。</p>
+<dl class="metrics">{cards}</dl>{comparison}<p class="meta">访问统计始于 {started:%Y-%m-%d %H:%M}。同一浏览器在所选时段算一位访客，刷新页面会增加浏览量。管理员浏览、正文内嵌框和资源加载均已排除。流量为本期网关写出的响应体字节（含样式、脚本、图片），不含 HEAD/304、测速与健康检查，也未计 Caddy 压缩节省。</p>
 {coverage}<details><summary>逐日明细（{trend_start:%m-%d} 至 {today:%m-%d}）</summary>
-<div class="trend-table"><table><thead><tr><th scope="col">日期</th><th scope="col">访客</th><th scope="col">网页</th><th scope="col">文章</th><th scope="col">小说章节</th><th scope="col">播客单集</th></tr></thead><tbody>{''.join(trend)}</tbody></table></div></details></section>
+<div class="trend-table"><table><thead><tr><th scope="col">日期</th><th scope="col">访客</th><th scope="col">网页</th><th scope="col">文章</th><th scope="col">小说章节</th><th scope="col">播客单集</th><th scope="col">流量</th></tr></thead><tbody>{''.join(trend)}</tbody></table></div>
+<p class="meta">流量为网关写出的响应体字节，外部 CloudFront 音频不计入；压缩传输的实际网络消耗通常低于此值。</p></details></section>
 {inventory}<div class="paired"><section aria-labelledby="feedback"><div class="section-head"><h2 id="feedback">收到的建议</h2><a href="/review/feedback/">查看和处理全部建议</a></div>
 <p>本期收到 <b>{period_feedback[0]:,}</b> 条，其中 {period_feedback[1]:,} 条待处理。</p>
 <p class="meta">累计 {feedback[0]} 条 · <a href="/review/feedback/?status=open">待处理 {feedback[1]} 条</a> · <a href="/review/feedback/?status=done">已处理 {feedback[0]-feedback[1]} 条</a> · 以下为最近五条</p>{received}</section>
