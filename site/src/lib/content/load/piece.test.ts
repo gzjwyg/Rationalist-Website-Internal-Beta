@@ -40,7 +40,7 @@ describe('markPosts', () => {
       '![凯尔瑟姆](img/a1.jpg) **凯尔瑟姆** · 守序而混乱', '正文',
       '**凯尔瑟姆** · 守序而混乱', '正文',
       '**凯尔瑟姆** · 守序而混乱',
-      '**埃利泽·尤德科斯基** · 旁白', '旁白正文',
+      '**Iarwain** · 旁白', '旁白正文',
     ]);
     expect(warnings).toHaveLength(2);
     expect(warnings[0]).toMatch(/第 3 段：帖头“凯尔瑟姆”没有头像/);

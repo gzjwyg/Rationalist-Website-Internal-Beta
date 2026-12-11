@@ -17,7 +17,7 @@ describe('parsePostHead', () => {
       avatar: { src: 'img/a8566.jpg', alt: '林塔曼德' },
       narration: true,
     });
-    expect(parsePostHead('**埃利泽·尤德科斯基** · 旁白')).toEqual({ name: '埃利泽·尤德科斯基', narration: true });
+    expect(parsePostHead('**Iarwain** · 旁白')).toEqual({ name: 'Iarwain', narration: true });
   });
 
   it('accepts a header without an icon only when it has a screen name', () => {

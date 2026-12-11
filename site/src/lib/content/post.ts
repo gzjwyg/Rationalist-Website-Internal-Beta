@@ -3,7 +3,7 @@
 //   ![凯尔瑟姆](img/a200467.jpg) **凯尔瑟姆** · 守序而混乱    a character post: icon, name, screen name
 //   ![凯尔瑟姆](img/a200467.jpg) **凯尔瑟姆**                the original shows no screen name
 //   ![林塔曼德](img/a8566.jpg) **林塔曼德** · 旁白           the author writes without a character
-//   **埃利泽·尤德科斯基** · 旁白                              …and the original shows no icon either
+//   **Iarwain** · 旁白                                       …and the original shows no icon either
 //   **某人** · 提示                                           no icon in the original
 //
 // A bold-only line with neither an icon nor a ` · ` part is body text (a shouted line, a sign),
