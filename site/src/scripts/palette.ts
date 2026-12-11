@@ -114,13 +114,14 @@ async function run() {
   say('');
   let finished = false;
   let quick: Hit[] = [];
-  void titles().then(rows => {
+  const preview = titles().then(rows => {
     if (mine !== seq || finished) return;
     quick = titleHits(rows, q);
     if (quick.length) render(quick);
   });
   const slow = window.setTimeout(() => mine === seq && !quick.length && say('正在搜索…'), 400);
   const r = await searchSite(q, '', { pages: MAX_PAGES + 1, terms: MAX_TERMS });
+  if (r === 'unavailable') await preview;
   finished = true;
   window.clearTimeout(slow);
   if (mine !== seq || r === 'superseded') return;
