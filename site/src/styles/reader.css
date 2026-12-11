@@ -291,14 +291,22 @@
 .blk figure.fig figcaption { margin-top: 0.45em; font-size: 0.85em; color: var(--text-3); line-height: 1.6; }
 .blk img { max-width: 100%; height: auto; }
 
-/* Forum-style fiction (Glowfic threads such as Planecrash): each post opens with the speaker's icon
-   and name (Block.post). Set as a byline with a small icon, as Glowfic and Discourse do, rather than
-   a full-size picture; the avatar stays inline with its speaker. */
+/* Forum-style fiction (Glowfic threads such as Planecrash): each post opens with a byline built
+   by lib/content/post.ts and rich.ts: the speaker's icon, name and screen name, as Glowfic and
+   Discourse set them. Narration posts (the author writing without a character) carry a 旁白 tag.
+   An empty post is only an icon whose expression is the whole post, so the icon is shown large. */
 .blk.is-post { margin-top: 2.4em; }
 .blk.is-post:first-child { margin-top: 0; }
-.blk.is-post > :is(.zh, .en) > p { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; color: var(--text-3); font-size: 0.875em; line-height: 1.45; text-align: start; }
-.blk.is-post > :is(.zh, .en) > p > img:first-child { flex: none; width: 2.75em; height: 2.75em; border-radius: 6px; object-fit: cover; background: var(--bg-soft); }
-.blk.is-post > :is(.zh, .en) > p > strong { color: var(--text); font-size: 1.07em; }
+.blk p.post-head { display: flex; align-items: center; gap: 0.7rem; margin: 0; font-size: 0.9em; line-height: 1.4; text-align: start; }
+.blk p.post-head img.avatar { flex: none; width: 2.75em; height: 2.75em; border-radius: 6px; object-fit: cover; background: var(--bg-soft); }
+.blk .ph-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.55rem; min-width: 0; }
+.blk .ph-name { color: var(--text); font-weight: 600; }
+.blk .ph-hint { color: var(--text-3); font-size: 0.9em; }
+.blk .ph-tag { align-self: center; padding: 0 0.5em; border: 1px solid var(--border); border-radius: 999px; color: var(--text-3); font-size: 0.78em; line-height: 1.6; }
+.blk.is-narration .ph-name { color: var(--text-2); }
+.blk.is-empty-post p.post-head { align-items: flex-end; }
+.blk.is-empty-post p.post-head img.avatar { width: 6.5rem; height: 6.5rem; border-radius: 8px; }
+.blk.is-empty-post .ph-who::after { content: '这一帖只有表情'; flex-basis: 100%; color: var(--text-3); font-size: 0.85em; }
 [data-mode='bi'] .blk.is-fig { display: block; }
 [data-mode='bi'] .blk.is-fig .en img { display: none; }
 [data-mode='bi'] .blk.is-fig .en figure.fig { margin-top: 0; }

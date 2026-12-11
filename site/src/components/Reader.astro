@@ -184,7 +184,7 @@ const inSite = (href: string) => /^\/(?!\/)/.test(href);
     <ReadingBlocks transcript={transcript} title={transcript ? partTitle(blocks) : ''} start={transcript ? blocks.find(b => b.start !== undefined)?.start : undefined}>
       {
         blocks.map((b) => (
-          <section class:list={['blk', { 'no-en': !b.enHtml, 'is-fig': b.fig, 'is-head': b.heading, 'is-post': b.post }]} id={b.id} data-n={b.n} data-fp={b.fp} data-start={b.start}>
+          <section class:list={['blk', { 'no-en': !b.enHtml, 'is-fig': b.fig, 'is-head': b.heading, 'is-post': b.post, 'is-narration': b.post?.narration, 'is-empty-post': b.post?.empty }]} id={b.id} data-n={b.n} data-fp={b.fp} data-start={b.start}>
             {b.start !== undefined && (
               <button type="button" class="ts" data-seek={b.start} data-pagefind-ignore>
                 {formatTime(b.start)}

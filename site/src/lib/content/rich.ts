@@ -7,6 +7,8 @@ import path from 'node:path';
 import katex from 'katex';
 import { visitParents } from 'unist-util-visit-parents';
 import { imageInfo, IMAGE_WARN_BYTES } from './media.ts';
+import type { PostHead } from './post.ts';
+import { NARRATION } from './post.ts';
 
 export interface HNode {
   type: string;
@@ -33,6 +35,8 @@ export interface RichContext {
   problems?: { level: 'error' | 'warning'; message: string }[];
   /** Set when a block rendered math, so the page loads the KaTeX stylesheet. */
   math?: { used: boolean };
+  /** Set by the loader while it renders a block that parsePostHead accepted (lib/content/post.ts). */
+  post?: PostHead;
 }
 
 /**
@@ -134,16 +138,15 @@ export function rehypeRich(options: { ctx: RichContext }) {
           replace.push({ parent, node, with: [renderTex(textOf(node), true, ctx)] });
           return 'skip';
         }
+        if (ctx.post && node.tagName === 'p' && parent.type === 'root') {
+          postHead(node, ctx.post, ctx);
+          return 'skip';
+        }
         if (node.tagName === 'img') resolveImage(node, ctx);
         if (node.tagName === 'a') linkify(node, ctx);
         // A paragraph that is only an image becomes a figure; the image title is the caption.
         if (node.tagName === 'p') {
           const kids = (node.children ?? []).filter((k) => !(k.type === 'text' && !k.value?.trim()));
-          // Glowfic-style post header: the writer's avatar, then the speaker and their hint.
-          if (kids.length > 1 && kids[0].tagName === 'img' && kids.some((k) => k.tagName === 'strong')) {
-            node.properties = { ...(node.properties ?? {}), className: ['post-head'] };
-            kids[0].properties = { ...(kids[0].properties ?? {}), className: ['avatar'] };
-          }
           if (kids.length === 1 && kids[0].tagName === 'img') {
             const img = kids[0];
             resolveImage(img, ctx);
@@ -168,6 +171,29 @@ export function rehypeRich(options: { ctx: RichContext }) {
       if (i >= 0) kids.splice(i, 1, ...r.with);
     }
   };
+}
+
+const el = (tagName: string, className: string, children: HNode[]): HNode => ({ type: 'element', tagName, properties: { className: [className] }, children });
+const txt = (value: string): HNode => ({ type: 'text', value });
+
+/**
+ * A post header (lib/content/post.ts) as a byline: the icon, then the name, the screen name and
+ * a 旁白 tag on narration posts. The icon's alt is empty because the name follows it.
+ */
+function postHead(p: HNode, head: PostHead, ctx: RichContext) {
+  const img = p.children?.find((k) => k.tagName === 'img');
+  const who = [el('strong', 'ph-name', [txt(head.name)])];
+  if (head.hint) who.push(el('span', 'ph-hint', [txt(head.hint)]));
+  if (head.narration) who.push(el('span', 'ph-tag', [txt(NARRATION)]));
+  p.properties = { className: ['post-head'] };
+  p.children = [];
+  if (img) {
+    resolveImage(img, ctx);
+    img.properties = { ...img.properties, alt: '', className: ['avatar'] };
+    delete img.properties.title;
+    p.children.push(img);
+  }
+  p.children.push(el('span', 'ph-who', who));
 }
 
 /**

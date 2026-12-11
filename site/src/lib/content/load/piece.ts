@@ -10,6 +10,8 @@ import type { PieceKind } from '../kinds.ts';
 import type { MarkState } from '../markdown.ts';
 import { renderMarkdown } from '../markdown.ts';
 import { listImages } from '../media.ts';
+import type { PostHead } from '../post.ts';
+import { parsePostHead } from '../post.ts';
 import {
   isObj,
   num,
@@ -58,11 +60,6 @@ function loadNotes(dir: string, blockCount: number, ctx: Ctx): Note[] {
     });
   });
   return notes.sort((a, b) => a.block - b.block);
-}
-
-/** Whether a block opens a forum post: an image, then a bold name (Block.post). */
-export function isPostHead(md: string): boolean {
-  return /^!\[[^\]]*\]\([^)\s]+\)\s*\*\*[^*\n]+\*\*/.test(md.trimStart());
 }
 
 export function loadPiece(
@@ -122,6 +119,7 @@ export function loadPiece(
   const state: MarkState = { seen: new Set(), used: new Set() };
   const count = Math.max(zhParts.length, enParts.length);
   const blocks: Block[] = [];
+  const heads = new Map<number, PostHead>();
   let zhChars = 0;
   for (let i = 0;i < count;i++) {
     let zh = zhParts[i];
@@ -145,12 +143,22 @@ export function loadPiece(
     // A block that is the same in both languages (a formula, an untranslated quote, an image
     // without caption) is rendered once.
     const same = zh !== undefined && en !== undefined && zh.trim() === en.trim();
+    // A post header is a byline, not text: it is not counted, and names in it do not use up the
+    // first mark of a glossary term.
+    const zhHead = zh && !def ? parsePostHead(zh) : null;
+    const enHead = en && !def ? parsePostHead(en) : null;
+    const head = zhHead ?? enHead;
     const zhText = zh ? plainText(zh) : '';
-    if (!def) zhChars += countCjk(zhText);
-    const zhHtml = zh ? renderMarkdown(zh, ctx.zh, state, rich) : null;
-    const enHtml = en && !same ? renderMarkdown(en, ctx.en, state, rich) : null;
+    if (!def && !head) zhChars += countCjk(zhText);
+    const render = (md: string, h: PostHead | null, matcher: typeof ctx.zh) => {
+      rich.post = h ?? undefined;
+      try { return renderMarkdown(md, h ? undefined : matcher, state, rich); }
+      finally { rich.post = undefined; }
+    };
+    const zhHtml = zh ? render(zh, zhHead, ctx.zh) : null;
+    const enHtml = en && !same ? render(en, enHead, ctx.en) : null;
     const heading = !def ? (zh ?? en ?? '').match(/^(#{2,4})\s/)?.[1].length : undefined;
-    const post = !def && isPostHead(zh ?? en ?? '');
+    if (head) heads.set(i, head);
     const enText = en ? plainText(en) : '';
     blocks.push({
       id: `p-${i + 1}`,
@@ -164,9 +172,10 @@ export function loadPiece(
       fn: def ? { label: def.label, n: footnotes.get(def.label)! } : undefined,
       fig: !!zhHtml?.startsWith('<figure') && !!enHtml?.startsWith('<figure'),
       heading,
-      post: post || undefined,
+      post: head ? (head.narration ? { narration: true } : {}) : undefined,
     });
   }
+  markPosts(blocks, heads, dir, issues);
 
   for (const label of footnotes.keys())
     if (!rich.footnotesUsed!.has(label)) issues.warn(dir, `脚注 [^${label}] 有定义但正文中没有引用`);
@@ -204,6 +213,27 @@ export function loadPiece(
     skills: meta.skills ?? skillsForTopics(meta.topics, ctx.skills),
     example,
   };
+}
+
+/**
+ * Marks empty posts (a header followed by another header, a heading or the end of the piece) and
+ * reports headers that look wrong. Where a thread shows icons, a character post without one has
+ * usually lost it in translation: the original is the reference (docs/CONTENT_FORMAT.md, 帖头与头像).
+ */
+export function markPosts(blocks: Block[], heads: Map<number, PostHead>, dir: string, issues: Ctx['issues']) {
+  if (!heads.size) return;
+  const withIcon = [...heads.values()].some((h) => h.avatar);
+  const shown = blocks.filter((b) => !b.fn);
+  shown.forEach((b, k) => {
+    const head = heads.get(b.n - 1);
+    if (!head || !b.post) return;
+    const next = shown[k + 1];
+    if (!next || next.post || next.heading) b.post.empty = true;
+    if (b.post.empty && !head.avatar)
+      issues.warn(dir, `第 ${b.n} 段：帖子只有帖头，既没有正文也没有头像，读者什么都看不到。原文的空帖靠头像表情表达，请对照原文补上头像`);
+    else if (withIcon && !head.avatar && !head.narration)
+      issues.warn(dir, `第 ${b.n} 段：帖头“${head.name}”没有头像，而本章其他帖子有。请对照原文补上头像；原文确实没有就保留现状，并告诉负责人`);
+  });
 }
 
 /** First 10 hex digits of SHA-256 over the plain text with whitespace collapsed. The backend

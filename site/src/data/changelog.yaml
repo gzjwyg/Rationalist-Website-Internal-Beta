@@ -12,6 +12,16 @@
 # 构建时会检查格式（src/lib/updates.ts），写错会停止构建并指出是哪一项。
 
 - date: 2026-12-11
+  id: 2026-12-forum-post-headers
+  title: 论坛体小说的帖头更清楚
+  summary: Planecrash 这类论坛体小说里，每帖开头的头像、角色名和签名排成一行，作者旁白和只有表情的帖子也能一眼认出。
+  changes:
+    - type: improved
+      text: 作者不借角色发言的旁白帖，名字旁标“旁白”。
+    - type: fixed
+      text: 只有头像、没有文字的帖子此前丢了头像，只剩一个名字。现在按原文补回头像，放大显示，点开可看原图。
+
+- date: 2026-12-11
   id: 2026-12-reading-flags-and-title-search
   title: 点手形按钮标记译文，搜索先显示标题
   summary: 阅读时点上方的手形按钮，再点一段译文，段旁会显示确认提示和勾号。
