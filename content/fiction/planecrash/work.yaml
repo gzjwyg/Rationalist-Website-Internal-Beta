@@ -1,12 +1,13 @@
 {
   "title": "坠机",
   "title_en": "Planecrash",
-  "description": "仓库收录第一章，用于测试长章节阅读与段落校记。",
-  "length": "long",
+  "author": "埃利泽·尤德科斯基（Eliezer Yudkowsky）、林塔曼德（Lintamande）",
+  "source_url": "https://www.projectlawful.com/",
+  "rights": "planecrash-rights-20261209",
+  "status": "ongoing",
+  "description": "凯尔瑟姆来自达斯伊兰：一个科学昌明、却对自身历史一无所知的国度。他死于一场空难，醒来却到了切利亚斯——一个由阿斯摩蒂斯统治、魔法与神祇随处可见的世界。他决定把科学革命带到这颗新星球，先从弄清“邪恶”究竟是什么意思开始。（内测样本收录第一章的 1.1、1.2 两节。）",
   "topics": [
     "小说"
   ],
-  "author": "埃利泽·尤德考斯基、林塔曼德",
-  "source_url": "https://glowfic.com/posts/4582",
-  "rights": "planecrash-chapter-sample"
+  "length": "long"
 }

@@ -4,8 +4,9 @@
   license: CC0-1.0
   scope: [translate, host_full_text, audio]
   notes: 示例内容由本仓库编写，不是任何已发表作品的译文。
-- id: planecrash-chapter-sample
-  holder: 埃利泽·尤德考斯基、林塔曼德（原著作者）
-  license: unverified
+- id: planecrash-rights-20261209
+  holder: 埃利泽·尤德科斯基（Eliezer Yudkowsky）、林塔曼德（Lintamande）
+  license: 中文译本公开授权待核实
   scope: []
-  notes: 内测仓库的第一章译稿样本。公开转载及配图授权尚未核实。
+  evidence: https://www.projectlawful.com/
+  notes: 内测样本收录第一章 1.1、1.2 两节。配图公开转载授权待核实。
