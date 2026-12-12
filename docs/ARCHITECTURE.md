@@ -24,8 +24,10 @@ flowchart LR
 | --- | --- | --- |
 | 原生内容 | `content/`、`glossary/`、`rights/` | 作品、章节与单集的关系；双语正文、备注、术语和审核状态 |
 | 阅读前端 | `site/src/pages/`、`site/src/components/Reader.astro`、`site/src/scripts/reader/` | 静态页面、段落锚点和操作、移动端阅读、图文公式、浏览器内阅读进度 |
+| 阅读设置 | `site/src/scripts/prefs.ts`、`site/src/layouts/Base.astro` | Aa 面板：颜色（自动、浅色、护眼、豆绿、深色、纯黑，或自选背景和文字颜色，对比度低于 4.5:1 时提示）、字号、行距、字体、显示方式和术语提示。存在浏览器的 `rw:*` 里，页面绘制前由 Base.astro 的内联脚本套用，换页不闪 |
+| 页首与进度 | `site/src/scripts/header.ts`、`site/src/scripts/reader/progress.ts` | 页首用实心底色。向下滚动时收起，阅读页只留一条细进度条（作品名和剩余时间），向上滚动或点进度条即恢复。进度按滚动位置二分查找当前段落，不再给每段挂观察器，超长章节滚动更顺 |
 | 站内搜索 | `site/src/scripts/search.ts`、`palette.ts`、`site/src/pages/search.astro` | Pagefind 全文索引加术语表。页首搜索框、`/` 或 ⌘K / Ctrl+K 打开搜索面板，最近搜索存在浏览器里；内测站的 `/search/` 由网关的译稿筛查接管，面板照常可用 |
-| 网站更新 | `site/src/data/changelog.yaml`、`roadmap.yaml`、`site/src/lib/updates.ts` | 功能更新与路线图的手写数据，构建时校验；内容更新由各篇的 `published` / `updated` 自动生成 |
+| 网站更新 | `site/src/data/changelog.yaml`、`roadmap.yaml`、`site/src/lib/updates.ts` | 更新日志与路线图的手写数据，构建时校验；最新发布由各篇的 `published` / `updated` 自动生成 |
 | 编译产物 | `site/dist/` | HTML、带指纹的资源、链接预览数据和搜索索引；可从源码重建 |
 | 译稿包 | `samples/archive/`、`gateway/server.py` 的 `Archive` | 校验清单和每份阅读页的 SHA-256，将同一文章的不同译本关联起来 |
 | 组内协作 | `gateway/panel.py`、`team_pages.py`、`team.js` | 昵称、圈内外身份、筛查备注、文章与术语评分、建议收件箱和 CSV 导出 |
@@ -44,7 +46,7 @@ flowchart LR
 | `/library/`、`/review/read/<版本>/` | 组内或管理员 | 按「AI 相关 / 日常」分类检索译稿（`?section=`）、切换版本、给大众度与推荐度分别打 1–5 分 |
 | `/library/<原生文章>/`、`/fiction/`、`/fiction/<作品>/<章>/` | 组内或管理员 | 原生阅读、双语对照、段落引用；小说按短篇、中篇、长篇分类（`?length=`），支持长按、右键和键盘操作 |
 | `/glossary/`、`/review/results/` | 组内或管理员 | 查看词条、分组结果和基础性评分，0 表示非术语 |
-| `/guides/`、`/updates/`、`/updates/features/`、`/updates/roadmap/` | 组内或管理员 | 阅读指南；内容更新、功能更新和长期路线图 |
+| `/guides/`、`/updates/`、`/updates/features/`、`/updates/roadmap/` | 组内或管理员 | 阅读指南；最新发布（译文）、更新日志（网站功能）和路线图 |
 | `/podcasts/`、示例栏目和单集页 | 公开 | 播放与同步台词 |
 | `/review/proofreading/` | 组内或管理员 | 校对广场：读者标记的问题（没有改稿的在前）和待投票的改稿 |
 | `/review/speed/` | 组内或管理员 | 测当前浏览器到该实例的延迟和上下行速度 |

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Piece, Show, Work } from './content/types.ts';
-import { byDay, byMonth, byStage, chapterRange, contentUpdates, dayLabel, latestPieces, monthLabel, parseChangelog, parseRoadmap } from './updates.ts';
+import { byDay, byMonth, byStage, chapterRange, contentUpdates, dayLabel, latestFeed, latestPieces, monthLabel, parseChangelog, parseRoadmap } from './updates.ts';
 import { CHANGELOG, ROADMAP } from '../data/updates.ts';
 
 const piece = (key: string, kind: Piece['kind'], meta: Partial<Piece['meta']>) =>
@@ -53,6 +53,27 @@ describe('content updates', () => {
 
   it('picks the newest pieces of every kind for the home page', () => {
     expect(latestPieces(site([a, b, c1, e, undated]), 3).map((p) => p.key)).toEqual(['library/b', 'podcasts/s/1', 'fiction/w/001']);
+  });
+
+  it('folds back-to-back chapters of one work into one home card, counting cards not pieces', () => {
+    const feed = latestFeed(site([a, b, c3, c1, c2, c4, e, undated], [work], [show]), 3);
+    const shape = feed.map((f) => ('piece' in f ? f.piece.key : `${f.series.title}:${f.pieces.map((p) => p.meta.number).join(',')}`));
+    // 10-08 chapter 4, then 10-05 e (its show 「节目」 sorts before 「library/b」) and b, then the 10-03
+    // chapters. Chapter 4 is not next to them, so it stays on its own card; n = 3 stops before them.
+    expect(shape).toEqual(['fiction/w/004', 'podcasts/s/1', 'library/b']);
+    const all = latestFeed(site([a, b, c3, c1, c2, c4, e], [work], [show]), 10);
+    expect(all.map((f) => ('piece' in f ? f.piece.key : f.pieces.map((p) => p.meta.number).join(',')))).toEqual([
+      'fiction/w/004', 'podcasts/s/1', 'library/b', '1,2,3', 'library/a',
+    ]);
+  });
+
+  it('keeps a run of chapters together across days when nothing came out in between', () => {
+    const c5 = piece('fiction/w/005', 'chapter', { number: 5, published: '2026-10-09' });
+    const work2 = { slug: 'w', url: '/fiction/w/', meta: { title: '作品' }, chapters: [c4, c5] } as unknown as Work;
+    const feed = latestFeed(site([c4, c5, b], [work2]), 5);
+    expect(feed).toHaveLength(2);
+    expect(feed[0]).toMatchObject({ series: { title: '作品', url: '/fiction/w/' }, kind: 'chapter' });
+    expect('series' in feed[0] && feed[0].pieces.map((p) => p.meta.number)).toEqual([4, 5]);
   });
 
   it('groups dated entries by month and labels the months', () => {

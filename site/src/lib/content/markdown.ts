@@ -10,6 +10,7 @@ import rehypeStringify from 'rehype-stringify';
 import { visitParents } from 'unist-util-visit-parents';
 import type { Term } from './types.ts';
 import { callout, rehypeRich, wrapCallout } from './rich.ts';
+import { rehypeAutospace } from './autospace.ts';
 import type { HNode, RichContext } from './rich.ts';
 
 export interface TermMatcher {
@@ -110,6 +111,7 @@ function renderBody(markdown: string, matcher: TermMatcher | undefined, state: M
   // Raw HTML in Markdown is dropped by remark-rehype; the only raw nodes left are KaTeX output.
   const processor = unified().use(remarkParse).use(remarkGfm).use(remarkMath).use(remarkCjkFriendly).use(remarkRehype).use(rehypeSafeLinks).use(rehypeRich, { ctx: rich });
   if (matcher && state) processor.use(rehypeTerms, { matcher, state });
+  processor.use(rehypeAutospace);
   processor.use(rehypeStringify, { allowDangerousHtml: true });
   return String(processor.processSync(markdown));
 }

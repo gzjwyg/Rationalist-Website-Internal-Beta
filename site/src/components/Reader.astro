@@ -27,6 +27,9 @@ interface Props {
 
 const { piece, data, crumbs, prev, next, work, searchType } = Astro.props;
 const { meta } = piece;
+// The strip names the work too: 「坠机 · 1.2」 says more than 「1.2」 alone.
+const owner = piece.kind === 'article' ? undefined : crumbs[1]?.label;
+const stripTitle = owner && owner !== meta.title ? `${owner} · ${meta.title}` : meta.title;
 const hasEn = piece.blocks.some((b) => b.enHtml);
 const rights = data.rights.get(meta.rights);
 
@@ -134,6 +137,15 @@ const inSite = (href: string) => /^\/(?!\/)/.test(href);
         )
       }
       <span class="time-left" data-left aria-live="off"></span>
+    </div>
+    <div class="progress" data-progress></div>
+  </div>
+  {/* Shown only while the bars above are scrolled away (reader.css .read-strip); it repeats them, so
+      assistive technology skips it. */}
+  <div class="read-strip" data-read-strip aria-hidden="true" data-pagefind-ignore>
+    <div class="narrow inner">
+      <span class="rs-title">{stripTitle}</span>
+      <span class="time-left" data-left></span>
     </div>
     <div class="progress" data-progress></div>
   </div>

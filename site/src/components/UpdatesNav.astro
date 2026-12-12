@@ -1,12 +1,13 @@
 ---
-// The three parts of 「更新」 as tabs, shared by pages/updates/**.
+// The three parts of 「更新」 as tabs, shared by pages/updates/**: new and revised translations
+// (最新发布), changes to the site itself (更新日志), and plans (路线图).
 interface Props {
   current: 'content' | 'features' | 'roadmap';
 }
 const { current } = Astro.props;
 const TABS = [
-  { id: 'content', href: '/updates/', label: '更新总览' },
-  { id: 'features', href: '/updates/features/', label: '功能更新' },
+  { id: 'content', href: '/updates/', label: '最新发布' },
+  { id: 'features', href: '/updates/features/', label: '更新日志' },
   { id: 'roadmap', href: '/updates/roadmap/', label: '路线图' },
 ] as const;
 ---

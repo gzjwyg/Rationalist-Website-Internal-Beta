@@ -41,6 +41,10 @@
   --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', 'Songti SC', 'Noto Serif CJK SC',
     'Source Han Serif SC', 'Noto Serif SC', STSong, Georgia, serif;
   --reader-font: var(--font-sans);
+  /* Emphasis in Chinese text (reader.css): Latin letters from the reading font's own italic, Chinese
+     from a 楷体 where the device has one (Windows and some Macs do; phones rarely). */
+  --reader-latin: system-ui, -apple-system, 'Segoe UI', Roboto;
+  --font-kai: 'Kaiti SC', STKaiti, KaiTi, 'KaiTi_GB2312', '楷体', 'AR PL UKai CN', 'AR PL KaitiM GB', BiauKai;
   /* About 35 Chinese characters a line at the reading size: the range long-form CJK reads best in. */
   --reader-size: 1.125rem;
   --measure: 41rem;
@@ -128,12 +132,97 @@
   --track-content: #285f40;
 }
 
+/* 豆绿: the soft green many Chinese reading apps offer for long reading. */
+:root[data-theme='green'] {
+  --bg: #e1ebdc;
+  --bg-elev: #edf3e9;
+  --bg-soft: #d3e0cc;
+  --text: #1f2a1c;
+  --text-2: #3f4c3a;
+  --text-3: #56634f;
+  --border: #c3d2bb;
+  --accent: #2c5a3c;
+  --accent-2: #1e4029;
+  --accent-soft: #d0e0c8;
+  --hl: #f1e3a0;
+  --term-line: #8e9a73;
+  --link-site: #1c4f80;
+  --link-ext: #64286f;
+  --term: #2b5a20;
+  --track-feature: #1c4f80;
+  --track-content: #2b5a20;
+}
+
+/* 纯黑: true black for OLED phones at night; the text is a little dimmer than white to avoid glare. */
+:root[data-theme='black'] {
+  --bg: #000000;
+  --bg-elev: #111111;
+  --bg-soft: #1a1a1a;
+  --text: #d6d3cc;
+  --text-2: #a9a59c;
+  --text-3: #8b877f;
+  --border: #2a2a28;
+  --accent: #82abdf;
+  --accent-2: #a1c1ea;
+  --accent-soft: #1a2635;
+  --ok: #8fd19e;
+  --warn: #f0b35e;
+  --ai: #c3a9ef;
+  --danger: #f0897f;
+  --term-line: #6f644d;
+  --link-site: #82abdf;
+  --link-ext: #c09ce6;
+  --term: #7fbf9c;
+  --track-feature: #82abdf;
+  --track-content: #7fbf9c;
+  --hl: #3d3619;
+  --shadow: 0 10px 30px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+/* 自定义: the reader's own background and text colours, set on <html> before first paint
+   (Base.astro, scripts/prefs.ts); everything else is mixed from those two. data-tone says whether
+   the background is dark, so links and accents take the colours that read on it. */
+:root[data-theme='custom'] {
+  --bg-elev: color-mix(in srgb, var(--bg) 82%, #fff);
+  --bg-soft: color-mix(in srgb, var(--bg) 92%, var(--text));
+  --text-2: color-mix(in srgb, var(--text) 80%, var(--bg));
+  --text-3: color-mix(in srgb, var(--text) 66%, var(--bg));
+  --border: color-mix(in srgb, var(--text) 16%, var(--bg));
+  --term-line: color-mix(in srgb, var(--text) 40%, var(--bg));
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  --hl: color-mix(in srgb, #f5d547 45%, var(--bg));
+}
+:root[data-theme='custom'][data-tone='dark'] {
+  --bg-elev: color-mix(in srgb, var(--bg) 90%, #fff);
+  --accent: #8ab4e8;
+  --accent-2: #a9c8ef;
+  --ok: #8fd19e;
+  --warn: #f0b35e;
+  --ai: #c3a9ef;
+  --danger: #f0897f;
+  --link-site: #8ab4e8;
+  --link-ext: #c9a5ee;
+  --term: #85c9a5;
+  --track-feature: #8ab4e8;
+  --track-content: #85c9a5;
+  --shadow: 0 10px 30px rgb(0 0 0 / 0.45);
+  color-scheme: dark;
+}
+
+/* 行距 (Aa panel): the reading text's line height and the space between paragraphs. Phones get a
+   little more of both by default: long paragraphs on a narrow screen are a dense block otherwise. */
+:root { --lh: 1.9; --pgap: 1.2em; }
+@media (max-width: 600px) { :root { --lh: 1.95; --pgap: 1.5em; } }
+:root[data-leading='tight'] { --lh: 1.72; --pgap: 0.95em; }
+:root[data-leading='loose'] { --lh: 2.15; --pgap: 1.75em; }
+
 /* 字号 scales the root, so every page's text and rem-based spacing follow it. Percentages keep the
    browser's own default size as the base. */
 :root[data-size='s'] { font-size: 87.5%; }
 :root[data-size='l'] { font-size: 112.5%; }
 :root[data-size='xl'] { font-size: 125%; }
-:root[data-font='serif'] { --reader-font: var(--font-serif); }
+:root[data-font='serif'] { --reader-font: var(--font-serif); --reader-latin: Georgia, 'Times New Roman'; }
 
 *,
 *::before,
@@ -188,9 +277,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
   position: sticky;
   top: 0;
   z-index: 30;
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
-  backdrop-filter: saturate(1.4) blur(10px);
-  -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  /* Solid, not frosted: text scrolling underneath must never show through, and a blurred
+     backdrop is redrawn on every frame of a scroll, which phones pay for on long chapters. */
+  background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
 .site-header .wrap { display: flex; align-items: center; gap: 28px; height: 56px; }
@@ -329,6 +418,37 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .seg button[aria-pressed='true'] { background: var(--bg-elev); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
 .seg.full { display: flex; }
 .seg.full button { flex: 1; }
+
+/* Theme swatches in the Aa panel: each chip wears its own theme's colours, whatever theme is on. */
+.swatches { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.sw { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0 2px; border: 0; border-radius: 8px; background: none; color: var(--text-2); font-size: 11px; cursor: pointer; }
+.sw:hover { color: var(--text); }
+.sw-chip {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgb(0 0 0 / 0.14);
+  font: 14px/1 var(--font-sans);
+}
+.sw[aria-pressed='true'] { color: var(--text); font-weight: 600; }
+.sw[aria-pressed='true'] .sw-chip { box-shadow: 0 0 0 2px var(--bg-elev), 0 0 0 4px var(--accent); }
+.sw-auto .sw-chip { background: linear-gradient(135deg, #fcfbf8 50%, #151514 50%); color: transparent; }
+.sw-auto .sw-chip::before { content: 'A'; color: #888; font-weight: 600; }
+.sw-light .sw-chip { background: #fcfbf8; color: #1d1c1a; }
+.sw-sepia .sw-chip { background: #f4ecd8; color: #3a2f22; }
+.sw-green .sw-chip { background: #e1ebdc; color: #1f2a1c; }
+.sw-dark .sw-chip { background: #151514; color: #e9e6df; border-color: rgb(255 255 255 / 0.16); }
+.sw-black .sw-chip { background: #000; color: #d6d3cc; border-color: rgb(255 255 255 / 0.2); }
+.sw-custom .sw-chip { background: conic-gradient(#f4ecd8 0 25%, #e1ebdc 0 50%, #151514 0 75%, #c9d8ea 0); color: transparent; }
+.sw-custom .sw-chip::before { content: '+'; color: #fff; font-size: 16px; text-shadow: 0 0 2px rgb(0 0 0 / 0.6); }
+.custom-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; font-size: 13px; color: var(--text-2); }
+.custom-colors[hidden] { display: none; }
+.custom-colors label { display: inline-flex; align-items: center; gap: 6px; }
+.custom-colors input[type='color'] { width: 34px; height: 26px; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: none; cursor: pointer; }
+.custom-colors .link-btn { font-size: 12px; margin-left: auto; }
+.custom-colors .warn-note { flex-basis: 100%; margin: 0; color: var(--warn, #b45309); }
 
 /* --- footer --------------------------------------------------------------- */
 
@@ -648,10 +768,12 @@ html:has(.search-dlg[open]) { overflow: hidden; scrollbar-gutter: stable; }
 
 /* --- the header slides away while scrolling down (scripts/header.ts) ------------- */
 
-/* .follow-hdr: any other bar that sticks just under the header moves up with it. */
+/* .follow-hdr: any other bar that sticks just under the header moves up with it. On reading pages
+   the reader bar leaves too, and the slim strip (.read-strip, reader.css) shows the title and progress. */
 .site-header, .reader-bar, .follow-hdr { transition: transform 0.25s ease; }
 .hdr-hidden .site-header { transform: translateY(-100%); }
-.hdr-hidden .reader-bar, .hdr-hidden .follow-hdr { transform: translateY(calc(-1 * var(--hdr, 3.5rem))); }
+.hdr-hidden .follow-hdr { transform: translateY(calc(-1 * var(--hdr, 3.5rem))); }
+.hdr-hidden .reader-bar { transform: translateY(calc(-100% - var(--hdr, 3.5rem) - 2px)); }
 @media (prefers-reduced-motion: reduce) {
   .site-header, .reader-bar, .follow-hdr { transition: none; }
 }

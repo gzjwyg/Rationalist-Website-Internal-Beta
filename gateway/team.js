@@ -18,24 +18,52 @@
       <textarea id="feedback-message" name="message" required maxlength="2000" rows="4"></textarea>
       <small>会附上当前页面，方便我们找到问题。</small>
       <button type="submit">提交建议</button></form><p role="status" aria-live="polite"></p>`;
-    document.body.append(launch, dialog);
+    // Novels and podcasts are read for an hour at a time: there the floating button would sit on the
+    // text, so the way in is the Aa settings panel and the footer, which every page has as well.
+    const reading = document.querySelector('[data-reader][data-kind="chapter"], [data-reader][data-kind="episode"]');
+    let opener = launch;
+    const entries = [];
+    const settings = document.getElementById("settings");
+    if (settings) {
+      const p = document.createElement("p");
+      p.className = "panel-note panel-feedback";
+      p.innerHTML = '觉得哪里可以改进？<button type="button" class="link-btn" aria-haspopup="dialog">提建议</button>';
+      settings.append(p);
+      entries.push(p.querySelector("button"));
+    }
+    const footer = document.querySelector(".site-footer nav");
+    if (footer) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "link-btn feedback-footer";
+      b.textContent = "提建议";
+      b.setAttribute("aria-haspopup", "dialog");
+      footer.append(b);
+      entries.push(b);
+    }
+    if (reading) document.body.append(dialog);
+    else document.body.append(launch, dialog);
     const form = dialog.querySelector("form");
     const field = form.elements.message;
     const submit = form.querySelector("button");
     const close = dialog.querySelector(".feedback-close");
     const status = dialog.querySelector("[role=status]");
     let previousMessage, requestId;
-    launch.addEventListener("click", () => {
+    const open = event => {
+      opener = event.currentTarget;
       if (form.hidden) {
         form.hidden = false;
         status.textContent = "";
       }
+      // The settings panel closes on the next outside tap; close it first so it is not left behind.
+      if (settings && !settings.hidden) document.getElementById("settings-btn")?.click();
       dialog.showModal();
       // Opening on a phone should leave the full prompt visible until the user taps to type.
       close.focus({preventScroll:true});
-    });
+    };
+    for (const b of [launch, ...entries]) b.addEventListener("click", open);
     close.addEventListener("click", () => dialog.close());
-    dialog.addEventListener("close", () => launch.focus({preventScroll:true}));
+    dialog.addEventListener("close", () => (opener.isConnected ? opener : launch).focus({preventScroll:true}));
     form.addEventListener("submit", async event => {
       event.preventDefault();
       if (submit.disabled) return;

@@ -1,8 +1,8 @@
 // 「更新」: what changed on the site, in three parts (pages/updates/):
 //
-//   - 内容更新: new and revised pieces, derived at build time from `published` / `updated` in the
+//   - 最新发布: new and revised pieces, derived at build time from `published` / `updated` in the
 //     content's meta.yaml. Nothing to maintain by hand.
-//   - 功能更新: the changelog, kept in src/data/changelog.yaml, newest first.
+//   - 更新日志: the changelog, kept in src/data/changelog.yaml, newest first.
 //   - 路线图: the long-term plan, kept in src/data/roadmap.yaml, as now / next / later, in two
 //     tracks like the updates themselves: 功能 (what the site does) and 内容 (what there is to read).
 //
@@ -77,6 +77,48 @@ export function latestPieces(data: Pick<SiteData, 'pieces'>, n: number): Piece[]
     .filter((p) => day(p.meta.published))
     .sort((a, b) => day(b.meta.published)!.localeCompare(day(a.meta.published)!) || a.meta.title.localeCompare(b.meta.title, 'zh'))
     .slice(0, n);
+}
+
+/** One card in the home page's 最新发布: a single piece, or a run of chapters (or episodes) of one
+ *  serial that came out back to back, newest first, so one long novel does not fill the list. */
+export type FeedItem =
+  | { piece: Piece }
+  | { series: { title: string; url: string }; kind: ContentKind; pieces: Piece[] };
+
+/** The home feed: the newest pieces, with consecutive pieces of the same work or show folded into one
+ *  card. `n` counts cards, not pieces. Within a card the pieces are in reading order. */
+export function latestFeed(data: Pick<SiteData, 'pieces' | 'works' | 'shows'>, n: number): FeedItem[] {
+  const owner = new Map<string, { title: string; url: string }>();
+  for (const w of data.works) for (const c of w.chapters) owner.set(c.key, { title: w.meta.title, url: w.url });
+  for (const s of data.shows) for (const e of s.episodes) owner.set(e.key, { title: s.meta.title, url: s.url });
+  // Newest first; on one day, the pieces of one serial sit together (by its title), newest number first.
+  const sortKey = (p: Piece) => owner.get(p.key)?.title ?? p.meta.title;
+  const pieces = [...data.pieces.values()]
+    .filter((p) => day(p.meta.published))
+    .sort(
+      (a, b) =>
+        day(b.meta.published)!.localeCompare(day(a.meta.published)!) ||
+        sortKey(a).localeCompare(sortKey(b), 'zh') ||
+        (b.meta.number ?? 0) - (a.meta.number ?? 0),
+    );
+  const out: FeedItem[] = [];
+  for (const p of pieces) {
+    const series = owner.get(p.key);
+    const last = out.at(-1);
+    if (series && last && 'series' in last && last.series.url === series.url) {
+      last.pieces.push(p);
+      continue;
+    }
+    const prev = last && 'piece' in last ? last.piece : undefined;
+    if (series && prev && owner.get(prev.key)?.url === series.url) {
+      out[out.length - 1] = { series, kind: p.kind, pieces: [prev, p] };
+      continue;
+    }
+    if (out.length === n) break;
+    out.push({ piece: p });
+  }
+  for (const item of out) if ('series' in item) item.pieces.sort((a, b) => (a.meta.number ?? 0) - (b.meta.number ?? 0));
+  return out;
 }
 
 /** [1, 2, 3, 5] → "第 1–3、5 章": the chapters of one folded entry. */

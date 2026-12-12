@@ -23,8 +23,8 @@ export const NAV = [
 
 /** The footer. */
 export const FOOTER_NAV = [
-  { href: '/updates/', label: '最近更新' },
-  { href: '/updates/features/', label: '功能更新' },
+  { href: '/updates/', label: '最新发布' },
+  { href: '/updates/features/', label: '更新日志' },
   { href: '/updates/roadmap/', label: '路线图' },
   { href: '/about/', label: '关于' },
   { href: '/rss.xml', label: 'RSS' },

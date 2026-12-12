@@ -472,6 +472,10 @@
     if (inner) inner.prepend(hand);
     else { hand.classList.add('proof-float'); document.body.append(hand); }
     const bar = inner && new IntersectionObserver(([e]) => {
+      // The bar slides away with the header while the reader scrolls down (site/src/scripts/header.ts).
+      // The hand stays in it then: moving it would change the bar's height, the page would shift under
+      // the reader, and that shift would read as a scroll that hides or shows the bars again.
+      if (!e.isIntersecting && document.documentElement.classList.contains('hdr-hidden')) return;
       hand.classList.toggle('proof-float', !e.isIntersecting);
       if (e.isIntersecting && hand.parentNode !== inner) inner.prepend(hand);
       if (!e.isIntersecting && hand.parentNode !== document.body) document.body.append(hand);

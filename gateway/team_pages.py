@@ -100,7 +100,7 @@ class Pages:
         identity = f'{e(nickname)} · {ROLES[role]}' if voter else '浏览访客'
         action = '切换昵称' if voter else '昵称登录'
         leave = '<button type="button" data-panel-leave>退出</button>' if voter or not self.site.open_entry else ''
-        updates = '<a href="/updates/">最近更新</a>' if 'class="site-head"' in page else ''
+        updates = '<a href="/updates/">最新发布</a>' if 'class="site-head"' in page else ''
         nav = (f'<nav class="panel-bar" aria-label="内部评审" data-guest="{int(not voter)}"><div><a href="/">主站首页</a>{updates}<a href="/library/">文章筛选</a>'
                f'<a href="/glossary/">术语筛选</a><a href="/review/results/">分组统计</a><a href="/review/proofreading/">校对广场</a>'
                f'<a href="/review/speed/">网络测速</a><span>{identity}</span><a href="/review/identify/">{action}</a>'

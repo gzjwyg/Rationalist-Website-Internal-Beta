@@ -14,6 +14,16 @@ const { title, description = SITE.tagline, bodyClass, noindex = false } = Astro.
 const fullTitle = title ? `${title} · ${SITE.name}` : `${SITE.name} · ${SITE.tagline}`;
 const path = Astro.url.pathname;
 const current = NAV.find((n) => path.startsWith(n.href))?.href;
+/** The reading colour presets in the Aa panel (their colours are in global.css). */
+const THEMES = [
+  { id: 'auto', label: '自动', note: '跟随系统的浅色或深色' },
+  { id: 'light', label: '浅色', note: '米白底，墨色字' },
+  { id: 'sepia', label: '护眼', note: '暖黄纸色，适合长时间阅读' },
+  { id: 'green', label: '豆绿', note: '柔和的绿色底' },
+  { id: 'dark', label: '深色', note: '深灰底，适合夜间' },
+  { id: 'black', label: '纯黑', note: '纯黑底，OLED 屏幕更省电' },
+  { id: 'custom', label: '自定义', note: '自己选背景和文字颜色' },
+];
 ---
 
 <!doctype html>
@@ -43,14 +53,41 @@ const current = NAV.find((n) => path.startsWith(n.href))?.href;
           if (t && t !== 'auto') {
             d.theme = t;
             // The browser bar follows the chosen theme, not the system's (prefs.ts keeps it in sync).
-            var c = { light: '#fcfbf8', sepia: '#f4ecd8', dark: '#151514' }[t];
+            var c = { light: '#fcfbf8', sepia: '#f4ecd8', green: '#e1ebdc', dark: '#151514', black: '#000000' }[t];
+            // 自定义: the reader's own two colours; a dark background takes the dark link colours.
+            var bg = s.getItem('rw:bg'), fg = s.getItem('rw:fg');
+            if (t === 'custom' && /^#[0-9a-f]{6}$/i.test(bg) && /^#[0-9a-f]{6}$/i.test(fg)) {
+              var st = document.documentElement.style;
+              st.setProperty('--bg', bg);
+              st.setProperty('--text', fg);
+              var l = [1, 3, 5].map(function (i) { var v = parseInt(bg.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+              d.tone = 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2] < 0.18 ? 'dark' : 'light';
+              c = bg;
+            } else if (t === 'custom') delete d.theme;
             if (c) document.querySelectorAll('meta[data-tc]').forEach(function (m) { m.setAttribute('content', c); });
           }
           var z = s.getItem('rw:size');
           if (z && z !== 'm') d.size = z;
           var f = s.getItem('rw:font');
           if (f && f !== 'sans') d.font = f;
+          var ld = s.getItem('rw:leading');
+          if (ld && ld !== 'normal') d.leading = ld;
           d.mode = s.getItem('rw:mode') || 'zh';
+          // Whether this device has a 楷体, for emphasis in Chinese text (reader.css). Measured once:
+          // draw 永 in the Kai fonts and in the default sans; the same pixels mean no Kai.
+          var k = s.getItem('rw:kai');
+          if (!k) {
+            k = 'no';
+            var cv = document.createElement('canvas');
+            cv.width = cv.height = 40;
+            var g = cv.getContext('2d', { willReadFrequently: true });
+            if (g) {
+              var draw = function (f) { g.clearRect(0, 0, 40, 40); g.font = '32px ' + f; g.fillText('永', 2, 34); return g.getImageData(0, 0, 40, 40).data.join(); };
+              if (draw("'Kaiti SC', STKaiti, KaiTi, 'KaiTi_GB2312', '楷体', 'AR PL UKai CN', 'AR PL KaitiM GB', BiauKai, sans-serif") !== draw('sans-serif')) k = 'yes';
+            }
+            s.setItem('rw:kai', k);
+          }
+          d.kai = k;
           d.terms = s.getItem('rw:terms') || 'on';
         } catch (e) {
           d.mode = 'zh';
@@ -65,7 +102,7 @@ const current = NAV.find((n) => path.startsWith(n.href))?.href;
     <header class="site-header">
       <div class="wrap">
         <a class="brand" href="/">{SITE.name}</a>
-        <a class="header-updates" href="/updates/" aria-current={path.startsWith('/updates/') ? 'location' : undefined}>最近更新</a>
+        <a class="header-updates" href="/updates/" aria-current={path.startsWith('/updates/') ? 'location' : undefined}>最新发布</a>
         <nav class="site-nav" aria-label="主导航">
           {NAV.map((n) => <a href={n.href} aria-current={n.href === current ? 'page' : undefined}>{n.label}</a>)}
         </nav>
@@ -81,12 +118,20 @@ const current = NAV.find((n) => path.startsWith(n.href))?.href;
         </div>
       </div>
       <div class="panel" id="settings" hidden role="dialog" aria-label="阅读设置">
-        <h2>主题</h2>
-        <div class="seg full" data-pref="theme">
-          <button type="button" data-value="auto">自动</button>
-          <button type="button" data-value="light">浅色</button>
-          <button type="button" data-value="sepia">护眼</button>
-          <button type="button" data-value="dark">深色</button>
+        <h2 id="h-theme">背景与文字</h2>
+        <!-- Each swatch shows its own colours (global.css .sw-*); 自定义 opens two colour pickers. -->
+        <div class="swatches" data-pref="theme" role="group" aria-labelledby="h-theme">
+          {THEMES.map((t) => (
+            <button type="button" class={`sw sw-${t.id}`} data-value={t.id} title={t.note}>
+              <span class="sw-chip" aria-hidden="true">文</span><span class="sw-name">{t.label}</span>
+            </button>
+          ))}
+        </div>
+        <div class="custom-colors" data-custom hidden>
+          <label>背景 <input type="color" data-color="bg" /></label>
+          <label>文字 <input type="color" data-color="fg" /></label>
+          <button type="button" class="link-btn" data-color-reset>清除自定义颜色</button>
+          <p class="panel-note warn-note" data-contrast hidden></p>
         </div>
         <h2>字号</h2>
         <div class="seg full" data-pref="size">
@@ -94,6 +139,12 @@ const current = NAV.find((n) => path.startsWith(n.href))?.href;
           <button type="button" data-value="m">中</button>
           <button type="button" data-value="l">大</button>
           <button type="button" data-value="xl">特大</button>
+        </div>
+        <h2>行距</h2>
+        <div class="seg full" data-pref="leading">
+          <button type="button" data-value="tight">紧凑</button>
+          <button type="button" data-value="normal">标准</button>
+          <button type="button" data-value="loose">宽松</button>
         </div>
         <h2>正文字体</h2>
         <div class="seg full" data-pref="font">
@@ -113,7 +164,7 @@ const current = NAV.find((n) => path.startsWith(n.href))?.href;
           <button type="button" data-value="off">隐藏</button>
         </div>
         <p class="panel-note panel-legend"><span>正文中：</span><span class="lg local">本站译文</span><span class="lg ext">外部链接</span><span class="lg term">术语</span></p>
-        <p class="panel-note">字号对全站生效；字体、显示方式和术语提示用于文章、小说和播客页。快捷键：<kbd>+</kbd> <kbd>-</kbd> 调字号。</p>
+        <p class="panel-note">颜色和字号对全站生效；行距、字体、显示方式和术语提示用于文章、小说和播客页。设置保存在这台设备上。快捷键：<kbd>+</kbd> <kbd>-</kbd> 调字号。</p>
       </div>
     </header>
 
@@ -135,7 +186,7 @@ const current = NAV.find((n) => path.startsWith(n.href))?.href;
     </footer>
 
     <script>
-      import { bindPrefButtons } from '../scripts/prefs.ts';
+      import { bindPrefButtons, contrast, customColors, getPref, resetCustomColors, setCustomColor, setPref } from '../scripts/prefs.ts';
       import { initShortcuts } from '../scripts/shortcuts.ts';
       import { initHeader } from '../scripts/header.ts';
       import { initPreviews } from '../scripts/preview.ts';
@@ -200,6 +251,26 @@ const current = NAV.find((n) => path.startsWith(n.href))?.href;
         true,
       );
       document.addEventListener('keydown', (e) => e.key === 'Escape' && close());
+      // 自定义 colours: two pickers that apply as they move, and a note when the text gets hard to read.
+      const custom = panel.querySelector<HTMLElement>('[data-custom]')!;
+      const pickers = custom.querySelectorAll<HTMLInputElement>('input[data-color]');
+      const contrastNote = custom.querySelector<HTMLElement>('[data-contrast]')!;
+      const syncCustom = () => {
+        custom.hidden = getPref('theme') !== 'custom';
+        if (custom.hidden) return;
+        const c = customColors();
+        pickers.forEach((p) => (p.value = p.dataset.color === 'bg' ? c.bg : c.fg));
+        const ratio = contrast(c.bg, c.fg);
+        contrastNote.hidden = ratio >= 4.5;
+        contrastNote.textContent = `文字和背景的对比度只有 ${ratio.toFixed(1)}:1，读久了会吃力，建议在 4.5:1 以上。`;
+      };
+      pickers.forEach((p) => p.addEventListener('input', () => setCustomColor(p.dataset.color as 'bg' | 'fg', p.value)));
+      custom.querySelector('[data-color-reset]')!.addEventListener('click', () => {
+        resetCustomColors();
+        setPref('theme', 'auto');
+      });
+      document.addEventListener('rw:pref', syncCustom);
+      syncCustom();
       bindPrefButtons();
       initShortcuts();
       initHeader();

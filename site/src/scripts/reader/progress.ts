@@ -5,9 +5,8 @@ import type { ReaderContext } from './context.ts';
 import { $ } from './dom.ts';
 
 export function init(ctx: ReaderContext) {
-  const { reader, data: d, url, title, total, blocks, position } = ctx;
+  const { reader, data: d, url, title, total, position } = ctx;
   // ---- reading progress (kept in this browser only) ---------------------------------
-  const bar = $<HTMLElement>('[data-progress]', reader);
   const saved = getProgress(url);
   let furthest = saved?.block ?? 0;
   // Where the reader is: the first paragraph not yet scrolled past the reader bar. "furthest" (the
@@ -20,6 +19,7 @@ export function init(ctx: ReaderContext) {
   let chapterMarked = false;
 
   const commit = () => {
+    sample();
     const now = position();
     if (moved && now > 0 && now !== pos) {
       pos = now;
@@ -34,20 +34,24 @@ export function init(ctx: ReaderContext) {
     }
   };
 
-  const seen = new IntersectionObserver(
-    (entries) => {
-      for (const en of entries) {
-        if (!en.isIntersecting) continue;
-        const n = Number((en.target as HTMLElement).dataset.n);
-        if (n > furthest) {
-          furthest = n;
-          dirty = true;
-        }
-      }
-    },
-    { rootMargin: '0px 0px -40% 0px' },
-  );
-  blocks.forEach((b) => seen.observe(b));
+  // The deepest paragraph that has reached the upper 60% of the screen, sampled when scrolling
+  // pauses and before saving. (Watching every paragraph with an observer costs work on every frame
+  // of a scroll; a chapter can have close to a thousand.)
+  const sample = () => {
+    const line = window.innerHeight * 0.6;
+    const at = ctx.blockBelow(line);
+    const n = !at ? total : Number(at.dataset.n) - (at.getBoundingClientRect().top < line ? 0 : 1);
+    if (n > furthest) {
+      furthest = n;
+      dirty = true;
+    }
+  };
+  let pause = 0;
+  window.addEventListener('scroll', () => {
+    clearTimeout(pause);
+    pause = window.setTimeout(sample, 150);
+  }, { passive: true });
+  sample();
 
   // Once the title has scrolled up under the bars, the reader bar names the piece, as the sticky
   // header of Wikipedia's Vector 2022 skin does, so a reader deep in a long text knows where they are.
@@ -61,22 +65,45 @@ export function init(ctx: ReaderContext) {
   document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && commit());
   window.addEventListener('pagehide', commit);
 
-  // Progress line and the time left, from the piece's reading time.
-  const leftEl = $<HTMLElement>('[data-left]');
+  // Progress lines (the reader bar's and the reading strip's) and the time left, from the piece's
+  // reading time. The reader's place on the page is measured when its size changes, not on every
+  // scroll, and the lines move by transform: nothing here asks for layout while scrolling.
+  const lines = [...document.querySelectorAll<HTMLElement>('[data-progress]')];
+  const lefts = [...document.querySelectorAll<HTMLElement>('[data-left]')];
   const minutes = Number(d.min) || 0;
-  let leftText = '';
-  const onScroll = () => {
-    if (!bar) return;
-    const rect = reader.getBoundingClientRect();
-    const span = rect.height - window.innerHeight;
-    const pct = span > 0 ? Math.min(1, Math.max(0, -rect.top / span)) : 1;
-    bar.style.width = `${(pct * 100).toFixed(1)}%`;
-    if (!leftEl || minutes < 2) return;
-    const text = pct < 0.02 ? '' : pct > 0.97 ? '读完了' : `剩${minutesLabel(Math.max(1, Math.ceil(minutes * (1 - pct))))}`;
-    if (text !== leftText) leftEl.textContent = leftText = text;
+  let top = 0;
+  let span = 1;
+  const measure = () => {
+    const r = reader.getBoundingClientRect();
+    top = r.top + window.scrollY;
+    span = r.height - window.innerHeight;
+    queue();
   };
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
+  let leftText = '';
+  let shown = -1;
+  let queued = false;
+  const draw = () => {
+    queued = false;
+    const pct = span > 0 ? Math.min(1, Math.max(0, (window.scrollY - top) / span)) : 1;
+    const at = Math.round(pct * 1000);
+    if (at === shown) return;
+    shown = at;
+    for (const l of lines) l.style.transform = `scaleX(${at / 1000})`;
+    if (minutes < 2) return;
+    const text = pct < 0.02 ? '' : pct > 0.97 ? '读完了' : `剩${minutesLabel(Math.max(1, Math.ceil(minutes * (1 - pct))))}`;
+    if (text !== leftText) for (const l of lefts) l.textContent = leftText = text;
+  };
+  const queue = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(draw);
+  };
+  window.addEventListener('scroll', queue, { passive: true });
+  const sizes = new ResizeObserver(measure);
+  sizes.observe(reader);
+  sizes.observe(document.body);
+  window.addEventListener('resize', measure);
+  measure();
 
   // Offer to resume where the reader left off.
   const resumeAt = saved?.pos ?? saved?.block ?? 0;

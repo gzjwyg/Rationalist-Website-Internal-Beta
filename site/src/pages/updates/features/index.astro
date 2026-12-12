@@ -1,5 +1,5 @@
 ---
-// 功能更新: what changed on the site itself, from src/data/changelog.yaml, newest first.
+// 更新日志: what changed on the site itself, from src/data/changelog.yaml, newest first.
 import UpdateDay from '../../../components/UpdateDay.astro';
 import Base from '../../../layouts/Base.astro';
 import UpdatesNav from '../../../components/UpdatesNav.astro';
@@ -13,12 +13,12 @@ const releases = CHANGELOG.map((r) => ({
 }));
 ---
 
-<Base title="功能更新" description="网站功能的变化记录">
+<Base title="更新日志" description="网站本身的变化记录：新功能、改进、修复和移除">
   <div class="column">
     <UpdatesNav current="features" />
     <header class="page-head">
-      <h1>功能更新</h1>
-      <p>网站本身的变化：新功能、改进、修复和移除。接下来打算做的事见<a href="/updates/roadmap/">路线图</a>。</p>
+      <h1>更新日志</h1>
+      <p>网站本身的变化：新功能、改进、修复和移除。新译文见<a href="/updates/">最新发布</a>，接下来打算做的事见<a href="/updates/roadmap/">路线图</a>。</p>
     </header>
 
     <div class="releases">

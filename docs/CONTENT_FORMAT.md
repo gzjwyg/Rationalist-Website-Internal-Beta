@@ -9,13 +9,13 @@
 | 播客 | `content/podcasts/<栏目>/show.yaml`，每期独立目录含元数据与按时间标记的正文 | [示例单集](../content/podcasts/thinking-out-loud/001-calibration) |
 | 术语 | `glossary/terms.yaml` 记录稳定 ID、译名和关联，`gemini-senses.json` 按同一 ID 补充义项 | [词形](../glossary/terms.yaml) · [义项](../glossary/gemini-senses.json) |
 | 阅读指南 | `content/guides/`；`directory/`、`faq/`、`drills/`、`exams/` 仍会在构建时校验，但当前前端不展示 | [阅读指南](../content/guides) |
-| 网站更新 | `site/src/data/changelog.yaml` 写功能更新，`roadmap.yaml` 写路线图；内容更新由 `published` / `updated` 自动生成 | [功能更新](../site/src/data/changelog.yaml) · [路线图](../site/src/data/roadmap.yaml) |
+| 网站更新 | `site/src/data/changelog.yaml` 写更新日志（网站功能的变化），`roadmap.yaml` 写路线图；最新发布（译文）由 `published` / `updated` 自动生成 | [更新日志](../site/src/data/changelog.yaml) · [路线图](../site/src/data/roadmap.yaml) |
 
 **标题和校订状态。** 文章与章节使用 `title`、`title_en`、`rights`、`status` 等字段。状态支持 `machine_draft`、`reviewed`、`polished` 和 `unverified`。每份授权用 `rights/registry.yaml` 里的 ID 关联。示例权利登记仅适用于列明的项目原创内容。
 
 **分类。** 文库分「AI 相关」和「日常」两类：文章的 `meta.yaml` 可写 `section: ai` 或 `section: daily`，不写时按 `topics` 判断，主题里有 AI、AGI、LLM、人工智能、对齐、机器学习等词的归入 AI 相关，其余归入日常。小说按整部原作的篇幅分为短篇、中篇和长篇，`work.yaml` 必须写 `length`：`short`（全文 3 万字以内，约合英文 2 万词）、`medium`（3 万到 10 万字）或 `long`（10 万字以上，约合英文 6 万词以上）。只译了几章也按全书填写；已译章节的字数超过所填篇幅的上限时，检查会给出警告。文库和小说页可用 `?section=` 和 `?length=` 直接打开某一类。规则写在 [`shelves.ts`](../site/src/lib/content/shelves.ts)。[AI 文章示例](../content/articles/ai-alignment-in-five-minutes/meta.yaml) · [短篇示例](../content/fiction/lighthouse/work.yaml)
 
-**段落与富文本。** 中英文空行对应阅读块。保持段落顺序以便双语切换和 `#p-…` 引用。概念注与译注通过 `notes.yaml` 的 `block` 关联正文。公式、表格、脚注、带图注图片、折叠块的写法在样张中可直接对照。论坛体小说的帖头见下一节。[中文样张](../content/articles/rich-content-sample/zh.md) · [段落备注](../content/articles/noticing-confusion/notes.yaml)
+**段落与富文本。** 中英文空行对应阅读块。保持段落顺序以便双语切换和 `#p-…` 引用。概念注与译注通过 `notes.yaml` 的 `block` 关联正文。公式、表格、脚注、带图注图片、折叠块的写法在样张中可直接对照。中文和英文字母、数字之间不必手打空格：构建时会自动留出约八分之一字宽的间距（`site/src/lib/content/autospace.ts`），已经打了空格的也照常显示。中文里的 `*强调*` 显示为字下的着重点，设备装有楷体时改用楷体，不会显示成倾斜的假斜体。论坛体小说的帖头见下一节。[中文样张](../content/articles/rich-content-sample/zh.md) · [段落备注](../content/articles/noticing-confusion/notes.yaml)
 
 **帖头与头像。** 论坛体小说（Glowfic 帖子，如 Planecrash）每一帖以帖头开头。帖头单独成一段、只占一行，图片放在本章节的 `img/` 下，按原文图标编号命名（`a200467.jpg`）。构建时由 `site/src/lib/content/post.ts` 识别，排成“头像 · 名字 · 提示”的发帖人信息。
 

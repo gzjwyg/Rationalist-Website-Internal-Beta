@@ -1,5 +1,6 @@
 // The site header: publishes its height as --hdr (sticky bars sit below it) and slides away while
-// the reader scrolls down, coming back on any scroll up, on focus, or while the settings are open.
+// the reader scrolls down, coming back on a deliberate scroll up, near the top, on focus, or when the
+// reading strip is tapped; it stays while the settings are open.
 
 export function initHeader() {
   const header = document.querySelector<HTMLElement>('.site-header')!;
@@ -21,16 +22,34 @@ export function initHeader() {
   new ResizeObserver(edges).observe(nav);
   edges();
 
+  // Down a little hides; up takes a deliberate move (56px from the lowest point), so nudging back a
+  // line to reread it does not bring the bars over the text. Near the top they always show.
   const panel = document.getElementById('settings')!;
-  let lastY = scrollY;
+  let height = header.offsetHeight;
+  new ResizeObserver(() => (height = header.offsetHeight)).observe(header);
+  let hidden = false;
+  let turn = scrollY;
   let queued = false;
+  const set = (on: boolean) => {
+    hidden = on;
+    turn = scrollY;
+    root.classList.toggle('hdr-hidden', on);
+  };
   const update = () => {
     queued = false;
     const y = scrollY;
-    if (Math.abs(y - lastY) < 8) return;
-    const hide = y > lastY && y > header.offsetHeight * 2 && panel.hidden && !header.contains(document.activeElement);
-    root.classList.toggle('hdr-hidden', hide);
-    lastY = y;
+    if (y < height * 2) {
+      if (hidden) set(false);
+      turn = y;
+      return;
+    }
+    if (hidden) {
+      turn = Math.max(turn, y);
+      if (y < turn - 56) set(false);
+    } else {
+      turn = Math.min(turn, y);
+      if (y > turn + 12 && panel.hidden && !header.contains(document.activeElement)) set(true);
+    }
   };
   addEventListener(
     'scroll',
@@ -41,5 +60,9 @@ export function initHeader() {
     },
     { passive: true },
   );
-  header.addEventListener('focusin', () => root.classList.remove('hdr-hidden'));
+  header.addEventListener('focusin', () => hidden && set(false));
+  // The reading strip (Reader.astro) brings the bars back when tapped.
+  document.addEventListener('click', (e) => {
+    if (hidden && (e.target as Element).closest?.('[data-read-strip]')) set(false);
+  });
 }

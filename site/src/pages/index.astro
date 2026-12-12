@@ -1,18 +1,31 @@
 ---
 // The home page: one column, read top to bottom. What to read next (your own unfinished pieces,
-// then the newest translations), the sections of the site, and what changed on the site itself.
+// then the newest translations), the sections of the site, and one quiet line on what changed on the
+// site itself (the full 更新日志 is at /updates/features/).
 import Base from '../layouts/Base.astro';
 import Entry from '../components/Entry.astro';
 import { SITE } from '../config.ts';
 import { getSiteData } from '../lib/content/load/index.ts';
-import { KIND_LABEL, shortDate } from '../lib/ui.ts';
-import { byStage, latestPieces } from '../lib/updates.ts';
-import { CHANGELOG, ROADMAP } from '../data/updates.ts';
+import { KIND_LABEL, minutesLabel, readingMinutes, shortDate } from '../lib/ui.ts';
+import { chapterRange, latestFeed } from '../lib/updates.ts';
+import { CHANGELOG } from '../data/updates.ts';
 import { LENGTH_LABEL, SECTIONS, SECTION_LABEL, WORK_LENGTHS } from '../lib/content/shelves.ts';
 import type { Piece } from '../lib/content/types.ts';
 
 const data = getSiteData();
-const latest = latestPieces(data, 6);
+// Back-to-back chapters of one novel (or episodes of one show) share a card, so one serial cannot
+// push the essays and podcasts off the first screen (lib/updates.ts latestFeed).
+const latest = latestFeed(data, 6);
+const seriesLabel = (pieces: Piece[]) => {
+  const numbers = pieces.map((p) => p.meta.number).filter((n): n is number => n !== undefined);
+  return numbers.length === pieces.length ? chapterRange(numbers) : `${pieces.length} 集`;
+};
+const dates = (pieces: Piece[]) => {
+  const d = pieces.map((p) => p.meta.published!).sort();
+  return d[0] === d.at(-1) ? shortDate(d[0]) : `${shortDate(d[0])}–${shortDate(d.at(-1)).slice(5)}`;
+};
+// A chapter whose title is only its number (「1.2」) is named by its summary in the expanded list.
+const bare = (p: Piece) => /^[\d.\s]+$/.test(p.meta.title);
 const owner = (p: Piece) =>
   data.works.find((w) => w.chapters.includes(p))?.meta.title ?? data.shows.find((s) => s.episodes.includes(p))?.meta.title;
 const kicker = (p: Piece) => [KIND_LABEL[p.kind], owner(p) ?? p.meta.topics[0]].filter(Boolean).join(' · ');
@@ -37,7 +50,6 @@ const sections: { href: string; title: string; count: string; note: string; shel
   { href: '/glossary/', title: '术语表', count: `${data.glossary.length} 个词条`, note: '全站统一的译法' },
 ];
 const release = CHANGELOG[0];
-const now = byStage(ROADMAP.items).now;
 ---
 
 <Base>
@@ -51,23 +63,6 @@ const now = byStage(ROADMAP.items).now;
       </p>
     </header>
 
-    <section class="section" aria-labelledby="h-site">
-      <div class="section-head">
-        <h2 class="section-title" id="h-site">最近更新</h2>
-        <a href="/updates/">查看更新 →</a>
-      </div>
-      {
-        release && (
-          <a class="home-release" href={`/updates/features/#${release.id}`}>
-            <time datetime={release.date}>{shortDate(release.date)}</time>
-            <span class="home-release-title">{release.title}</span>
-            {release.summary && <span class="home-release-sum">{release.summary}</span>}
-          </a>
-        )
-      }
-      {now.length > 0 && <p class="home-now">短期计划 · {now.map((i, n) => <>{n > 0 && '、'}<a href={`/updates/roadmap/#${i.id}`}>{i.title}</a></>)}</p>}
-    </section>
-
     <section class="section" data-continue hidden aria-labelledby="h-continue">
       <div class="section-head">
         <h2 class="section-title" id="h-continue">继续阅读</h2>
@@ -79,13 +74,40 @@ const now = byStage(ROADMAP.items).now;
       latest.length > 0 && (
         <section class="section" aria-labelledby="h-latest">
           <div class="section-head">
-            <h2 class="section-title" id="h-latest">最新</h2>
-            <a href="/updates/">全部更新 →</a>
+            <h2 class="section-title" id="h-latest">最新发布</h2>
+            <a href="/updates/">全部 →</a>
           </div>
           <ul class="entries">
-            {latest.map((p) => (
-              <Entry piece={p} kicker={kicker(p)} />
-            ))}
+            {latest.map((item) =>
+              'piece' in item ? (
+                <Entry piece={item.piece} kicker={kicker(item.piece)} />
+              ) : (
+                <li class="feed-series">
+                  <div class="entry">
+                    <p class="entry-kicker"><span>{KIND_LABEL[item.kind]} · <a href={item.series.url}>{item.series.title}</a></span></p>
+                    <a class="entry-title" href={item.pieces[0].url}>{item.series.title} {seriesLabel(item.pieces)}</a>
+                    <p class="entry-meta">
+                      <span>{item.pieces.length} {item.kind === 'episode' ? '集' : '篇'}</span>
+                      <span>共{minutesLabel(item.pieces.reduce((n, p) => n + readingMinutes(p), 0))}</span>
+                      <span>{dates(item.pieces)}</span>
+                    </p>
+                    <details class="feed-more">
+                      <summary>逐篇查看</summary>
+                      <ol>
+                        {item.pieces.map((p) => (
+                          <li>
+                            <a href={p.url}>
+                              <span class="fm-title">{p.meta.title}{bare(p) && p.meta.summary && <span class="fm-sum">{p.meta.summary}</span>}</span>
+                              <span class="fm-meta">{minutesLabel(readingMinutes(p))}</span>
+                            </a>
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
+                  </div>
+                </li>
+              ),
+            )}
           </ul>
         </section>
       )
@@ -117,7 +139,17 @@ const now = byStage(ROADMAP.items).now;
       </ul>
     </section>
 
-
+    {
+      release && (
+        <p class="home-log">
+          <a href="/updates/features/">更新日志</a>
+          <a class="home-log-latest" href={`/updates/features/#${release.id}`}>
+            <time datetime={release.date}>{shortDate(release.date).slice(5)}</time> {release.title}
+          </a>
+          <a href="/updates/roadmap/">路线图</a>
+        </p>
+      )
+    }
   </div>
 </Base>
 
@@ -139,13 +171,28 @@ const now = byStage(ROADMAP.items).now;
   .home-shelves a { color: var(--text-2); text-decoration: none; }
   .home-shelves a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 0.22em; }
   .home-shelves span { margin-left: 0.3rem; color: var(--text-3); font-variant-numeric: tabular-nums; }
-  .home-release { display: block; padding: 1rem 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); color: var(--text); text-decoration: none; }
-  .home-release time { display: block; color: var(--text-3); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
-  .home-release-title { display: block; margin-top: 0.2rem; font: 600 1.0625rem/1.5 var(--font-display); font-synthesis-weight: none; }
-  .home-release:hover .home-release-title { text-decoration: underline; text-underline-offset: 0.22em; }
-  .home-release-sum { display: block; margin-top: 0.25rem; color: var(--text-2); font-size: 0.9375rem; }
-  .home-now { margin: 0.9rem 0 0; color: var(--text-3); font-size: 0.875rem; }
-  .home-now a { color: var(--text-2); }
+  /* A run of one serial's chapters: one card, the chapters behind 逐篇查看. */
+  .feed-series .entry-kicker a { color: inherit; text-decoration: none; }
+  .feed-series .entry-kicker a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 0.2em; }
+  .feed-series .entry-title { color: var(--text); text-decoration: none; }
+  .feed-series .entry-title:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+  .feed-more { margin-top: 0.6rem; font-size: 0.875rem; }
+  .feed-more summary { width: fit-content; color: var(--text-2); cursor: pointer; list-style: none; }
+  .feed-more summary::-webkit-details-marker { display: none; }
+  .feed-more summary::after { content: ''; display: inline-block; width: 0.4em; height: 0.4em; margin: 0 0 0.2em 0.45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform 0.15s; }
+  .feed-more[open] summary::after { transform: translate(0, 0.2em) rotate(-135deg); }
+  .feed-more summary:hover { color: var(--text); }
+  .feed-more ol { list-style: none; margin: 0.5rem 0 0; padding: 0; border-left: 2px solid var(--border); }
+  .feed-more li a { display: flex; gap: 1rem; justify-content: space-between; align-items: baseline; padding: 0.4rem 0 0.4rem 0.85rem; color: var(--text); text-decoration: none; }
+  .feed-more li a:hover .fm-title { text-decoration: underline; text-underline-offset: 0.2em; }
+  .fm-sum { display: block; color: var(--text-3); font-size: 0.8125rem; line-height: 1.5; }
+  .fm-meta { color: var(--text-3); font-size: 0.8125rem; white-space: nowrap; }
+  /* 更新日志 on one line at the bottom: the site's own news never comes before the reading. */
+  .home-log { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 2.5rem 0 0; color: var(--text-3); font-size: 0.8125rem; }
+  .home-log a { color: var(--text-3); text-decoration: none; }
+  .home-log a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 0.2em; }
+  .home-log .home-log-latest { color: var(--text-2); min-width: 0; }
+  .home-log time { font-variant-numeric: tabular-nums; margin-right: 0.25rem; }
   @media (max-width: 480px) {
     .home-intro { padding-top: 2.25rem; }
     .home-sec { grid-template-columns: 1fr auto; }

@@ -17,9 +17,7 @@
   position: sticky;
   top: var(--hdr, 3.25rem);
   z-index: 20;
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: var(--bg);
   border-bottom: 1px solid var(--border);
   margin: 1.5rem 0 2rem;
 }
@@ -30,7 +28,19 @@
 .reader-bar .bar-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 0.35rem; color: var(--text-2); font-size: 13px; opacity: 0; transition: opacity 0.2s; }
 .reader-bar .bar-title.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .reader-bar .bar-title { transition: none; } }
-.reader-bar .progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--text-3); width: 0; transition: width 0.1s linear; }
+/* The progress line is scaled, not resized: a transform is drawn by the compositor, so moving it
+   costs no layout or repaint while scrolling. */
+:is(.reader-bar, .read-strip) .progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--text-3); transform: scaleX(0); transform-origin: 0 0; }
+:root[dir='rtl'] :is(.reader-bar, .read-strip) .progress { transform-origin: 100% 0; }
+/* While the header and reader bar are away (scrolling down to read), a slim strip at the top keeps
+   the title, the time left and the progress line. A scroll up, or a tap on the strip, brings the bars back. */
+.read-strip { position: fixed; z-index: 25; top: 0; left: 0; right: 0; height: calc(28px + env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px); background: var(--bg); border-bottom: 1px solid var(--border); font-size: 12px; transform: translateY(-110%); visibility: hidden; transition: transform 0.25s ease, visibility 0s 0.25s; cursor: default; }
+.hdr-hidden .read-strip { transform: none; visibility: visible; transition: transform 0.25s ease; }
+.read-strip .inner { display: flex; align-items: center; gap: 12px; height: 100%; }
+.read-strip .rs-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+.read-strip .time-left { font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .read-strip, .hdr-hidden .read-strip { transition: none; } }
+@media print { .read-strip { display: none !important; } }
 @media (max-width: 720px) {
   .reader-bar { top: var(--hdr, 5.6rem); }
   html { scroll-padding-top: 9rem; }
@@ -60,8 +70,8 @@
 .hint-touch { display: none; }
 @media (hover: none) { .hint-hover { display: none; } .hint-touch { display: inline; } }
 
-.blocks { font-family: var(--reader-font); font-size: var(--reader-size); line-height: 1.9; letter-spacing: 0.01em; }
-.blk { position: relative; margin: 0 0 1.2em; padding-right: 1.9rem; }
+.blocks { font-family: var(--reader-font); font-size: var(--reader-size); line-height: var(--lh); letter-spacing: 0.01em; }
+.blk { position: relative; margin: 0 0 var(--pgap); padding-right: 1.9rem; }
 /* Chinese text set as W3C clreq (Requirements for Chinese Text Layout) and the heti stylesheet set
    it: justified to both edges, space shared out between characters. Paragraphs avoid ending on a
    lone character; headings break into even lines. English keeps a ragged right edge. */
@@ -73,6 +83,25 @@
 .blk > .en > :first-child { margin-top: 0; }
 .blk > .zh > :last-child,
 .blk > .en > :last-child { margin-bottom: 0; }
+/* Emphasis in Chinese. Chinese fonts have no italic, so a browser slants the glyphs by force, which
+   blurs them on phones. Here Chinese stays upright and only Latin letters take their real italic:
+   in 楷体 where the device has one, as Chinese books set emphasis, and otherwise with light 着重号
+   dots under the characters, the standard Chinese emphasis (GB/T 15834, as the heti stylesheet
+   does). data-kai is set before first paint (Base.astro). */
+:is(.blk > .zh, .note, .sidenote) :is(em, i) { font-synthesis: weight small-caps; font-synthesis-style: none; }
+:root[data-kai='yes'] :is(.blk > .zh, .note, .sidenote) :is(em, i) { font-family: var(--reader-latin), var(--font-kai), var(--reader-font); }
+:root:not([data-kai='yes']) :is(.blk > .zh, .note, .sidenote) :is(em, i) {
+  -webkit-text-emphasis: filled dot color-mix(in srgb, currentColor 45%, transparent);
+  text-emphasis: filled dot color-mix(in srgb, currentColor 45%, transparent);
+  -webkit-text-emphasis-position: under;
+  text-emphasis-position: under right;
+}
+/* Dots on dots would be noise: emphasis inside emphasis, and links, which are already underlined. */
+:is(.blk > .zh, .note, .sidenote) :is(em, i) :is(em, i, a), :is(.blk > .zh, .note, .sidenote) a :is(em, i) { -webkit-text-emphasis: none; text-emphasis: none; }
+/* Space between Chinese and Latin letters or digits where the text has none (lib/content/autospace.ts),
+   for browsers without text-autospace; the others space the text themselves (global.css). */
+.as { margin-left: 0.125em; }
+@supports (text-autospace: normal) { .as { display: none; } }
 .blk .en { font-family: Georgia, 'Times New Roman', var(--reader-font); line-height: 1.7; }
 .blk h1, .blk h2, .blk h3, .blk h4 { line-height: 1.4; margin: 1.6em 0 0.4em; }
 .blk h2 { font-size: 1.3em; }

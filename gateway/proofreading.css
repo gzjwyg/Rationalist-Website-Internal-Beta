@@ -29,6 +29,9 @@
 .proof-hand svg { display:block; width:24px; height:24px }
 .proof-hand[aria-pressed=true] { background:var(--accent,#245e82); color:white }
 .proof-hand.proof-float { position:fixed; z-index:38; inset-inline-start:max(.5rem,env(safe-area-inset-left)); top:calc(var(--hdr,3.25rem) + env(safe-area-inset-top,0px) + .4rem) }
+/* While the reader scrolls down the header and reader bar step aside (site/src/scripts/header.ts);
+   the floating hand goes with them rather than sit on the text. */
+.hdr-hidden .proof-hand.proof-float:not([aria-pressed=true]) { opacity:0; pointer-events:none; visibility:hidden }
 .proof-bubble { position:fixed; z-index:48; display:flex; align-items:center; gap:.65rem; max-width:calc(100vw - 12px); padding:.45rem .7rem; border:1px solid var(--border,#bbb); border-radius:.55rem; color:var(--text,#222); background:var(--bg-elev,#fffdf8); box-shadow:0 3px 14px #0002; font:14px/1.5 system-ui,sans-serif }
 .proof-bubble[hidden] { display:none }
 .proof-bubble button { color:var(--accent,#245e82); border:0; padding:.25rem; background:transparent; cursor:pointer }

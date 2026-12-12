@@ -1,17 +1,16 @@
 ---
-// 内容更新: every new and revised piece, by day, built from the content's own dates
-// (lib/updates.ts contentUpdates). Entries newer than this device's last visit get a 「新」 mark.
+// 最新发布: every new and revised translation, by day, built from the content's own dates
+// (lib/updates.ts contentUpdates). Changes to the site itself are on 更新日志 (/updates/features/),
+// not here. Entries newer than this device's last visit get a 「新」 mark.
 import UpdateDay from '../../components/UpdateDay.astro';
 import Base from '../../layouts/Base.astro';
 import UpdatesNav from '../../components/UpdatesNav.astro';
 import { getSiteData } from '../../lib/content/load/index.ts';
-import { CHANGELOG } from '../../data/updates.ts';
 import { KIND_LABEL, STATUS_LABEL } from '../../lib/ui.ts';
 import { byDay, chapterRange, contentUpdates } from '../../lib/updates.ts';
 import type { ContentUpdate } from '../../lib/updates.ts';
 
 const folded = (u: ContentUpdate) => (u.chapters?.length ?? 0) > 1;
-const kindsLabel = { ...KIND_LABEL, feature: '功能' };
 const content = contentUpdates(getSiteData()).map(u => {
   const title = folded(u) ? `${u.group} ${chapterRange(u.chapters!)}` : u.title;
   return { ...u, title,
@@ -19,22 +18,17 @@ const content = contentUpdates(getSiteData()).map(u => {
     kicker: [KIND_LABEL[u.kind], !folded(u) && u.group, !folded(u) && u.chapters && chapterRange(u.chapters)].filter(Boolean).join(' · '),
     titleEn: folded(u) ? undefined : u.titleEn, summary: folded(u) ? undefined : u.summary };
 });
-const features = CHANGELOG.map(r => ({
-  date: r.date, kind: 'feature' as const, type: 'updated' as const, title: r.title, headline: r.title,
-  url: `/updates/features/#${r.id}`, titleEn: undefined, summary: r.summary ?? r.changes[0]?.text,
-  kicker: '网站功能', status: undefined,
-}));
-const updates = [...features, ...content].sort((a,b) => b.date.localeCompare(a.date));
+const updates = content.sort((a,b) => b.date.localeCompare(a.date));
 const days = byDay(updates);
-const kinds = (['article','chapter','episode','feature'] as const).filter(k => updates.some(u => u.kind === k));
+const kinds = (['article','chapter','episode'] as const).filter(k => updates.some(u => u.kind === k));
 ---
 
-<Base title="最近更新" description="文章、小说、播客与网站功能的每日更新">
+<Base title="最新发布" description="新发布和修订的文章、小说章节与播客单集">
   <div class="column">
     <UpdatesNav current="content" />
     <header class="page-head">
-      <h1>最近更新</h1>
-      <p>按日期查看文章、小说、播客和网站功能。点当天的标题可展开详情，也可以用 <a href="/rss.xml">RSS</a> 订阅内容更新。</p>
+      <h1>最新发布</h1>
+      <p>新发布和修订的文章、小说章节与播客单集，按日期排列。点当天的标题可展开详情，也可以用 <a href="/rss.xml">RSS</a> 订阅。网站本身的变化见<a href="/updates/features/">更新日志</a>。</p>
       <p class="upd-since" data-since hidden></p>
     </header>
 
@@ -47,7 +41,7 @@ const kinds = (['article','chapter','episode','feature'] as const).filter(k => u
             <div class="chips upd-filter" role="group" aria-label="类别" data-kinds>
               <button type="button" class="chip" data-value="" aria-pressed="true">全部</button>
               {kinds.map((k) => (
-                <button type="button" class="chip" data-value={k} aria-pressed="false">{kindsLabel[k]}</button>
+                <button type="button" class="chip" data-value={k} aria-pressed="false">{KIND_LABEL[k]}</button>
               ))}
             </div>
           )}
@@ -58,7 +52,7 @@ const kinds = (['article','chapter','episode','feature'] as const).filter(k => u
                   <li class="upd" data-date={u.date} data-kind={u.kind}>
                     <div class="upd-body">
                       <p class="upd-kicker">
-                        <span class={`upd-type ${u.type}`}>{u.kind === 'feature' ? '更新' : u.type === 'new' ? '发布' : '修订'}</span>
+                        <span class={`upd-type ${u.type}`}>{u.type === 'new' ? '发布' : '修订'}</span>
                         <span>{u.kicker}</span>
                         <span class="upd-new" data-new hidden>新</span>
                       </p>
