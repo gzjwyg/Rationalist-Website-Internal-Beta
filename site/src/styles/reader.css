@@ -78,6 +78,14 @@
 .blk > .zh { text-align: justify; text-justify: inter-character; }
 .blk > .zh :is(table, h2, h3, h4) { text-align: start; }
 .blk :is(p, li) { text-wrap: pretty; }
+.blk:not(.is-post, [data-start]) > .zh > p:not(.post-head) { text-indent: 2em; }
+.blk > .zh:has(table) { min-width: 0; }
+.blk .zh table { max-width: 100%; line-height: 1.55; font-variant-numeric: tabular-nums; }
+.blk .zh th { background: var(--bg-soft); white-space: nowrap; }
+.blk .zh tbody tr:nth-child(even) { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.blk .zh td { vertical-align: top; }
+.blk .zh td:not(:last-child) { white-space: nowrap; }
+.blk .zh td:last-child { min-width: 7em; }
 .blk :is(h2, h3, h4) { text-wrap: balance; }
 .blk > .zh > :first-child,
 .blk > .en > :first-child { margin-top: 0; }

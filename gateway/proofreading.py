@@ -128,6 +128,12 @@ class Proofreading:
                     edit INTEGER NOT NULL REFERENCES proof_edits(id), voter TEXT NOT NULL,
                     choice TEXT NOT NULL CHECK(choice IN ('better','original','equal')),
                     PRIMARY KEY(edit,voter));
+                CREATE TABLE IF NOT EXISTS paragraph_comments (
+                    id INTEGER PRIMARY KEY, page TEXT NOT NULL, revision TEXT NOT NULL,
+                    anchor TEXT NOT NULL, author TEXT NOT NULL, nickname TEXT NOT NULL,
+                    body TEXT NOT NULL, created INTEGER NOT NULL, token TEXT NOT NULL,
+                    UNIQUE(author, token));
+                CREATE INDEX IF NOT EXISTS comment_thread ON paragraph_comments(page,revision,anchor,id);
                 CREATE TABLE IF NOT EXISTS proof_flags (
                     id INTEGER PRIMARY KEY, page TEXT NOT NULL, revision TEXT NOT NULL, anchor TEXT NOT NULL,
                     sentence INTEGER NOT NULL, original TEXT NOT NULL, reason TEXT,
@@ -156,6 +162,35 @@ class Proofreading:
         if anchor not in paragraphs:
             raise ProofError(409, "这个段落已改变，请刷新阅读页后重新选择。")
         return revision, title, sentences(paragraphs[anchor])
+
+    def comments(self, page, anchor=None, *, post=None, actor=None, nickname=None):
+        if not isinstance(page, str) or not page.startswith("/fiction/planecrash/"):
+            raise ProofError(404, "此处不开放段落评论。")
+        revision, _, paragraphs = self.document(page)
+        with self.db() as conn:
+            if anchor is None and post is None:
+                rows = conn.execute("SELECT anchor,count(*) FROM paragraph_comments "
+                                    "WHERE page=? AND revision=? GROUP BY anchor", (page, revision))
+                return {"counts": dict(rows), "revision": revision}
+            if not isinstance(anchor, str) or anchor not in paragraphs:
+                raise ProofError(409, "段落已变化，请刷新页面。")
+            if post is not None:
+                if post.get("revision") != revision:
+                    raise ProofError(409, "译文已更新，请刷新页面后再评论。")
+                body, token = post.get("body"), post.get("token")
+                if not isinstance(body, str) or not 1 <= len(body.strip()) <= 1000:
+                    raise ProofError(400, "请输入 1 至 1000 字的评论。")
+                if not isinstance(token, str) or not re.fullmatch("[a-f0-9-]{36}", token):
+                    raise ProofError(400, "评论编号无效。")
+                conn.execute("""INSERT INTO paragraph_comments
+                    (page,revision,anchor,author,nickname,body,created,token) VALUES(?,?,?,?,?,?,?,?)
+                    ON CONFLICT(author,token) DO NOTHING""",
+                    (page, revision, anchor, actor, nickname, body.strip(), int(time.time()), token))
+            rows = conn.execute("SELECT nickname,body,created FROM paragraph_comments "
+                                "WHERE page=? AND revision=? AND anchor=? ORDER BY id DESC",
+                                (page, revision, anchor))
+            return {"revision": revision, "comments": [
+                {"name": name, "body": text, "time": stamp} for name, text, stamp in rows]}
 
     def paragraph(self, page, anchor, actor):
         revision, _, lines = self.locate(page, anchor)

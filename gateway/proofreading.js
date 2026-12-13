@@ -380,12 +380,89 @@
     } catch (err) { if (seq === serial) error(err); }
   }
   // Keep feedback outside the text nodes: text plus occurrence is the review anchor.
-  const hand = button('', togglePicking);
+  const hand = button('', () => togglePicking(false));
   hand.className = 'proof-hand';
   hand.setAttribute('aria-label', '标记段落翻译问题');
   hand.title = '标记段落翻译问题';
   hand.setAttribute('aria-pressed', 'false');
   hand.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 13V6a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-6.5a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7.2c0 3.6-2.2 6-5.8 6h-1.3c-2.2 0-3.7-.9-5-2.7l-4-5.7a1.6 1.6 0 0 1 2.4-2.1l2.7 2.8"/></svg>';
+  const supportsComments = kind === 'native' && page.startsWith('/fiction/planecrash/');
+  let commenting = false;
+  const commentButton = button('', () => togglePicking(true));
+  commentButton.className = 'proof-hand proof-comment';
+  commentButton.title = '段落评论';
+  commentButton.setAttribute('aria-label', '段落评论');
+  commentButton.setAttribute('aria-pressed', 'false');
+  commentButton.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M21 12a9 8 0 0 1-9 8 10 10 0 0 1-4-.8L3 21l1.5-4.5A8 8 0 0 1 3 12a9 8 0 0 1 18 0Z"/><path d="M7 12h2m2 0h2m2 0h2"/></svg>';
+  function showCount(block, count) {
+    if (!count) return;
+    const parent = markTarget(block);
+    let badge = parent.querySelector('.comment-count');
+    if (!badge) {
+      badge = button('', () => openComments(block));
+      badge.className = 'comment-count';
+      parent.append(badge);
+    }
+    badge.textContent = count + ' 条评论';
+  }
+  async function loadCounts() {
+    try {
+      const {counts} = await request('comments?' + new URLSearchParams({page}));
+      if (!Object.keys(counts).length) return;
+      for (const [block, anchor] of await anchors()) showCount(block, counts[anchor]);
+    } catch { /* The individual discussion can still be opened. */ }
+  }
+  async function openComments(block) {
+    open('段落评论', commentButton);
+    const seq = serial;
+    status.textContent = '正在读取评论…';
+    try {
+      const anchor = (await anchors()).get(block);
+      const thread = await request('comments?' + new URLSearchParams({page, anchor}));
+      if (seq !== serial) return;
+      status.textContent = '';
+      const list = node('div');
+      function display(items) {
+        list.replaceChildren();
+        if (!items.length) list.append(node('p','还没有评论。','proof-note'));
+        for (const item of items) {
+          const entry = node('article', undefined, 'comment-entry');
+          entry.append(node('strong', item.name), node('small', new Date(item.time * 1000).toLocaleString('zh-CN')),
+            node('p', item.body, 'proof-text'));
+          list.append(entry);
+        }
+      }
+      body.append(node('blockquote', plain(block), 'comment-quote'));
+      if (actor) {
+        const input = node('textarea');
+        input.rows = 3;
+        input.maxLength = 1000;
+        input.placeholder = '写下你对这段的看法';
+        input.setAttribute('aria-label', '评论内容');
+        let token = crypto.randomUUID();
+        const send = button('发表评论', async () => {
+          if (!input.value.trim() || send.disabled) return;
+          input.disabled = send.disabled = true;
+          status.textContent = '正在发表…';
+          try {
+            const updated = await request('comments', {page, anchor, revision:thread.revision, token, body:input.value});
+            showCount(block, updated.comments.length);
+            if (seq !== serial) return;
+            display(updated.comments);
+            input.value = '';
+            token = crypto.randomUUID();
+            status.textContent = '已发表';
+          } catch (err) { if (seq === serial) error(err); }
+          finally { input.disabled = false; send.disabled = !input.value.trim(); }
+        });
+        send.disabled = true;
+        input.oninput = () => { send.disabled = !input.value.trim(); };
+        body.append(input, send);
+      } else body.append(login('用昵称登录后发表评论'));
+      body.append(list);
+      display(thread.comments);
+    } catch (err) { if (seq === serial) error(err); }
+  }
   let picking = false, saving = false, candidates = new Map(), observer, teardown;
   const bubble = node('div', undefined, 'proof-bubble');
   bubble.setAttribute('role','status');
@@ -407,8 +484,9 @@
   }
   function setPicking(on) {
     picking = on;
-    hand.setAttribute('aria-pressed', String(on));
-    hand.title = on ? '取消选择段落' : '标记段落翻译问题';
+    hand.setAttribute('aria-pressed', String(on && !commenting));
+    commentButton.setAttribute('aria-pressed', String(on && commenting));
+    hand.title = on && !commenting ? '取消选择段落' : '标记段落翻译问题';
     observer?.disconnect();
     for (const target of candidates.keys()) {
       if (on) observer.observe(target);
@@ -422,17 +500,20 @@
       target.removeAttribute('data-proof-tab');
     }
   }
-  function togglePicking() {
+  function togglePicking(forComment) {
     if (saving) return;
     dismissBubble();
-    setPicking(!picking);
-    if (picking) notify('点选高亮段落，标记翻译疑似有误。', [], 2500);
+    const enable = !picking || commenting !== forComment;
+    commenting = forComment;
+    setPicking(enable);
+    if (picking) notify(commenting ? '点选高亮段落，查看或发表评论。' : '点选高亮段落，标记翻译疑似有误。', [], 2500);
     else toast.hidden = true;
   }
   async function chooseBlock(block) {
     if (saving) return;
-    saving = true;
     setPicking(false);
+    if (commenting) { toast.hidden = true; return openComments(block); }
+    saving = true;
     toast.hidden = true;
     if (!actor) {
       beside(block, '用昵称登录后可以保存标记。', [login('昵称登录')]);
@@ -469,16 +550,18 @@
       }
     });
     const inner = document.querySelector('.reader-bar .inner');
-    if (inner) inner.prepend(hand);
-    else { hand.classList.add('proof-float'); document.body.append(hand); }
+    const tools = supportsComments ? [hand, commentButton] : [hand];
+    if (supportsComments) void loadCounts();
+    if (inner) inner.prepend(...tools);
+    else { hand.classList.add('proof-float'); document.body.append(...tools); }
     const bar = inner && new IntersectionObserver(([e]) => {
       // The bar slides away with the header while the reader scrolls down (site/src/scripts/header.ts).
       // The hand stays in it then: moving it would change the bar's height, the page would shift under
       // the reader, and that shift would read as a scroll that hides or shows the bars again.
       if (!e.isIntersecting && document.documentElement.classList.contains('hdr-hidden')) return;
-      hand.classList.toggle('proof-float', !e.isIntersecting);
-      if (e.isIntersecting && hand.parentNode !== inner) inner.prepend(hand);
-      if (!e.isIntersecting && hand.parentNode !== document.body) document.body.append(hand);
+      for (const tool of tools) tool.classList.toggle('proof-float', !e.isIntersecting);
+      if (e.isIntersecting && hand.parentNode !== inner) inner.prepend(...tools);
+      if (!e.isIntersecting && hand.parentNode !== document.body) document.body.append(...tools);
     });
     if (inner) bar.observe(inner.parentElement);
     const ctl = new AbortController();

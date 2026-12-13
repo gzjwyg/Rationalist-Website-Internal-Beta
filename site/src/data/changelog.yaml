@@ -12,6 +12,18 @@
 # 构建时会检查格式（src/lib/updates.ts），写错会停止构建并指出是哪一项。
 
 - date: 2026-12-13
+  id: 2026-12-planecrash-discussion
+  title: 《坠机》开放段落评论
+  summary: 点手形旁的对话气泡，再选一段查看讨论。用昵称登录后即可发表评论。
+  changes:
+    - type: new
+      text: 《坠机》已有讨论的段落会显示评论数，点开可继续讨论。
+    - type: fixed
+      text: 恢复第 1.4 节的两张代数推导表，补回缺失的帖子头像。
+    - type: improved
+      text: 中文正文首行缩进两个字。
+
+- date: 2026-12-13
   id: 2026-12-links-between-pages
   title: 看得到页面之间的联系：链接到本篇、段落预览和关系图
   summary: 每篇最下面列出哪些页面链到这里，以及链接所在的那句话；链到某一段的链接，鼠标停留就能先读那一段；新增关系图。

@@ -675,6 +675,13 @@ class Handler(BaseHTTPRequestHandler):
             if before is not None and not re.fullmatch("[1-9][0-9]{0,17}", before):
                 return self.reply(400)
             return self.page(self.site.wrap("校对广场", self.site.proof.board(int(before) if before else None)), member)
+        if self.site.proof and route == "/review/proofreading/comments":
+            params = dict(parse_qsl(urlsplit(self.path).query))
+            try:
+                result = self.site.proof.comments(params.get("page"), params.get("anchor"))
+                return self.reply(200, json.dumps(result, ensure_ascii=False), "application/json; charset=utf-8")
+            except ProofError as err:
+                return self.reply(err.status, str(err), "text/plain; charset=utf-8")
         if self.site.proof and route == "/review/proofreading/paragraph":
             params = dict(parse_qsl(urlsplit(self.path).query))
             actor = (member[0] or "") if member else "owner"
@@ -785,7 +792,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.speed_transfer(self.headers.get("Content-Length"), upload=True)
         if route not in ("/review/enter","/review/decision","/review/join","/review/term-vote","/review/participants",
                          "/review/nickname","/review/browse","/review/leave","/review/feedback","/review/feedback/status","/review/visit",
-                         "/review/proofreading/propose","/review/proofreading/vote","/review/proofreading/flag"):
+                         "/review/proofreading/propose","/review/proofreading/vote","/review/proofreading/flag", "/review/proofreading/comments"):
             return self.reply(403)
         try:
             size = int(self.headers.get("Content-Length","0"))
@@ -797,7 +804,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(400)
         except (ValueError,UnicodeError):
             return self.reply(400)
-        if route in ("/review/proofreading/propose", "/review/proofreading/vote", "/review/proofreading/flag"):
+        if route in ("/review/proofreading/propose", "/review/proofreading/vote", "/review/proofreading/flag", "/review/proofreading/comments"):
             if not self.site.proof:
                 return self.reply(404)
             member = self.member()
@@ -807,6 +814,11 @@ class Handler(BaseHTTPRequestHandler):
             if obj.get("actor") != actor:
                 return self.reply(409, "登录身份已更换，请刷新页面。", "text/plain; charset=utf-8")
             try:
+                if route.endswith("/comments"):
+                    name = (member[2] or "读者") if member else "管理员"
+                    result = self.site.proof.comments(obj.get("page"), obj.get("anchor"),
+                                                      post=obj, actor=actor, nickname=name)
+                    return self.reply(200, json.dumps(result, ensure_ascii=False), "application/json; charset=utf-8")
                 if route.endswith("/propose"):
                     page, anchor = self.site.proof.propose(actor, obj)
                 elif route.endswith("/flag"):

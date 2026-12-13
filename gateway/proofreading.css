@@ -46,3 +46,9 @@
 .proof-toast .proof-undo { margin-inline-start:auto }
 .proof-toast a { color:var(--accent,#235e88) }
 @media print { .proof-sel, .proof-toast, .proof-hint { display:none !important } }
+
+.proof-comment.proof-float { inset-inline-start:calc(max(.5rem,env(safe-area-inset-left)) + 50px) }
+.comment-count { display:inline-block; margin-top:.3rem; padding:.2rem .6rem; font:500 .8rem/1.6 system-ui; color:var(--accent); background:var(--bg-soft); border:1px solid var(--border); border-radius:1rem; cursor:pointer }
+.comment-quote { margin:.4rem 0 1rem; padding:.4rem .75rem; border-left:3px solid var(--accent); max-height:7rem; overflow:auto; font-size:.94rem; color:var(--text-2) }
+.comment-entry { border-top:1px solid var(--border); margin-top:.9rem; padding-top:.6rem; overflow-wrap:anywhere }
+.comment-entry small { margin-left:.75rem; color:var(--text-3) }

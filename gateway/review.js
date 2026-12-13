@@ -169,6 +169,7 @@
     const style = doc.createElement("style");
     style.id = "rw-reader-style";
     style.textContent = `
+      :is(article.body,main) p:not(header *,footer *,nav *,li *,blockquote *,td *,th *,figcaption *,.translation-meta *,.export-notice *,.trial-note *) { text-indent:2em; }
       html, body { background:var(--rw-page); color:var(--rw-ink); }
       body { display:flow-root; box-sizing:border-box; margin:0 auto; padding:0 0.25rem 1.5rem; width:100%; max-width:48rem; min-height:0; overflow-wrap:anywhere; font-family:var(--rw-font),sans-serif; font-size:1.065rem; }
       @media (max-width:48rem) { body { padding-inline:0; } }
