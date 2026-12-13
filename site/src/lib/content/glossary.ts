@@ -12,6 +12,9 @@ export function loadGlossary(root: string, issues: Issues): Term[] {
   const dir = path.join(root, 'glossary');
   const terms: Term[] = [];
   const ids = new Set<string>();
+  const policy = path.join(dir, 'mentions.json');
+  const mentions = readYaml(policy, issues);
+  if (mentions !== undefined && !isObj(mentions)) issues.error(policy, '应为术语 ID 到中文触发词列表的映射');
 
   for (const file of listFiles(dir, '.yaml')) {
     const p = path.join(dir, file);
@@ -33,6 +36,10 @@ export function loadGlossary(root: string, issues: Issues): Term[] {
       if (ids.has(id)) issues.error(where, `重复的 id "${id}"`);
       ids.add(id);
       const kind = oneOf(raw, 'kind', KINDS, where, issues, 'term');
+      const forms = isObj(mentions) ? mentions[id] : undefined;
+      if (forms !== undefined && (!Array.isArray(forms) || forms.some(f => typeof f !== 'string' || !f.trim()))) {
+        issues.error(policy, id + ' 的触发词应是非空字符串组成的列表，可用空列表关闭自动提示');
+      }
       terms.push({
         id,
         en,
@@ -47,6 +54,7 @@ export function loadGlossary(root: string, issues: Issues): Term[] {
         source: str(raw, 'source', where, issues),
         see_also: strList(raw, 'see_also', where, issues),
         highlight: typeof raw.highlight === 'boolean' ? raw.highlight : kind === 'term',
+        highlight_zh: Array.isArray(forms) ? forms : undefined,
         file: `glossary/${file}`,
       });
     });
@@ -67,5 +75,5 @@ export function loadGlossary(root: string, issues: Issues): Term[] {
 
 /** Export shape for /glossary.json (also handy for other translation groups). */
 export function glossaryExport(terms: Term[]) {
-  return terms.map(({ file: _file, highlight: _h, ...t }) => t);
+  return terms.map(({ file: _file, highlight: _h, highlight_zh: _zh, ...t }) => t);
 }

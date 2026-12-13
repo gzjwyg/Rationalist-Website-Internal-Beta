@@ -251,6 +251,8 @@ export interface Term {
   see_also: string[];
   /** Whether to mark it in reading pages. Names default to false. */
   highlight: boolean;
+  /** If present, only these exact Chinese forms can trigger an automatic popover. */
+  highlight_zh?: string[];
   file: string;
 }
 

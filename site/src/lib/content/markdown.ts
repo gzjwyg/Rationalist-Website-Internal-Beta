@@ -29,13 +29,23 @@ function escapeRegex(s: string): string {
 export function buildMatcher(terms: Term[], lang: 'zh' | 'en'): TermMatcher {
   const lookup = new Map<string, { id: string; highlight: boolean }>();
   for (const t of terms) {
-    const forms = lang === 'zh' ? [t.zh, ...t.zh_variants, ...t.zh_avoid] : [t.en, ...t.en_variants];
+    const allowed = lang === 'zh' ? t.highlight_zh : undefined;
+    const forms = lang === 'zh' ? [t.zh, ...t.zh_variants, ...t.zh_avoid, ...(allowed ?? [])] : [t.en, ...t.en_variants];
     for (const f of forms) {
       const key = lang === 'en' ? f.toLowerCase() : f;
-      if (f && !lookup.has(key)) lookup.set(key, { id: t.id, highlight: t.highlight });
+      if (!f) continue;
+      const existing = lookup.get(key);
+      // Ambiguous forms still shield shorter substrings, but never guess the intended sense.
+      if (existing && existing.id !== t.id) existing.highlight = false;
+      else if (!existing) lookup.set(key, { id: t.id, highlight: allowed ? allowed.includes(f) : t.highlight });
     }
   }
-  const forms = [...lookup.keys()].sort((a, b) => b.length - a.length).map(escapeRegex);
+  const forms = [...lookup.keys()].sort((a, b) => b.length - a.length).map(form => {
+    if (lang === 'en') return escapeRegex(form);
+    const start = /^[a-z0-9]/i.test(form) ? '(?<![a-zA-Z0-9])' : '';
+    const end = /[a-z0-9]$/i.test(form) ? '(?![a-zA-Z0-9])' : '';
+    return start + escapeRegex(form) + end;
+  });
   if (!forms.length) return { regex: null, lookup, lang };
   const body = forms.join('|');
   const regex =

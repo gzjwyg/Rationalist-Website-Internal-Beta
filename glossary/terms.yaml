@@ -86,7 +86,7 @@
   - calibrated
   - well-calibrated
   zh: 校准
-  zh_avoid:
+  zh_variants:
   - 概率校准
   kind: term
   domain: rationality
@@ -140,10 +140,27 @@
 - id: rationality
   en: rationality
   zh: 理性
+  highlight: false
   kind: term
   domain: rationality
   note: 在这个社区里指两件事：形成准确的信念（认知理性），以及做出能实现目标的选择（工具理性）。
-  see_also: []
+  see_also: [epistemic-rationality, instrumental-rationality]
+  status: proposed
+- id: epistemic-rationality
+  en: epistemic rationality
+  zh: 认知理性
+  kind: term
+  domain: rationality
+  note: 让信念尽可能符合事实。例如，看到新的检测结果后，重新估计患病的可能性。
+  see_also: [rationality, instrumental-rationality]
+  status: proposed
+- id: instrumental-rationality
+  en: instrumental rationality
+  zh: 工具理性
+  kind: term
+  domain: rationality
+  note: 根据目标和掌握的信息，选择更有可能达成目标的行动。例如，根据降雨概率和淋雨的代价决定是否带伞。
+  see_also: [rationality, epistemic-rationality]
   status: proposed
 - id: agency
   en: agency

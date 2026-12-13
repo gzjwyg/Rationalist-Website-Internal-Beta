@@ -17,12 +17,16 @@ KINDS = {"person": "name", "organization": "name", "work_title": "title"}
 
 def read_canonical(folder):
     details = json.loads((folder / SENSES).read_bytes())["entries"]
+    policy = folder / "mentions.json"
+    mentions = json.loads(policy.read_bytes()) if policy.exists() else {}
     records = {}
     for path in sorted(folder.glob("*.yaml")):
         data = yaml.safe_load(path.read_bytes())
         for row in data if isinstance(data,list) else data["terms"]:
             term = dict(row)
             tid = term["id"]
+            if tid in mentions:
+                term["highlight_zh"] = mentions[tid]
             if tid in records:
                 raise ValueError("Duplicate term ID: " + tid)
             for name in ("en_variants", "zh_variants", "zh_avoid", "see_also"):

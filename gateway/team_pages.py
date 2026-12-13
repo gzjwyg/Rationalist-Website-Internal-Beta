@@ -201,6 +201,15 @@ class Pages:
     def term(self, tid, voter, context=""):
         t=self.terms[tid]; g=t.get("gemini",{}); mine=self.panel.terms(voter).get(tid) if voter else None
         parts=[]
+        triggers = t.get("highlight_zh")
+        if triggers:
+            parts.append('<p>中文正文仅提示 · '+e("、".join(triggers))+'</p>')
+        elif triggers == [] or not t.get("highlight", t.get("kind") == "term"):
+            parts.append('<p>中文正文默认不自动标注，可在术语表中查阅。</p>')
+        if tid in {"rationality", "epistemic-rationality", "instrumental-rationality"}:
+            parts.append('<p>延伸阅读 · <a href="https://www.lesswrong.com/s/5g5TkQTe9rmPS5vvM/p/RcZCwxFiZzE6X7nsv" rel="noopener noreferrer">LessWrong 如何区分认知理性和工具理性</a></p>')
+        elif tid == "calibration":
+            parts.append('<p>延伸阅读 · <a href="https://www.lesswrong.com/w/calibration" rel="noopener noreferrer">LessWrong 的概率校准专题</a></p>')
         for title, key in [("英文别名","en_variants"),("中文别名","zh_variants"),("主站不采用的译名","zh_avoid")]:
             if t.get(key):
                 parts.append(f'<p>{title} · {e("、".join(t[key]))}</p>')

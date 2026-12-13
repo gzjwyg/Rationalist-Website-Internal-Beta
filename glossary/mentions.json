@@ -1,0 +1,21 @@
+{
+  "rationality": [],
+  "bayesian-update": ["贝叶斯更新"],
+  "prior": ["先验概率", "先验分布"],
+  "posterior": ["后验概率", "后验分布"],
+  "calibration": ["概率校准", "置信度校准"],
+  "ai-alignment": ["AI 对齐", "AI对齐", "人工智能对齐"],
+  "ai-takeoff": ["AI 起飞", "AI起飞", "人工智能起飞"],
+  "sharp-left-turn": ["能力急转弯"],
+  "security-mindset": ["安全思维"],
+  "tsuyoku-naritai": [],
+  "expected-value": ["数学期望"],
+  "rationalization": ["事后合理化"],
+  "crux": ["关键分歧点"],
+  "simulator": [],
+  "inside-view": [],
+  "outside-view": [],
+  "epistemic-status": ["置信度声明"],
+  "meta-level": ["元层面"],
+  "object-level": ["对象层面"]
+}
