@@ -7,9 +7,14 @@ services:
     environment:
       REVIEW_ORIGIN: ${BETA_ORIGIN:-http://localhost:18961}
       REVIEW_OPEN_ENTRY: ${REVIEW_OPEN_ENTRY:-0}
+      REVIEW_PROXY_CLIENT_IP: ${REVIEW_PROXY_CLIENT_IP:-0}
     ports:
       - "127.0.0.1:18961:18961"
     volumes:
       - beta-state:/state
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    pids_limit: 96
 volumes:
   beta-state:

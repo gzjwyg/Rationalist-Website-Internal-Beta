@@ -1,3 +1,38 @@
-beta.example.org {
-    reverse_proxy 127.0.0.1:18961
+{
+    servers {
+        max_header_size 32KiB
+        timeouts {
+            read_header 10s
+            read_body 50s
+            write 90s
+            idle 60s
+        }
+    }
+}
+
+{$SITE_HOST:beta.example.org} {
+    encode zstd gzip
+    header {
+        -Server
+        Strict-Transport-Security "max-age=2592000"
+        Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+        X-Content-Type-Options "nosniff"
+        X-Robots-Tag "noindex, nofollow, noarchive"
+    }
+    @unsupported not method GET HEAD POST
+    respond @unsupported 405
+    respond /review/health 404
+    request_body {
+        max_size 4MiB
+    }
+    reverse_proxy {$REVIEW_UPSTREAM:127.0.0.1:18961} {
+        header_up X-Forwarded-For {http.request.remote.host}
+        header_up -Forwarded
+        header_up -X-Real-IP
+        transport http {
+            dial_timeout 3s
+            response_header_timeout 55s
+            keepalive off
+        }
+    }
 }

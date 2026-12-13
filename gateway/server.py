@@ -25,6 +25,7 @@ from shelves import SECTIONS, section_of
 from listings import Listing, detail_url, filters, option, return_context
 from panel import Panel, ROLES, cookie_digest
 from proofreading import Proofreading, ProofError
+from protection import CRAWLER, GatewayServer, budgets, network, site_policy
 from transcript import fold_transcript
 from team_pages import Pages, JOIN, counts, summary_table
 from import_terms import read_canonical
@@ -483,6 +484,53 @@ GATE = """<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="vi
 class Handler(BaseHTTPRequestHandler):
     server_version = "RatReview"
 
+    def version_string(self):
+        return self.server_version
+
+    def client_network(self):
+        forwarded = self.headers.get("X-Forwarded-For") if os.environ.get("REVIEW_PROXY_CLIENT_IP") == "1" else None
+        return network(self.client_address[0], forwarded)
+
+    def throttled(self, *groups):
+        guard = getattr(self.server, "guard", None)
+        wait = guard and guard.allow(self.client_network(), *groups)
+        if not wait:
+            return False
+        self.reply(429, f"请求较频繁，请在 {wait} 秒后重试。", "text/plain; charset=utf-8",
+                   {"Retry-After":str(wait)})
+        return True
+
+    def checked_route(self):
+        if len(self.path) > 8192 or self.path.count("&") > 100:
+            self.reply(414)
+            return None
+        try:
+            route = unquote(urlsplit(self.path).path, errors="strict")
+            if (not route.startswith("/") or "//" in route or "\\" in route or
+                    any(part.startswith(".") for part in route.split("/")) or
+                    re.search(r"[\x00-\x1f\x7f]", route)):
+                raise ValueError
+        except ValueError:
+            self.reply(400)
+            return None
+        if route == "/review/health" and self.command != "POST" and self.client_address[0] in ("127.0.0.1", "::1"):
+            return route
+        if self.throttled("requests"):
+            return None
+        if route == "/robots.txt" and self.command != "POST":
+            self.reply(200, "User-agent: *\nDisallow: /\n", "text/plain; charset=utf-8")
+            return None
+        if route == "/review/health":
+            self.reply(404)
+            return None
+        if CRAWLER.search(self.headers.get("User-Agent", "")):
+            self.reply(403)
+            return None
+        groups = budgets(self.command, route)
+        if groups and self.throttled(*groups):
+            return None
+        return route
+
     def log_message(self, *_):
         pass
 
@@ -495,6 +543,10 @@ class Handler(BaseHTTPRequestHandler):
                 content = content.replace("</head>", script + "</head>", 1)
             content = content.encode()
         headers = dict(headers or {})
+        if mime.startswith("text/html") and hasattr(self.server, "policy"):
+            headers.setdefault("Content-Security-Policy", self.server.policy)
+        if mime.startswith("image/svg+xml"):
+            headers.setdefault("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
         if (status == 200 and len(content) >= 1024 and "Content-Encoding" not in headers
                 and mime.startswith(COMPRESSIBLE) and accepts_gzip(self.headers.get("Accept-Encoding"))):
             content = gzip.compress(content, 5, mtime=0)
@@ -505,6 +557,7 @@ class Handler(BaseHTTPRequestHandler):
         if status not in (204, 304):
             self.send_header("Content-Length",str(len(content)))
         for k,v in {"Cache-Control":"private, no-store", "Referrer-Policy":"no-referrer",
+                    "X-Frame-Options":"SAMEORIGIN", "Cross-Origin-Resource-Policy":"same-origin",
                     "X-Robots-Tag":"noindex, nofollow, noarchive", "X-Content-Type-Options":"nosniff",
                     **headers}.items():
             self.send_header(k,v)
@@ -512,7 +565,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != "HEAD" and len(content):
             try:
                 self.wfile.write(content)
-            except (BrokenPipeError, ConnectionResetError, TimeoutError):
+            except (ConnectionError, TimeoutError):
                 self.close_connection = True
         # Daily outbound traffic for the owner dashboard: the response bodies this gateway writes.
         # Health probes and the owner's speed test are infrastructure, not reading traffic.
@@ -591,12 +644,14 @@ class Handler(BaseHTTPRequestHandler):
                         break
                     self.wfile.write(chunk)
                     count -= len(chunk)
-            except (BrokenPipeError, ConnectionResetError, TimeoutError):
+            except (ConnectionError, TimeoutError):
                 self.close_connection = True
 
     def do_GET(self):
         self.visit = None
-        route = unquote(urlsplit(self.path).path)
+        route = self.checked_route()
+        if route is None:
+            return
         if route in ("/library/index.html","/glossary/index.html"):
             route = route.removesuffix("index.html")
         if route == "/review/health":
@@ -654,6 +709,8 @@ class Handler(BaseHTTPRequestHandler):
                 # Issue the same read-only session as the existing “先浏览” button.
                 # HEAD describes the landing page without creating a session.
                 if self.command == "GET":
+                    if self.throttled("session"):
+                        return
                     session = self.site.panel.browse("", invited=True)
                     headers = self.session_cookie(session)
                 member = (None, None, None)
@@ -665,7 +722,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200,GATE)
         if not member and not owner:
             if route in ("/review","/review/","/review/speed","/review/speed/"):
-                return self.reply(200,GATE,headers={"Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"})
+                return self.reply(200,GATE)
             if self.site.panel and route.rstrip("/") in {"/library","/glossary","/review/results","/review/proofreading","/fiction","/podcasts","/guides","/updates","/updates/features","/updates/roadmap","/graph"}:
                 return self.reply(302,headers={"Location":"/"})
             return self.reply(404,"页面不存在。")
@@ -779,9 +836,15 @@ class Handler(BaseHTTPRequestHandler):
         return self.file(target,route,mime)
 
     def do_POST(self):
-        route = urlsplit(self.path).path
-        if self.headers.get("Origin") != self.site.origin:
+        route = self.checked_route()
+        if route is None:
+            return
+        if (self.headers.get_all("Origin") != [self.site.origin] or
+                self.headers.get("Sec-Fetch-Site") == "cross-site"):
             return self.reply(403)
+        if ("Transfer-Encoding" in self.headers or len(self.headers.get_all("Content-Length", [])) > 1
+                or not re.fullmatch("[0-9]{1,10}", self.headers.get("Content-Length", "0"))):
+            return self.reply(400)
         if self.site.panel and route in (DASHBOARD + "login", DASHBOARD + "logout"):
             return self.admin_form(route)
         if route == "/review/speed/upload":
@@ -802,7 +865,7 @@ class Handler(BaseHTTPRequestHandler):
             obj = json.loads(self.rfile.read(size))
             if not isinstance(obj,dict):
                 return self.reply(400)
-        except (ValueError,UnicodeError):
+        except (ValueError,UnicodeError,RecursionError):
             return self.reply(400)
         if route in ("/review/proofreading/propose", "/review/proofreading/vote", "/review/proofreading/flag", "/review/proofreading/comments"):
             if not self.site.proof:
@@ -957,11 +1020,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(400, login_page("请输入管理员密码。"), headers=POLICY)
         except (ValueError, UnicodeError):
             return self.reply(400)
-        address = self.client_address[0]
-        if os.environ.get("REVIEW_PROXY_CLIENT_IP") == "1":
-            # Caddy supplies the immediate client as the rightmost forwarded hop.
-            address = self.headers.get("X-Forwarded-For", address).rsplit(",", 1)[-1].strip()
-        status, token = self.site.store.admin.login(fields[0][1], address)
+        status, token = self.site.store.admin.login(fields[0][1], self.client_network())
         if token:
             return self.reply(303, headers={"Location": DASHBOARD, "Set-Cookie": admin_cookie(token)})
         messages = {401: "密码不正确，请重新输入。", 429: "登录尝试过多，请稍后再试。", 503: "当前尚未配置管理员密码。"}
@@ -1016,8 +1075,9 @@ def main():
     glossary = json.loads(snapshot.read_bytes()) if snapshot.is_file() else read_canonical(Path(os.environ.get("REVIEW_GLOSSARY","/app/glossary")))
     site = Site(archive, store, Path(os.environ.get("REVIEW_WEB","/app/www")), os.environ["REVIEW_ORIGIN"],panel,glossary,
                 open_entry=os.environ.get("REVIEW_OPEN_ENTRY") == "1")
-    with ThreadingHTTPServer((os.environ.get("REVIEW_BIND","127.0.0.1"),int(os.environ.get("REVIEW_PORT","18961"))),Handler) as srv:
+    with GatewayServer((os.environ.get("REVIEW_BIND","127.0.0.1"),int(os.environ.get("REVIEW_PORT","18961"))),Handler) as srv:
         srv.site = site
+        srv.policy = site_policy(site.web, GATE)
         print(f"Loaded {len(archive.groups)} articles, {len(archive.versions)} reader versions",flush=True)
         srv.serve_forever()
 

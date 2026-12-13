@@ -75,4 +75,4 @@ flowchart LR
 
 阅读前端只包含已经完成的阅读功能。问答、训练与考核、共享账户、评论、翻译请求等尚未完成的界面已从前端移除，仍打算做的列在路线图（`site/src/data/roadmap.yaml`）；`api/` 下的接口契约保留，供以后对接主站服务。此内测网关运行 `/review/*` 和静态阅读服务。本仓库运行无需模型密钥。单独开发阅读前端可以在 `site/` 运行 `npm run dev`，完整筛选流程用 `beta.py`。
 
-对自建实例使用 HTTPS 时，将 `BETA_ORIGIN` 设为浏览器实际访问的域名再构建 Compose，Caddy 将请求转发至本机端口。状态卷保存 SQLite、入口摘要和会话签名材料。源码、内容和状态的生命周期相互独立。[Caddy 示例](../deploy/Caddyfile.example)
+对自建实例使用 HTTPS 时，将 `BETA_ORIGIN` 设为浏览器实际访问的域名再构建 Compose，Caddy 将请求转发至本机端口。状态卷保存 SQLite、入口摘要和会话签名材料。源码、内容和状态的生命周期相互独立。[Caddy 示例](../deploy/Caddyfile.example) 与[网关防护及备份](../ops/README.md)说明了代理边界、限流和恢复步骤。

@@ -1,0 +1,19 @@
+[Unit]
+Description=Verified Rat-webs review database snapshot
+
+[Service]
+Type=oneshot
+User=ubuntu
+UMask=0077
+ExecStart=/usr/bin/python3 -I -B /usr/local/lib/rat-webs/backup.py /home/ubuntu/rat-webs/screening-state/screening.sqlite3 /var/lib/rat-webs-backups
+StateDirectory=rat-webs-backups
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=read-only
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+TimeoutStartSec=10min
