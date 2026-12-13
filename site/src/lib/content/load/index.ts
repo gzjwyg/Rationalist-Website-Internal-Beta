@@ -22,6 +22,8 @@ import { loadExams } from './exams.ts';
 import { loadGuides, resolveGuideItem } from './guides.ts';
 import { loadRights, loadSkills } from './meta.ts';
 import { collectSourceLinks } from './sources.ts';
+import { buildWikiIndex } from '../wiki.ts';
+import { computeBacklinks } from '../backlinks.ts';
 
 export interface LoadOptions {
   root?: string;
@@ -43,6 +45,7 @@ export function loadSiteData(options: LoadOptions = {}): SiteData {
     links: collectSourceLinks(sources),
     concepts: new Set(glossary.filter((t) => t.kind === 'term').map((t) => t.id)),
     skills: loadSkills(root, issues),
+    wiki: buildWikiIndex(sources.map((s) => s.base), glossary),
   };
 
   const articles = sources.flatMap((s) => loadArticles(s, ctx));
@@ -89,7 +92,11 @@ export function loadSiteData(options: LoadOptions = {}): SiteData {
   for (const g of guides)
     if (g.drill && !drills.some((d) => d.id === g.drill)) issues.error(`guides/${g.slug}.yaml`, `drill "${g.drill}" 不存在（content/drills/ 下没有这个训练）`);
 
-  return { ...partial, guides, exams, drills, issues: issues.list };
+  const backlinks = computeBacklinks([...pieces.values()], guides, [
+    ...works.map((w) => ({ url: w.url, title: w.meta.title, items: w.chapters })),
+    ...shows.map((s) => ({ url: s.url, title: s.meta.title, items: s.episodes })),
+  ]);
+  return { ...partial, guides, exams, drills, backlinks, issues: issues.list };
 }
 
 // ---- cached access for the site ---------------------------------------------

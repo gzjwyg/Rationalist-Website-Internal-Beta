@@ -9,6 +9,8 @@ import { visitParents } from 'unist-util-visit-parents';
 import { imageInfo, IMAGE_WARN_BYTES } from './media.ts';
 import type { PostHead } from './post.ts';
 import { NARRATION } from './post.ts';
+import type { WikiIndex } from './wiki.ts';
+import { blockQuote } from './wiki.ts';
 
 export interface HNode {
   type: string;
@@ -37,6 +39,9 @@ export interface RichContext {
   math?: { used: boolean };
   /** Set by the loader while it renders a block that parsePostHead accepted (lib/content/post.ts). */
   post?: PostHead;
+  /** 双链 (lib/content/wiki.ts): every page's titles and blocks, this page's key, and the language
+   *  of the block being rendered. Without it `[[…]]` stays as typed. */
+  wiki?: { index: WikiIndex; self?: string; lang: 'zh' | 'en' };
 }
 
 /**
@@ -211,6 +216,17 @@ function linkify(a: HNode, ctx: RichContext) {
   // An in-site page, not a file such as /glossary.tsv or a picture under /media/.
   if (/^\/(?!\/)/.test(href) && !/\.[a-z0-9]+(?:[?#]|$)/i.test(href)) {
     props.className = ['local'];
+    // A link to one paragraph carries that paragraph, for its hover card (scripts/preview.ts).
+    const m = href.match(/^(\/[^#?]+\/)#p-(\d+)$/);
+    const page = m && ctx.wiki?.index.byUrl.get(m[1]);
+    if (page && page.zh.length) {
+      const n = Number(m![2]);
+      const quote = blockQuote(page, n, ctx.wiki!.lang);
+      if (quote) {
+        props.dataQuote = quote;
+        props.dataQuoteN = n;
+      }
+    }
     return;
   }
   if (!/^https?:\/\//i.test(href)) return;
@@ -263,36 +279,88 @@ export function footnoteDefinition(block: string): { label: string; body: string
   return m ? { label: m[1], body: block.slice(m[0].length).replace(/\n[ \t]+/g, '\n') } : null;
 }
 
-export type CalloutKind = 'spoiler' | 'details' | 'embed';
-
-const CALLOUT = /^>[ \t]?\[!(spoiler|details|embed)\][ \t]*(.*)$/i;
+export type CalloutKind = 'spoiler' | 'details' | 'embed' | 'note' | 'tip' | 'warning' | 'quote' | 'summary';
 
 /**
- * A block that is a blockquote starting with `[!spoiler]`, `[!details] 标题` or `[!embed] URL`,
- * or a LessWrong-style spoiler (every line starts with `>!`).
+ * Obsidian's callout names, each drawn as one of five boxes, with the words shown when the callout
+ * has no title of its own. Callouts are for boxes the original has (a summary at the top, a
+ * highlighted warning), not for adding text: translator's notes go in notes.yaml.
  */
-export function callout(block: string): { kind: CalloutKind; title: string; body: string } | null {
+const CALLOUT_TYPES: Record<string, [CalloutKind, string]> = {
+  note: ['note', '说明'],
+  info: ['note', '说明'],
+  example: ['note', '例子'],
+  question: ['note', '问题'],
+  faq: ['note', '问题'],
+  tip: ['tip', '提示'],
+  hint: ['tip', '提示'],
+  important: ['tip', '重要'],
+  warning: ['warning', '注意'],
+  caution: ['warning', '注意'],
+  attention: ['warning', '注意'],
+  danger: ['warning', '危险'],
+  quote: ['quote', '引文'],
+  cite: ['quote', '引文'],
+  summary: ['summary', '摘要'],
+  tldr: ['summary', '摘要'],
+  abstract: ['summary', '摘要'],
+};
+
+const CALLOUT = /^>[ \t]?\[!([a-z-]+)\]([+-]?)[ \t]*(.*)$/i;
+
+export interface Callout {
+  kind: CalloutKind;
+  title: string;
+  body: string;
+  /** `-`: folded, `+`: open but foldable, '': a plain box (Obsidian's markers after `[!type]`). */
+  fold: '' | '+' | '-';
+  /** The words for a callout without a title. */
+  label: string;
+  /** A type Obsidian or this site does not know, drawn as 说明. */
+  unknown?: string;
+}
+
+/**
+ * A block that is a blockquote starting with `[!type]` (with an optional title and fold marker), or
+ * a LessWrong-style spoiler (every line starts with `>!`). spoiler, details and embed are this site's
+ * own; the rest are Obsidian's.
+ */
+export function callout(block: string): Callout | null {
   const lines = block.split('\n');
-  if (lines.every((l) => /^>!/.test(l))) return { kind: 'spoiler', title: '', body: lines.map((l) => l.replace(/^>![ \t]?/, '')).join('\n') };
+  if (lines.every((l) => /^>!/.test(l))) return { kind: 'spoiler', title: '', body: lines.map((l) => l.replace(/^>![ \t]?/, '')).join('\n'), fold: '', label: '剧透' };
   const m = lines[0].match(CALLOUT);
   if (!m) return null;
   if (!lines.slice(1).every((l) => l.startsWith('>'))) return null;
+  const type = m[1].toLowerCase();
+  const own = type === 'spoiler' || type === 'details' || type === 'embed';
+  const [kind, label] = own ? [type as CalloutKind, type === 'spoiler' ? '剧透' : '展开'] : (CALLOUT_TYPES[type] ?? ['note', '说明']);
   return {
-    kind: m[1].toLowerCase() as CalloutKind,
-    title: m[2].trim(),
+    kind,
+    title: m[3].trim(),
     body: lines
       .slice(1)
       .map((l) => l.replace(/^>[ \t]?/, ''))
       .join('\n'),
+    fold: own ? '' : (m[2] as Callout['fold']),
+    label,
+    ...(own || CALLOUT_TYPES[type] ? {} : { unknown: type }),
   };
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export function wrapCallout(kind: CalloutKind, title: string, innerHtml: string, ctx: RichContext): string {
+export function wrapCallout(c: Callout, innerHtml: string, ctx: RichContext): string {
+  const { kind, title } = c;
   if (kind === 'spoiler')
     return `<details class="spoiler"><summary><span>${esc(title || '剧透')}</span><small>点击显示</small></summary><div class="callout-body">${innerHtml}</div></details>`;
   if (kind === 'details') return `<details class="more"><summary>${esc(title || '展开')}</summary><div class="callout-body">${innerHtml}</div></details>`;
+  if (kind !== 'embed') {
+    if (c.unknown) ctx.problems?.push({ level: 'warning', message: `[!${c.unknown}] 不是已知的提示框类型，按「说明」显示。可用：note、tip、warning、quote、summary 等` });
+    const head = `<span class="callout-title">${esc(title || c.label)}</span>`;
+    const body = innerHtml.trim() ? `<div class="callout-body">${innerHtml}</div>` : '';
+    if (c.fold) return `<details class="callout c-${kind}"${c.fold === '+' ? ' open' : ''}><summary>${head}</summary>${body}</details>`;
+    return `<div class="callout c-${kind}" role="note"><p class="callout-head">${head}</p>${body}</div>`;
+  }
   let host = '';
   try {
     host = new URL(title).hostname.replace(/^www\./, '');

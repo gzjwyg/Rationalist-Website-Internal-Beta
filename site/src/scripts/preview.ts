@@ -1,7 +1,9 @@
 // Link previews, as on LessWrong: rest the pointer on a link to another piece (in an article, a
 // guide, a list, the pager) and a card shows what it is (title, byline, length), its summary and
 // its opening, and whether this reader has read it. A LessWrong post we have not translated gets a
-// card that says so, with a link to the original.
+// card that says so, with a link to the original. A link to one paragraph (`#p-12`, as `[[目标#p-12]]`
+// writes it) shows that paragraph instead of the opening, as Obsidian's block previews do; the build
+// puts the paragraph on the link (data-quote, lib/content/rich.ts).
 //
 // Only where there is a pointer that can hover; on touch screens a tap simply follows the link.
 // Keyboard focus shows the card too, Escape hides it. Cards (the library's article cards) already
@@ -58,7 +60,9 @@ const cache = new Map<string, Promise<PiecePreview | null>>();
 function fetchPreview(path: string): Promise<PiecePreview | null> {
   let p = cache.get(path);
   if (!p) {
-    p = fetch(previewPath(path), { credentials: 'omit' })
+    // Same-origin credentials, like every other data file: the beta gateway serves pages only to
+    // signed-in readers, and without its cookie the preview data was a 404 and no card ever opened.
+    p = fetch(previewPath(path), { credentials: 'same-origin' })
       .then((r) => (r.ok ? (r.json() as Promise<PiecePreview>) : null))
       .then((v) => (v && v.v === 1 ? v : null))
       .catch(() => null);
@@ -80,20 +84,24 @@ function readLine(p: PiecePreview): string {
   return '';
 }
 
-export function pieceCard(p: PiecePreview): string {
+export function pieceCard(p: PiecePreview, quote?: { n: number; text: string; href: string }): string {
   const meta = [
     `<span>${esc(kindLine(p))}</span>`,
     p.author ? `<span>${esc(p.author)}</span>` : '',
     p.minutes ? `<span>${minutesLabel(p.minutes)}</span>` : '',
   ].join('');
-  const opening = p.excerpt.length ? `<div class="pv-ex">${p.excerpt.map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : '';
+  const opening = quote
+    ? `<div class="pv-ex pv-quote"><p class="pv-at">第 ${quote.n} 段</p><p>${esc(quote.text)}</p></div>`
+    : p.excerpt.length
+      ? `<div class="pv-ex">${p.excerpt.map((t) => `<p>${esc(t)}</p>`).join('')}</div>`
+      : '';
   return (
     `<div class="pv-meta">${meta}</div>` +
     `<p class="pv-title">${esc(p.title)}</p>` +
     (p.titleEn ? `<p class="pv-en" lang="en">${esc(p.titleEn)}</p>` : '') +
-    (p.summary ? `<p class="pv-sum">${esc(p.summary)}</p>` : '') +
+    (p.summary && !quote ? `<p class="pv-sum">${esc(p.summary)}</p>` : '') +
     opening +
-    `<div class="pv-foot">${readLine(p)}<a class="pv-go" href="${esc(p.url)}">阅读</a></div>`
+    `<div class="pv-foot">${readLine(p)}<a class="pv-go" href="${esc(quote?.href ?? p.url)}">${quote ? '读这一段' : '阅读'}</a></div>`
   );
 }
 
@@ -153,7 +161,8 @@ export function initPreviews(): void {
     else {
       const p = await fetchPreview(t.path);
       if (!p || mine !== token) return;
-      html = pieceCard(p);
+      const q = a.dataset.quote;
+      html = pieceCard(p, q ? { n: Number(a.dataset.quoteN), text: q, href: a.getAttribute('href') ?? p.url } : undefined);
     }
     if (mine !== token || !a.isConnected) return;
     card.innerHTML = html;

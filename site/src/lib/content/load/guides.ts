@@ -62,7 +62,7 @@ export function loadGuides(src: Source, ctx: Ctx): { guide: Guide; refs: { item:
   return out;
 }
 
-export function resolveGuideItem(item: Obj, where: string, data: Omit<SiteData, 'guides' | 'exams' | 'drills' | 'issues'>, ctx: Ctx): GuideItem | null {
+export function resolveGuideItem(item: Obj, where: string, data: Omit<SiteData, 'guides' | 'exams' | 'drills' | 'issues' | 'backlinks'>, ctx: Ctx): GuideItem | null {
   const ref = str(item, 'ref', where, ctx.issues, true);
   if (!ref) return null;
   const note = str(item, 'note', where, ctx.issues);

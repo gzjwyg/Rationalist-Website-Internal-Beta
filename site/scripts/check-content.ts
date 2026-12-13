@@ -3,7 +3,7 @@
 
 import path from 'node:path';
 import { loadSiteData } from '../src/lib/content/load/index.ts';
-import { glossaryConsistency, glossaryStats } from '../src/lib/content/check.ts';
+import { glossaryConsistency, glossaryStats, linkConsistency } from '../src/lib/content/check.ts';
 import { findRoot } from '../src/lib/content/read.ts';
 import type { Issue } from '../src/lib/content/types.ts';
 
@@ -11,7 +11,7 @@ const args = new Set(process.argv.slice(2));
 const verbose = args.has('--verbose');
 const root = findRoot();
 const data = loadSiteData({ root, includeExamples: args.has('--with-examples') });
-const issues: Issue[] = [...data.issues, ...glossaryConsistency(data)];
+const issues: Issue[] = [...data.issues, ...glossaryConsistency(data), ...linkConsistency(data)];
 
 const icon = { error: '✗', warning: '!', info: '·' } as const;
 const shown = issues.filter((i) => verbose || i.level !== 'info');

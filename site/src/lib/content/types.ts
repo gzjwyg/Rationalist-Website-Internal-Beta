@@ -108,6 +108,8 @@ export interface Piece {
   notes: Note[];
   /** Glossary ids that appear on this page (for the term popover data). */
   terms: string[];
+  /** Glossary id → the paragraph (1-based) where the term is first marked. */
+  termAt: Record<string, number>;
   /** Approximate count of Chinese characters, for reading time. */
   zhChars: number;
   /** Section headings, when there are enough of them for a table of contents. */
@@ -339,5 +341,22 @@ export interface SiteData {
   pieces: Map<string, Piece>;
   exams: Exam[];
   drills: Drill[];
+  /** Page URL → the places that link to it (lib/content/backlinks.ts). */
+  backlinks: Map<string, Backlink[]>;
   issues: Issue[];
+}
+
+/** One place that links to a page: a paragraph of another piece, or a reading guide. */
+export interface Backlink {
+  from: { url: string; title: string; kind: PieceKind | 'guide'; group?: string };
+  /** The paragraph on the linking page (its #p-N), when the link is in the text. */
+  n?: number;
+  /** The paragraph of this page that the link points at. */
+  to?: number;
+  /** The words around the link and the link's own words, as plain text. */
+  before: string;
+  text: string;
+  after: string;
+  /** The link quotes a paragraph of this page in place (`![[…]]`). */
+  embed?: boolean;
 }

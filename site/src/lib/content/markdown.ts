@@ -12,6 +12,7 @@ import type { Term } from './types.ts';
 import { callout, rehypeRich, wrapCallout } from './rich.ts';
 import { rehypeAutospace } from './autospace.ts';
 import type { HNode, RichContext } from './rich.ts';
+import { embedTarget, resolveEmbed, rewriteWikilinks } from './wiki.ts';
 
 export interface TermMatcher {
   regex: RegExp | null;
@@ -116,9 +117,39 @@ function renderBody(markdown: string, matcher: TermMatcher | undefined, state: M
   return String(processor.processSync(markdown));
 }
 
-/** One block (or a note / FAQ answer) to HTML. A block that is a callout is wrapped whole. */
+const escHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/**
+ * `![[目标#p-N]]`: the paragraph quoted in place, with a link back to it. It is rendered as on its
+ * own page (pictures, formulas, links), without footnote marks or glossary marks.
+ */
+function renderEmbed(target: string, rich: RichContext): string {
+  const w = rich.wiki!;
+  const e = resolveEmbed(target, w.index, w.self, w.lang);
+  if ('error' in e) {
+    rich.problems?.push({ level: 'error', message: e.error });
+    return `<p>${escHtml(target)}</p>`;
+  }
+  const inner = renderMarkdown(e.markdown, undefined, undefined, {
+    mediaBase: e.page.mediaBase,
+    dir: e.page.dir,
+    links: rich.links,
+    wiki: { index: w.index, self: e.page.key, lang: w.lang },
+    problems: [],
+    math: rich.math,
+  });
+  return `<figure class="quote-embed"><blockquote>${inner}</blockquote><figcaption><a class="quote-src local" href="${escHtml(e.url)}" data-embed>${escHtml(e.label)}</a></figcaption></figure>`;
+}
+
+/** One block (or a note / FAQ answer) to HTML. A block that is a callout is wrapped whole; with
+ *  `rich.wiki`, a block that is only `![[…]]` is a quoted paragraph and `[[…]]` become links. */
 export function renderMarkdown(markdown: string, matcher?: TermMatcher, state?: MarkState, rich: RichContext = {}): string {
+  if (rich.wiki) {
+    const target = embedTarget(markdown);
+    if (target) return renderEmbed(target, rich);
+    markdown = rewriteWikilinks(markdown, rich.wiki.index, rich.wiki.self, (message) => rich.problems?.push({ level: 'error', message }), rich.wiki.lang);
+  }
   const c = callout(markdown);
-  if (c) return wrapCallout(c.kind, c.title, renderBody(c.body, matcher, state, rich), rich);
+  if (c) return wrapCallout(c, renderBody(c.body, matcher, state, rich), rich);
   return renderBody(markdown, matcher, state, rich);
 }

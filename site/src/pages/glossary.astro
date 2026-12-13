@@ -4,8 +4,17 @@ import { getSiteData } from '../lib/content/load/index.ts';
 import { DOMAIN_LABEL } from '../lib/ui.ts';
 
 const data = getSiteData();
-const usage = new Map<string, number>();
-for (const p of data.pieces.values()) for (const id of p.terms) usage.set(id, (usage.get(id) ?? 0) + 1);
+// Where each term is used, as Obsidian lists a note's backlinks: every translation that marks it,
+// linked to the paragraph where it first appears.
+const owner = new Map<string, string>();
+for (const w of data.works) for (const c of w.chapters) owner.set(c.url, w.meta.title);
+for (const s of data.shows) for (const e of s.episodes) owner.set(e.url, s.meta.title);
+const named = (url: string, title: string) => (owner.has(url) && /^[\d.\s]+$/.test(title) ? `${owner.get(url)} ${title}` : title);
+const usage = new Map<string, { label: string; href: string }[]>();
+for (const p of data.pieces.values())
+  for (const id of p.terms)
+    usage.set(id, [...(usage.get(id) ?? []), { label: named(p.url, p.meta.title), href: p.termAt[id] ? `${p.url}#p-${p.termAt[id]}` : p.url }]);
+for (const list of usage.values()) list.sort((a, b) => a.label.localeCompare(b.label, 'zh'));
 
 const KIND_LABEL: Record<string, string> = { term: '术语', name: '人名·地名·魔法', title: '书名' };
 const terms = [...data.glossary].sort((a, b) => a.zh.localeCompare(b.zh, 'zh'));
@@ -65,7 +74,16 @@ const approved = terms.filter((t) => t.status === 'approved').length;
                   </span>
                 </p>
               )}
-              {(usage.get(t.id) ?? 0) > 0 && <p class="g-forms" data-pagefind-ignore>出现在 {usage.get(t.id)} 篇译文中</p>}
+              {usage.has(t.id) && (
+                <details class="g-used" data-pagefind-ignore>
+                  <summary>出现在 {usage.get(t.id)!.length} 篇译文中</summary>
+                  <ul>
+                    {usage.get(t.id)!.map((u) => (
+                      <li><a href={u.href}>{u.label}</a></li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </dd>
           </div>
         ))
@@ -92,6 +110,11 @@ const approved = terms.filter((t) => t.status === 'approved').length;
   .g-item dd { margin: 0.35rem 0 0; color: var(--text-2); font-size: 0.9375rem; }
   .g-item dd p { margin: 0.25rem 0; }
   .g-forms { font-size: 0.8125rem; color: var(--text-3); display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; }
+  .g-used { margin-top: 0.35rem; font-size: 0.8125rem; color: var(--text-3); }
+  .g-used summary { width: fit-content; cursor: pointer; }
+  .g-used summary:hover { color: var(--text); }
+  .g-used ul { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; margin: 0.35rem 0 0; padding: 0; list-style: none; }
+  .g-used a { color: var(--text-2); }
 </style>
 
 <script>

@@ -60,6 +60,10 @@ export function formatTime(seconds: number): string {
 export function plainText(markdown: string): string {
   return markdown
     .replace(/^>[ \t]?\[!(?:spoiler|details|embed)\][^\n]*\n?/i, '')
+    // Other callouts keep their title as text: 「> [!note] 关于译名」 reads 「关于译名」.
+    .replace(/^>[ \t]?\[![a-z]+\][+-]?[ \t]*/i, '')
+    // 双链 read as their words: [[目标|显示文字]] → 显示文字, [[目标#p-3]] → 目标 (lib/content/wiki.ts).
+    .replace(/!?\[\[([^\]|\n]*?)(?:\|([^\]\n]*))?\]\]/g, (_, t: string, a?: string) => a ?? t.replace(/#.*$/, ''))
     .replace(/^>![ \t]?/gm, '')
     .replace(/\[\^[^\]\s]+\](?!:)/g, '')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')

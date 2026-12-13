@@ -1,6 +1,7 @@
 ---
 // Shared reading view for articles, fiction chapters and podcast episodes.
 import '../styles/reader.css';
+import Backlinks from './Backlinks.astro';
 import Badges from './Badges.astro';
 import ReadingBlocks from './ReadingBlocks.astro';
 import type { Piece, SiteData } from '../lib/content/types.ts';
@@ -32,6 +33,8 @@ const owner = piece.kind === 'article' ? undefined : crumbs[1]?.label;
 const stripTitle = owner && owner !== meta.title ? `${owner} · ${meta.title}` : meta.title;
 const hasEn = piece.blocks.some((b) => b.enHtml);
 const rights = data.rights.get(meta.rights);
+// 链接到本篇: the places that link here, with the words around each link (lib/content/backlinks.ts).
+const backlinks = data.backlinks.get(piece.url) ?? [];
 
 const termData = Object.fromEntries(
   piece.terms
@@ -251,6 +254,7 @@ const inSite = (href: string) => /^\/(?!\/)/.test(href);
 
     <footer class="piece-foot" data-pagefind-ignore>
       <slot name="after" />
+      <Backlinks list={backlinks} graphKey={piece.key} />
       {
         (prev || next) && (
           <nav class="pager" aria-label="翻页">

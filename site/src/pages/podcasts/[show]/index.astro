@@ -1,5 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
+import Backlinks from '../../../components/Backlinks.astro';
 import { getSiteData } from '../../../lib/content/load/index.ts';
 import { STATUS_LABEL, hostOf, shortDate } from '../../../lib/ui.ts';
 
@@ -40,6 +41,7 @@ const show = data.shows.find((s) => s.slug === Astro.params.show)!;
         ))
       }
     </ol>
+    <Backlinks list={data.backlinks.get(show.url) ?? []} graphKey={`podcasts/${show.slug}`} heading="链接到本节目" />
   </div>
 </Base>
 

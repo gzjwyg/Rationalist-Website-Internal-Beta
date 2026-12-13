@@ -1,0 +1,82 @@
+---
+// 链接到本篇 (Obsidian's backlinks): the places that link to a page, each with the sentence around
+// the link, and a way into the 关系图 centred on this page. Data: lib/content/backlinks.ts.
+import type { Backlink } from '../lib/content/types.ts';
+
+interface Props {
+  list: Backlink[];
+  /** The page's key in the 关系图 (/graph/#key). */
+  graphKey: string;
+  heading?: string;
+}
+const { list, graphKey, heading = '链接到本篇' } = Astro.props;
+const KIND = { article: '文章', chapter: '小说', episode: '播客', guide: '阅读指南' } as const;
+const name = (b: Backlink) => (b.from.group && /^[\d.\s]+$/.test(b.from.title) ? `${b.from.group} ${b.from.title}` : b.from.title);
+const SHOWN = 5;
+const parts = [list.slice(0, SHOWN), list.slice(SHOWN)];
+---
+
+{
+  list.length > 0 && (
+    <section class="backlinks" aria-labelledby="h-backlinks" data-pagefind-ignore>
+      <h2 id="h-backlinks">
+        {heading}
+        <small>{list.length}</small>
+      </h2>
+      {parts.map((items, k) =>
+        items.length === 0 ? null : (
+          <Fragment>
+            {k > 0 && <input type="checkbox" id="bl-all" class="bl-toggle" />}
+            <ul class:list={['bl-list', { 'bl-rest': k > 0 }]}>
+              {items.map((b) => (
+                <li>
+                  <a class="bl-from" href={b.from.url + (b.n ? `#p-${b.n}` : '')}>
+                    <span class="bl-kind">{KIND[b.from.kind]}</span>
+                    {name(b)}
+                  </a>
+                  {b.embed ? (
+                    <p class="bl-ctx">引用了{b.to ? <a href={`#p-${b.to}`}>第 {b.to} 段</a> : '本篇'}：{b.after}</p>
+                  ) : b.text ? (
+                    <p class="bl-ctx">{b.before}<mark>{b.text}</mark>{b.after}{b.to && <a class="bl-to" href={`#p-${b.to}`}>第 {b.to} 段</a>}</p>
+                  ) : (
+                    b.after && <p class="bl-ctx">{b.after}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {k > 0 && <label for="bl-all" class="bl-more">还有 {items.length} 处</label>}
+          </Fragment>
+        ),
+      )}
+      <p class="bl-graph">
+        <a href={`/graph/#${graphKey}`}>在关系图中查看</a>
+      </p>
+    </section>
+  )
+}
+
+<style>
+  .backlinks { margin-top: 2.5rem; padding: 1.1rem 0 1.25rem; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+  :global(.piece-foot) > .backlinks { margin-top: 0; }
+  .backlinks h2 { display: flex; align-items: baseline; gap: 0.45rem; margin: 0 0 0.85rem; font-size: 0.9375rem; font-weight: 600; color: var(--text); }
+  .backlinks h2 small { color: var(--text-3); font-weight: 400; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+  .bl-list { display: grid; gap: 0.85rem; margin: 0; padding: 0; list-style: none; }
+  .bl-rest { margin-top: 0.85rem; }
+  /* The rest of a long list opens in place; without CSS support for :has it is simply shown. */
+  .bl-toggle { position: absolute; opacity: 0; pointer-events: none; }
+  .bl-toggle:not(:checked) + .bl-rest { display: none; }
+  .bl-toggle:checked ~ .bl-more { display: none; }
+  .bl-more { display: inline-block; margin-top: 0.75rem; color: var(--text-2); cursor: pointer; font-size: 0.875rem; }
+  .bl-more:hover { color: var(--text); text-decoration: underline; text-underline-offset: 0.2em; }
+  .bl-toggle:focus-visible + .bl-rest + .bl-more { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .bl-from { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; color: var(--text); font-weight: 600; text-decoration: none; }
+  .bl-from:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+  .bl-kind { color: var(--text-3); font-size: 0.75rem; font-weight: 400; }
+  .bl-ctx { margin: 0.2rem 0 0; color: var(--text-2); font-size: 0.875rem; line-height: 1.75; }
+  .bl-ctx mark { background: none; color: var(--link-site); text-decoration: underline 1px; text-underline-offset: 0.2em; }
+  .bl-ctx a { color: var(--text-3); }
+  .bl-to { margin-left: 0.5rem; font-size: 0.8125rem; }
+  .bl-graph { margin: 0.9rem 0 0; font-size: 0.8125rem; }
+  .bl-graph a { color: var(--text-3); }
+  .bl-graph a:hover { color: var(--text); }
+</style>

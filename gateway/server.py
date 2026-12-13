@@ -666,7 +666,7 @@ class Handler(BaseHTTPRequestHandler):
         if not member and not owner:
             if route in ("/review","/review/","/review/speed","/review/speed/"):
                 return self.reply(200,GATE,headers={"Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"})
-            if self.site.panel and route.rstrip("/") in {"/library","/glossary","/review/results","/review/proofreading","/fiction","/podcasts","/guides","/updates","/updates/features","/updates/roadmap"}:
+            if self.site.panel and route.rstrip("/") in {"/library","/glossary","/review/results","/review/proofreading","/fiction","/podcasts","/guides","/updates","/updates/features","/updates/roadmap","/graph"}:
                 return self.reply(302,headers={"Location":"/"})
             return self.reply(404,"页面不存在。")
         if self.site.proof and route.rstrip("/") == "/review/proofreading":

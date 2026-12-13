@@ -1,0 +1,207 @@
+---
+// 关系图 (Obsidian's graph view): every page as a dot, every link as a line, laid out at build time
+// (lib/graph.ts). Resting on a dot lights up what it is connected to; /graph/#<key> opens the graph
+// centred on one page (the 「在关系图中查看」 link under 链接到本篇). The same connections are
+// listed below the picture, for screen readers and narrow screens.
+import Base from '../layouts/Base.astro';
+import { getSiteData } from '../lib/content/load/index.ts';
+import { graphData, layout } from '../lib/graph.ts';
+import type { NodeKind } from '../lib/graph.ts';
+
+const data = getSiteData();
+const g = layout(graphData(data));
+const byId = new Map(g.nodes.map((n) => [n.id, n]));
+const KIND: Record<NodeKind, string> = { article: '文章', work: '小说', show: '播客', guide: '阅读指南', term: '术语' };
+const ORDER: NodeKind[] = ['article', 'work', 'show', 'guide', 'term'];
+const kinds = ORDER.filter((k) => g.nodes.some((n) => n.kind === k));
+const near = new Map<string, string[]>();
+for (const e of g.edges) {
+  near.set(e.a, [...(near.get(e.a) ?? []), e.b]);
+  near.set(e.b, [...(near.get(e.b) ?? []), e.a]);
+}
+const listed = [...g.nodes].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.label.localeCompare(b.label, 'zh'));
+---
+
+<Base title="关系图" description="文章、小说、播客、阅读指南和术语之间的链接">
+  <div class="column">
+    <header class="page-head">
+      <h1>关系图</h1>
+      <p>本站的文章、小说、播客、阅读指南和术语之间的链接。圆点越大，连接越多；把鼠标停在圆点上，与它相连的页面会突出显示，点一下就打开。</p>
+    </header>
+
+    <div class="chips graph-kinds" role="group" aria-label="显示哪些" data-graph-kinds>
+      {kinds.map((k) => (
+        <button type="button" class={`chip k-${k}`} data-kind={k} aria-pressed="true">
+          <span class="dot" aria-hidden="true"></span>{KIND[k]}<small>{g.nodes.filter((n) => n.kind === k).length}</small>
+        </button>
+      ))}
+    </div>
+    <p class="graph-focus" data-focus hidden>以「<b data-focus-name></b>」为中心 · <button type="button" class="link-btn" data-focus-clear>显示全部</button></p>
+
+    <div class="graph-wrap" data-graph-wrap>
+      <svg class="graph" viewBox={`0 0 ${g.width} ${g.height}`} role="group" aria-label="关系图。同样的内容在图下方按页面列出。" data-graph>
+        <g class="edges" aria-hidden="true">
+          {g.edges.map((e) => {
+            const a = byId.get(e.a)!;
+            const b = byId.get(e.b)!;
+            return <line class={`e-${e.kind}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} data-a={e.a} data-b={e.b} />;
+          })}
+        </g>
+        <g class="nodes">
+          {g.nodes.map((n) => (
+            <a href={n.url} class={`gn k-${n.kind}`} data-id={n.id} data-kind={n.kind}>
+              <title>{`${KIND[n.kind]}：${n.label}`}</title>
+              <circle cx={n.x} cy={n.y} r={n.r} />
+              <text x={n.x} y={n.ly} text-anchor="middle">{n.short}</text>
+            </a>
+          ))}
+        </g>
+      </svg>
+    </div>
+
+    <section class="graph-list" aria-labelledby="h-graph-list">
+      <h2 class="section-title" id="h-graph-list">按页面列出</h2>
+      <ul>
+        {listed.map((n) => (
+          <li data-id={n.id}>
+            <span class={`gl-kind k-${n.kind}`}><span class="dot" aria-hidden="true"></span>{KIND[n.kind]}</span>
+            <a href={n.url}>{n.label}</a>
+            {(near.get(n.id) ?? []).length > 0 && (
+              <span class="gl-near">
+                相连：
+                {(near.get(n.id) ?? [])
+                  .map((id) => byId.get(id)!)
+                  .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.label.localeCompare(b.label, 'zh'))
+                  .map((m, i) => <>{i > 0 && '、'}<a href={`#${m.id}`} data-focus-to={m.id}>{m.label}</a></>)}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .graph-kinds { margin: 0 0 0.75rem; }
+  .dot { display: inline-block; width: 0.55em; height: 0.55em; margin-right: 0.4em; border-radius: 50%; background: var(--c); vertical-align: 0.05em; }
+  .k-article { --c: var(--link-site); }
+  .k-work { --c: var(--warn); }
+  .k-show { --c: var(--ai); }
+  .k-guide { --c: var(--ok); }
+  .k-term { --c: var(--text-3); }
+  .chip[aria-pressed='false'] { opacity: 0.55; }
+  .chip[aria-pressed='false'] .dot { background: none; box-shadow: inset 0 0 0 1.5px var(--c); }
+  .graph-focus { margin: 0 0 0.75rem; font-size: 0.875rem; color: var(--text-2); }
+  .graph-focus[hidden] { display: none; }
+  /* Wide enough to read the labels; a narrow screen scrolls sideways. */
+  .graph-wrap { overflow-x: auto; margin: 0 calc(-1 * var(--gutter)); border-block: 1px solid var(--border); background: color-mix(in srgb, var(--bg-soft) 45%, var(--bg)); overscroll-behavior-x: contain; }
+  .graph { display: block; width: 100%; min-width: 760px; height: auto; }
+  .graph line { stroke: color-mix(in srgb, var(--text) 22%, transparent); stroke-width: 1.2; transition: opacity 0.15s; }
+  .graph .e-term { stroke-dasharray: 2 4; stroke-width: 1; }
+  .graph .e-guide { stroke: color-mix(in srgb, var(--ok) 45%, transparent); }
+  .gn { cursor: pointer; transition: opacity 0.15s; }
+  .gn circle { fill: var(--c); stroke: var(--bg); stroke-width: 2; }
+  .gn text { font-size: 13px; fill: var(--text-2); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; font-family: var(--font-sans); }
+  .gn.k-term text { font-size: 11.5px; fill: var(--text-3); }
+  .gn:hover text, .gn.on text { fill: var(--text); }
+  .gn:focus { outline: none; }
+  .gn:focus-visible circle { stroke: var(--accent); stroke-width: 3; }
+  .gn.center circle { stroke: var(--text); stroke-width: 2.5; }
+  .gn.center text { font-weight: 600; fill: var(--text); }
+  .graph.focusing .gn:not(.on) { opacity: 0.18; }
+  .graph.focusing line:not(.on) { opacity: 0.08; }
+  .graph.focusing line.on { stroke: color-mix(in srgb, var(--text) 55%, transparent); }
+  .graph .off { display: none; }
+
+  .graph-list { margin-top: 2.5rem; }
+  .graph-list ul { margin: 0.75rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
+  .graph-list li { display: grid; grid-template-columns: 5.5rem 1fr; gap: 0.15rem 0.75rem; padding: 0.7rem 0; border-bottom: 1px solid var(--border); font-size: 0.9375rem; }
+  .graph-list li[hidden] { display: none; }
+  .graph-list li > a { color: var(--text); text-decoration: none; font-weight: 600; }
+  .graph-list li > a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+  .gl-kind { color: var(--text-3); font-size: 0.8125rem; grid-row: span 2; }
+  .gl-near { grid-column: 2; color: var(--text-3); font-size: 0.8125rem; line-height: 1.7; }
+  .gl-near a { color: var(--text-2); }
+  @media (max-width: 480px) {
+    .graph-list li { grid-template-columns: 1fr; }
+    .gl-kind { grid-row: auto; }
+    .gl-near { grid-column: 1; }
+  }
+</style>
+
+<script>
+  const svg = document.querySelector<SVGSVGElement>('[data-graph]')!;
+  const wrap = document.querySelector<HTMLElement>('[data-graph-wrap]')!;
+  const nodes = new Map([...svg.querySelectorAll<SVGAElement>('.gn')].map((n) => [n.dataset.id!, n]));
+  const lines = [...svg.querySelectorAll<SVGLineElement>('line')];
+  const near = new Map<string, Set<string>>();
+  for (const l of lines)
+    for (const [a, b] of [[l.dataset.a!, l.dataset.b!], [l.dataset.b!, l.dataset.a!]]) near.set(a, (near.get(a) ?? new Set()).add(b));
+  const banner = document.querySelector<HTMLElement>('[data-focus]')!;
+  let centre: string | null = null;
+
+  /** Lights up a page and its neighbours; null shows everything as it is. */
+  const light = (id: string | null) => {
+    svg.classList.toggle('focusing', !!id);
+    for (const [k, n] of nodes) n.classList.toggle('on', !!id && (k === id || !!near.get(id)?.has(k)));
+    for (const l of lines) l.classList.toggle('on', !!id && (l.dataset.a === id || l.dataset.b === id));
+  };
+
+  /** /graph/#fiction/planecrash/1-2 centres on 坠机: a chapter is drawn as its work. */
+  const fromHash = () => {
+    let id = decodeURIComponent(location.hash.slice(1));
+    while (id && !nodes.has(id)) id = id.split('/').slice(0, -1).join('/');
+    nodes.get(centre ?? '')?.classList.remove('center');
+    centre = id || null;
+    banner.hidden = !centre;
+    if (centre) {
+      const n = nodes.get(centre)!;
+      n.classList.add('center');
+      banner.querySelector('[data-focus-name]')!.textContent = n.querySelector('title')!.textContent!.replace(/^[^：]+：/, '');
+      // On a narrow screen the picture scrolls sideways: bring the centre into view.
+      const c = n.querySelector('circle')!;
+      const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+      wrap.scrollLeft = Number(c.getAttribute('cx')) * scale - wrap.clientWidth / 2;
+    }
+    light(centre);
+  };
+  addEventListener('hashchange', fromHash);
+  fromHash();
+
+  for (const [id, n] of nodes) {
+    n.addEventListener('pointerenter', () => light(id));
+    n.addEventListener('pointerleave', () => light(centre));
+    n.addEventListener('focus', () => light(id));
+    n.addEventListener('blur', () => light(centre));
+  }
+  banner.querySelector('[data-focus-clear]')!.addEventListener('click', () => {
+    history.replaceState(null, '', location.pathname);
+    fromHash();
+  });
+  // The list's 「相连」 links centre the picture on that page instead of leaving the page.
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-focus-to]');
+    if (!a) return;
+    e.preventDefault();
+    history.replaceState(null, '', `#${a.dataset.focusTo}`);
+    fromHash();
+    wrap.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+
+  // Kinds on and off: a line goes with either of its ends.
+  const off = new Set<string>();
+  const group = document.querySelector<HTMLElement>('[data-graph-kinds]')!;
+  group.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button[data-kind]');
+    if (!b) return;
+    const k = b.dataset.kind!;
+    if (off.has(k)) off.delete(k);
+    else off.add(k);
+    b.setAttribute('aria-pressed', String(!off.has(k)));
+    const hidden = (id: string) => off.has(nodes.get(id)?.dataset.kind ?? '');
+    for (const [id, n] of nodes) n.classList.toggle('off', hidden(id));
+    for (const l of lines) l.classList.toggle('off', hidden(l.dataset.a!) || hidden(l.dataset.b!));
+    document.querySelectorAll<HTMLElement>('.graph-list li[data-id]').forEach((li) => (li.hidden = hidden(li.dataset.id!)));
+  });
+</script>

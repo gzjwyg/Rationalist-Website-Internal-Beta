@@ -22,6 +22,7 @@ import {
 } from '../read.ts';
 import type { RichContext } from '../rich.ts';
 import { footnoteDefinition } from '../rich.ts';
+import { embedTarget, resolveEmbed, rewriteWikilinks } from '../wiki.ts';
 import type {
   Block,
   Note,
@@ -31,7 +32,7 @@ import type {
 import type { Ctx } from './context.ts';
 import { checkRights, readMeta } from './meta.ts';
 
-function loadNotes(dir: string, blockCount: number, ctx: Ctx): Note[] {
+function loadNotes(dir: string, key: string, blockCount: number, ctx: Ctx): Note[] {
   const p = path.join(dir, 'notes.yaml');
   const data = readYaml(p, ctx.issues);
   if (data === undefined || data === null) return [];
@@ -51,11 +52,15 @@ function loadNotes(dir: string, blockCount: number, ctx: Ctx): Note[] {
     if (Array.isArray(raw.links))
       for (const l of raw.links)
         if (isObj(l) && typeof l.href === 'string') links.push({ href: l.href, title: String(l.title ?? l.href) });
+    // Notes can use 双链 too: 「另见 [[library/noticing-confusion]]」.
+    const problems: { level: 'error' | 'warning'; message: string }[] = [];
+    const html = renderMarkdown(body ?? '', undefined, undefined, { links: ctx.links, problems, wiki: { index: ctx.wiki, self: key, lang: 'zh' } });
+    for (const pr of problems) (pr.level === 'error' ? ctx.issues.error : ctx.issues.warn).call(ctx.issues, where, pr.message);
     notes.push({
       block,
       kind: oneOf(raw, 'kind', ['concept', 'translator'] as const, where, ctx.issues, 'concept'),
       title: str(raw, 'title', where, ctx.issues),
-      html: renderMarkdown(body ?? ''),
+      html,
       links,
     });
   });
@@ -117,6 +122,17 @@ export function loadPiece(
   };
 
   const state: MarkState = { seen: new Set(), used: new Set() };
+  // The paragraph where each glossary term is first marked, for the glossary's 「出现在」 list.
+  const termAt: Record<string, number> = {};
+  // Plain text of a block as readers see it: 双链 as their words, an embed as the quoted paragraph.
+  const textOf = (md: string, lang: 'zh' | 'en') => {
+    const target = embedTarget(md);
+    if (target) {
+      const e = resolveEmbed(target, ctx.wiki, key, lang);
+      return plainText('error' in e ? md : e.markdown);
+    }
+    return plainText(rewriteWikilinks(md, ctx.wiki, key, undefined, lang));
+  };
   const count = Math.max(zhParts.length, enParts.length);
   const blocks: Block[] = [];
   const heads = new Map<number, PostHead>();
@@ -148,18 +164,23 @@ export function loadPiece(
     const zhHead = zh && !def ? parsePostHead(zh) : null;
     const enHead = en && !def ? parsePostHead(en) : null;
     const head = zhHead ?? enHead;
-    const zhText = zh ? plainText(zh) : '';
+    const zhText = zh ? textOf(zh, 'zh') : '';
     if (!def && !head) zhChars += countCjk(zhText);
-    const render = (md: string, h: PostHead | null, matcher: typeof ctx.zh) => {
+    const render = (md: string, h: PostHead | null, matcher: typeof ctx.zh, lang: 'zh' | 'en') => {
       rich.post = h ?? undefined;
+      rich.wiki = { index: ctx.wiki, self: key, lang };
+      const known = state.used.size;
       try { return renderMarkdown(md, h ? undefined : matcher, state, rich); }
-      finally { rich.post = undefined; }
+      finally {
+        rich.post = undefined;
+        for (const id of [...state.used].slice(known)) termAt[id] ??= i + 1;
+      }
     };
-    const zhHtml = zh ? render(zh, zhHead, ctx.zh) : null;
-    const enHtml = en && !same ? render(en, enHead, ctx.en) : null;
+    const zhHtml = zh ? render(zh, zhHead, ctx.zh, 'zh') : null;
+    const enHtml = en && !same ? render(en, enHead, ctx.en, 'en') : null;
     const heading = !def ? (zh ?? en ?? '').match(/^(#{2,4})\s/)?.[1].length : undefined;
     if (head) heads.set(i, head);
-    const enText = en ? plainText(en) : '';
+    const enText = en ? textOf(en, 'en') : '';
     blocks.push({
       id: `p-${i + 1}`,
       n: i + 1,
@@ -203,8 +224,9 @@ export function loadPiece(
     dir,
     meta,
     blocks,
-    notes: loadNotes(dir, blocks.length, ctx),
+    notes: loadNotes(dir, key, blocks.length, ctx),
     terms: [...state.used].sort(),
+    termAt,
     zhChars,
     toc: toc.length >= 3 ? toc : [],
     hasMath: rich.math!.used,
