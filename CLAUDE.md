@@ -28,4 +28,4 @@ python beta.py
 
 按 [README 的检查命令](README.md#接手开发) 运行前端与网关测试。改正文、术语或 Astro 后重新 build，改合成文章再执行 `python scripts/build_sample_archive.py`，重启 beta.py。生成器依赖保留的六份真实节选。《坠机》1.2 第 565 段的 `**旁白**` 是隐藏署名的作者旁白占位，检查器按旁白处理，`check:content` 应当没有警告；出现警告就对照原文处理。具体约定见 [内容格式](docs/CONTENT_FORMAT.md)。
 
-仓库是公开开发副本。提交前检查暂存文件，排除生产清单、完整内容包、真实漫画、私钥、状态库、读者信息和访问日志。真实节选未按 CC0 授权。涉及生产数据迁移时先说明受影响的键、备份和回退办法。更多见 [架构](docs/ARCHITECTURE.md) 和 [接入内容](docs/IMPORT.md)。
+仓库是公开开发副本。提交前检查暂存文件，排除生产清单、完整内容包、真实漫画、私钥、状态库、读者信息和访问日志。真实节选未按 CC0 授权。涉及生产数据迁移时先说明受影响的键、备份和回退办法。更多见 [架构](docs/ARCHITECTURE.md) 和 [接入内容](docs/IMPORT.md)；后端的改造方向和分阶段计划见 [后端计划](docs/BACKEND_PLAN.md)。

@@ -36,7 +36,7 @@ flowchart LR
 | 站内搜索 | `site/src/scripts/search.ts`、`palette.ts`、`site/src/pages/search.astro` | Pagefind 全文索引加术语表。页首搜索框、`/` 或 ⌘K / Ctrl+K 打开搜索面板，最近搜索存在浏览器里；内测站的 `/search/` 由网关的译稿筛查接管，面板照常可用 |
 | 网站更新 | `site/src/data/changelog.yaml`、`roadmap.yaml`、`site/src/lib/updates.ts` | 更新日志与路线图的手写数据，构建时校验；最新发布由各篇的 `published` / `updated` 自动生成 |
 | 头像 | `site/src/lib/content/media.ts`、`site/src/pages/media/avatars/[file].ts` | 帖头头像按图片内容的 SHA-256 前 16 位发布到 `/media/avatars/`，各章的同一张图共用一个地址。有 sharp 时缩成 160 px（空帖 320 px）的 WebP，SVG 和 GIF 原样发布。地址随图片内容变化，可长期缓存 |
-| 编译产物 | `site/dist/` | HTML、带指纹的资源、链接预览数据和搜索索引；可从源码重建 |
+| 编译产物 | `site/dist/` | HTML、带指纹的资源、链接预览数据、各页段落指纹（`/data/anchors.json`，供后端重新定位反馈）和搜索索引；可从源码重建 |
 | 译稿包 | `samples/archive/`、`gateway/server.py` 的 `Archive` | 校验清单和每份阅读页的 SHA-256，将同一文章的不同译本关联起来 |
 | 组内协作 | `gateway/panel.py`、`team_pages.py`、`team.js` | 昵称、圈内外身份、筛查备注、文章与术语评分、建议收件箱和 CSV 导出 |
 | 校对 | `gateway/proofreading.py`、`proofreading.js` | 绑定正文版本的逐句改稿与投票，以及读者一键标记的问题 |
@@ -81,4 +81,4 @@ flowchart LR
 
 阅读前端只包含已经完成的阅读功能。问答、训练与考核、共享账户、评论、翻译请求等尚未完成的界面已从前端移除，仍打算做的列在路线图（`site/src/data/roadmap.yaml`）；`api/` 下的接口契约保留，供以后对接主站服务。此内测网关运行 `/review/*` 和静态阅读服务。本仓库运行无需模型密钥。单独开发阅读前端可以在 `site/` 运行 `npm run dev`，完整筛选流程用 `beta.py`。
 
-对自建实例使用 HTTPS 时，将 `BETA_ORIGIN` 设为浏览器实际访问的域名再构建 Compose，Caddy 将请求转发至本机端口。状态卷保存 SQLite、入口摘要和会话签名材料。源码、内容和状态的生命周期相互独立。[Caddy 示例](../deploy/Caddyfile.example) 与[网关防护及备份](../ops/README.md)说明了代理边界、限流和恢复步骤。
+对自建实例使用 HTTPS 时，将 `BETA_ORIGIN` 设为浏览器实际访问的域名再构建 Compose，Caddy 将请求转发至本机端口。状态卷保存 SQLite、入口摘要和会话签名材料。源码、内容和状态的生命周期相互独立。[Caddy 示例](../deploy/Caddyfile.example) 与[网关防护及备份](../ops/README.md)说明了代理边界、限流和恢复步骤。后端的问题清单、目标框架和分阶段迁移计划见 [后端计划](BACKEND_PLAN.md)。

@@ -264,7 +264,7 @@ export function markPosts(blocks: Block[], heads: Map<number, PostHead>, dir: st
 }
 
 /** First 10 hex digits of SHA-256 over the plain text with whitespace collapsed. The backend
- *  re-anchors comments by matching these (published at /data/anchors.json). */
+ *  re-anchors feedback by matching these (published at /data/anchors.json). */
 export function fingerprint(text: string): string {
   return createHash('sha256').update(text.replace(/\s+/g, ' ').trim()).digest('hex').slice(0, 10);
 }
