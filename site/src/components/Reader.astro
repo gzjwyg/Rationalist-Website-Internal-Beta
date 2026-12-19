@@ -3,8 +3,10 @@
 import '../styles/reader.css';
 import Backlinks from './Backlinks.astro';
 import Badges from './Badges.astro';
+import NextSteps from './NextSteps.astro';
 import ReadingBlocks from './ReadingBlocks.astro';
 import type { Piece, SiteData } from '../lib/content/types.ts';
+import { nextSteps } from '../lib/content/next.ts';
 import { formatTime } from '../lib/content/blocks.ts';
 import { formatDate, hostOf, minutesLabel, names, readingMinutes, textEm } from '../lib/ui.ts';
 import { SITE } from '../config.ts';
@@ -19,14 +21,12 @@ interface Props {
   piece: Piece;
   data: SiteData;
   crumbs: Link[];
-  prev?: Link;
-  next?: Link;
   /** Fiction: the work's slug, so finishing a chapter ticks it in the table of contents. */
   work?: { slug: string };
   searchType: string;
 }
 
-const { piece, data, crumbs, prev, next, work, searchType } = Astro.props;
+const { piece, data, crumbs, work, searchType } = Astro.props;
 const { meta } = piece;
 // The strip names the work too: 「坠机 · 1.2」 says more than 「1.2」 alone.
 const owner = piece.kind === 'article' ? undefined : crumbs[1]?.label;
@@ -88,7 +88,7 @@ const inSite = (href: string) => /^\/(?!\/)/.test(href);
   data-url={piece.url}
   data-key={piece.key}
   data-min={piece.zhChars > 0 ? readingMinutes(piece) : undefined}
-  data-title={meta.title}
+  data-title={stripTitle}
   data-title-en={meta.title_en}
   data-kind={piece.kind}
   data-total={piece.blocks.length}
@@ -205,7 +205,7 @@ const inSite = (href: string) => /^\/(?!\/)/.test(href);
       )
     }
     {sections.map(blocks => (
-    <ReadingBlocks transcript={transcript} title={transcript ? partTitle(blocks) : ''} start={transcript ? blocks.find(b => b.start !== undefined)?.start : undefined}>
+    <ReadingBlocks transcript={transcript} open={transcript && sections.length === 1} title={transcript ? partTitle(blocks) : ''} start={transcript ? blocks.find(b => b.start !== undefined)?.start : undefined}>
       {
         blocks.map((b) => (
           <div class:list={['blk', { 'no-en': hasEn && !b.enHtml, 'is-fig': b.fig, 'is-head': b.heading, 'is-post': b.post, 'is-narration': b.post?.narration, 'is-empty-post': b.post?.empty }]} id={b.id} data-fp={b.fp} data-start={b.start} style={est(b)}>
@@ -260,29 +260,8 @@ const inSite = (href: string) => /^\/(?!\/)/.test(href);
 
     <footer class="piece-foot" data-pagefind-ignore>
       <slot name="after" />
+      <NextSteps steps={nextSteps(piece, data)} />
       <Backlinks list={backlinks} graphKey={piece.key} />
-      {
-        (prev || next) && (
-          <nav class="pager" aria-label="翻页">
-            {prev ? (
-              <a href={prev.href} rel="prev" data-prev>
-                <small>← 上一{piece.kind === 'chapter' ? '章' : '篇'}</small>
-                {prev.label}
-              </a>
-            ) : (
-              <span />
-            )}
-            {next ? (
-              <a href={next.href} rel="next" class="next" data-next>
-                <small>下一{piece.kind === 'chapter' ? '章' : '篇'} →</small>
-                {next.label}
-              </a>
-            ) : (
-              <span />
-            )}
-          </nav>
-        )
-      }
       <details class="source" data-print-open>
         <summary>来源与版权</summary>
         <dl>

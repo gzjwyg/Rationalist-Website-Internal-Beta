@@ -39,6 +39,8 @@ export interface RecentItem {
   total: number;
   at: number;
   pos?: number;
+  /** The chapter or episode after this one, so 继续阅读 can offer it once this one is finished. */
+  next?: { url: string; title: string };
 }
 
 export function getProgress(url: string): Progress | null {

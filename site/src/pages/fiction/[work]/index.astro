@@ -2,8 +2,10 @@
 import Base from '../../../layouts/Base.astro';
 import Backlinks from '../../../components/Backlinks.astro';
 import { getSiteData } from '../../../lib/content/load/index.ts';
-import { STATUS_LABEL, charCount, names } from '../../../lib/ui.ts';
+import { STATUS_HELP, STATUS_LABEL, charCount, minutesLabel, names, readingMinutes } from '../../../lib/ui.ts';
 import { LENGTH_LABEL } from '../../../lib/content/shelves.ts';
+import { tocGroups } from '../../../lib/content/chapters.ts';
+import { chapterUnit } from '../../../lib/content/next.ts';
 
 export function getStaticPaths() {
   return getSiteData().works.map((w) => ({ params: { work: w.slug } }));
@@ -16,9 +18,15 @@ const translators = [...new Map(work.chapters.flatMap((c) => c.meta.translators)
 // A long chapter may be split into 1.1, 1.2, ... reading pages; those still count as one chapter.
 const translated = new Set(work.chapters.map((c) => Math.floor(c.meta.number ?? 0))).size;
 const countLabel = work.chapters.length === translated ? `已译 ${translated} 章` : `已译 ${translated} 章（${work.chapters.length} 节）`;
+const groups = tocGroups(work.chapters);
+// One translation status for the whole work is said once, in the header; a status per row only
+// when chapters differ.
+const statuses = new Set(work.chapters.map((c) => c.meta.status));
+const oneStatus = statuses.size === 1 ? work.chapters[0]?.meta.status : undefined;
 ---
 
 <Base title={meta.title} description={meta.description ?? `${meta.title} 中文译本`}>
+  <link slot="head" rel="alternate" type="application/rss+xml" title={`${meta.title} 更新`} href={`${work.url}rss.xml`} />
   <div class="narrow">
     <header class="page-head work-head" data-pagefind-body data-pagefind-filter="类型:小说">
       <nav class="crumbs" aria-label="位置" data-pagefind-ignore><a href="/fiction/">小说</a> / <a href={`/fiction/?length=${meta.length}`}>{LENGTH_LABEL[meta.length]}</a></nav>
@@ -29,28 +37,49 @@ const countLabel = work.chapters.length === translated ? `已译 ${translated} �
         {meta.author && <span>{meta.author}</span>}
         {translators.length > 0 && <span>翻译 {names(translators)}</span>}
         <span>{countLabel} · {charCount(work.chapters.reduce((n, c) => n + c.zhChars, 0))} · {meta.status === 'complete' ? '原作已完结' : '原作连载中'}</span>
+        {oneStatus && <span class={`badge ${oneStatus}`} title={STATUS_HELP[oneStatus]}>{STATUS_LABEL[oneStatus]}</span>}
       </p>
-      {work.chapters[0] && <p class="work-go" data-pagefind-ignore><a class="btn primary" href={work.chapters[0].url} data-continue>从第一章开始</a></p>}
+      {
+        work.chapters[0] && (
+          <p class="work-go" data-pagefind-ignore>
+            <a class="btn primary" href={work.chapters[0].url} data-continue>从第一章开始</a>
+            {meta.status === 'ongoing' && <a class="work-feed" href={`${work.url}rss.xml`} title="用 RSS 阅读器订阅本作的新章节">订阅更新（RSS）</a>}
+          </p>
+        )
+      }
     </header>
 
-    <section aria-label="目录">
-      <ol class="list" data-chapters={work.slug}>
-        {
-          work.chapters.map((c) => (
-            <li>
-              <a class="list-row" href={c.url} data-ch={c.meta.number}>
-                <span class="num">{Number.isInteger(c.meta.number) ? c.meta.number : ''}</span>
-                <span class="t">
-                  {c.meta.title}
-                  {c.meta.title_en && <small lang="en">{c.meta.title_en}</small>}
-                </span>
-                <span class="done" data-done hidden>已读</span>
-                <span class={`badge ${c.meta.status}`}>{STATUS_LABEL[c.meta.status]}</span>
-              </a>
-            </li>
-          ))
-        }
-      </ol>
+    <section class="toc" aria-label="目录" data-chapters={work.slug}>
+      {
+        groups.map((g) => (
+          <Fragment>
+            {g.title && (
+              <h2 class="toc-head">
+                {g.title}
+                <small>{g.total ? `已译 ${g.rows.length} / ${g.total} 节` : `${g.rows.length} 节`}</small>
+              </h2>
+            )}
+            <ol class="list">
+              {g.rows.map((r) => (
+                <li>
+                  <a class="list-row" href={r.piece.url} data-ch={r.piece.meta.number} data-label={`第 ${r.num} ${chapterUnit(r.piece)}`}>
+                    <span class="num">{r.num}</span>
+                    <span class="t">
+                      {r.title}
+                      {r.en && <small lang="en">{r.en}</small>}
+                    </span>
+                    <span class="toc-side">
+                      <span class="toc-state" data-done hidden />
+                      <span class="toc-time">{minutesLabel(readingMinutes(r.piece))}</span>
+                    </span>
+                    {!oneStatus && <span class={`badge ${r.piece.meta.status}`}>{STATUS_LABEL[r.piece.meta.status]}</span>}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </Fragment>
+        ))
+      }
     </section>
     <Backlinks list={data.backlinks.get(work.url) ?? []} graphKey={`fiction/${work.slug}`} heading="链接到本作" />
   </div>
@@ -61,26 +90,59 @@ const countLabel = work.chapters.length === translated ? `已译 ${translated} �
   .work-desc { margin-top: 1rem; font: 1.0625rem/1.8 var(--font-display); }
   .work-by { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; margin-top: 1rem; font-size: 0.875rem; color: var(--text-3); }
   .work-by span + span::before { content: '·'; margin-right: 0.75rem; }
-  .work-go { margin-top: 1.5rem; }
+  .work-go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-top: 1.5rem; }
+  .work-feed { color: var(--text-2); font-size: 0.875rem; }
+  .work-by .badge { align-self: center; }
+  .work-by span + span.badge::before { content: none; }
+  /* 目录: a split chapter's name over its sections. */
+  .toc { margin-top: 1.5rem; }
+  .toc-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; margin: 1.75rem 0 0.5rem; font: 600 1rem/1.5 var(--font-display); font-synthesis-weight: none; }
+  .toc-head:first-child { margin-top: 0; }
+  .toc-head small { color: var(--text-3); font: 0.8125rem/1.5 var(--font-sans); font-variant-numeric: tabular-nums; }
+  /* Number, title, then state and time on the right: one line on a phone too. */
+  .toc .list-row { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto auto; column-gap: 0.75rem; align-items: baseline; }
+  .toc .list-row > .badge { grid-column: auto; }
+  .toc .num { min-width: 0; }
+  .toc .t { flex: none; }
+  .toc .list-row .num ~ .t + * { margin-left: 0; }
+  .toc-side { display: flex; gap: 0.75rem; justify-content: flex-end; }
+  .toc-time { color: var(--text-3); font-size: 0.8125rem; white-space: nowrap; }
+  .toc-state { color: var(--accent); font-size: 0.8125rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .toc-state.read { color: var(--text-3); }
 </style>
 
 <script>
   import { getProgress, readChapters } from '../../../scripts/store.ts';
-  const list = document.querySelector<HTMLElement>('[data-chapters]');
-  if (list) {
-    const read = readChapters(list.dataset.chapters!);
-    const rows = [...list.querySelectorAll<HTMLAnchorElement>('[data-ch]')];
-    rows.forEach((a) => {
-      if (read.has(Number(a.dataset.ch))) a.querySelector<HTMLElement>('[data-done]')!.hidden = false;
-    });
-    // "Continue": the first chapter that is started but unfinished, else the first unread one.
+  const toc = document.querySelector<HTMLElement>('[data-chapters]');
+  if (toc) {
+    const read = readChapters(toc.dataset.chapters!);
+    const rows = [...toc.querySelectorAll<HTMLAnchorElement>('[data-ch]')];
+    const pct = (a: HTMLAnchorElement) => {
+      const p = getProgress(new URL(a.href).pathname);
+      return p && p.total ? Math.round((p.block / p.total) * 100) : 0;
+    };
+    // Each row: 已读 when finished, 读到 N% when started.
+    for (const a of rows) {
+      const state = a.querySelector<HTMLElement>('[data-done]')!;
+      if (read.has(Number(a.dataset.ch))) {
+        state.textContent = '已读';
+        state.classList.add('read');
+        state.hidden = false;
+      } else if (pct(a) > 0) {
+        state.textContent = `读到 ${pct(a)}%`;
+        state.hidden = false;
+      }
+    }
+    // "Continue": the first chapter started but unfinished, else the first unread one after a read one.
     const btn = document.querySelector<HTMLAnchorElement>('[data-continue]');
-    const started = rows.find((a) => !read.has(Number(a.dataset.ch)) && getProgress(new URL(a.href).pathname));
+    const started = rows.find((a) => !read.has(Number(a.dataset.ch)) && pct(a) > 0);
     const unread = rows.find((a) => !read.has(Number(a.dataset.ch)));
     const target = started ?? (read.size ? unread : undefined);
     if (btn && target) {
       btn.href = target.href;
-      btn.textContent = `继续阅读：第 ${target.dataset.ch} 章`;
+      btn.textContent = started ? `继续阅读：${target.dataset.label}` : `接着读：${target.dataset.label}`;
+    } else if (btn && read.size && !unread) {
+      btn.textContent = '已读完 · 从头重读';
     }
   }
 </script>

@@ -1,10 +1,10 @@
 ---
 import { formatTime } from '../lib/content/blocks.ts';
-interface Props { transcript: boolean; title: string; start?: number }
-const {transcript, title, start} = Astro.props;
+interface Props { transcript: boolean; title: string; start?: number; open?: boolean }
+const {transcript, title, start, open} = Astro.props;
 ---
 {transcript ? (
-  <details class="transcript-part" data-transcript-part>
+  <details class="transcript-part" data-transcript-part open={open}>
     <summary>{start !== undefined && <time>{formatTime(start)}</time>}<span data-part-title>{title}</span></summary>
     <div class="blocks"><slot /></div>
   </details>

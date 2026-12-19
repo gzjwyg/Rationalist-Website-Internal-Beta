@@ -1,0 +1,135 @@
+---
+// 读完之后: the end of a reading page offers one obvious next step as a card, then quieter ones
+// (the previous chapter, the table of contents, the reading guide, related articles). The data is
+// lib/content/next.ts. → and ← (scripts/reader/keys.ts) follow [data-next] and [data-prev].
+import type { NextSteps } from '../lib/content/next.ts';
+import { SITE } from '../config.ts';
+
+interface Props {
+  steps: NextSteps;
+}
+const { steps } = Astro.props;
+const { primary, prev, up, guides, caughtUp, related } = steps;
+// The guide the card belongs to (or, with no next step anywhere, the first one) leads, with its
+// progress track; any other guide that includes this page gets one line.
+const lead = guides.find((g) => g.next && g.next === primary) ?? (primary ? undefined : guides[0]);
+const others = guides.filter((g) => g !== lead);
+// Nothing to offer but the newcomer's introduction: the section shows only when that does.
+const empty = !(primary || prev || up || guides.length || caughtUp || related.length);
+---
+
+<section class="next-steps" aria-labelledby="h-next" data-empty={empty || undefined} data-pagefind-ignore>
+  <h2 id="h-next">接下来</h2>
+  {caughtUp && (
+    <p class="ns-note">
+      已读到《{caughtUp.work}》目前译出的最后一{caughtUp.unit}。{!caughtUp.complete && <>原作仍在连载，新译的章节会出现在<a href="/updates/">最新发布</a>，也可以<a href={caughtUp.feed}>用 RSS 订阅本作</a>。</>}
+    </p>
+  )}
+  {lead && (
+    <div class="ns-guide">
+      <p class="ns-guide-head">
+        <a href={lead.url}>阅读指南 · {lead.title}</a>
+        <span>{lead.next ? `第 ${lead.at} / ${lead.total} 篇` : '最后一篇'}</span>
+      </p>
+      <ol class="ns-track" aria-hidden="true">
+        {Array.from({ length: lead.total }, (_, k) => (
+          <li class:list={{ on: k < lead.at }} />
+        ))}
+      </ol>
+      {!lead.next && <p class="ns-note">你走完了这条路线。<a href="/guides/">看看别的路线</a></p>}
+    </div>
+  )}
+  {primary && (
+    <a
+      class="ns-card"
+      href={primary.href}
+      rel={primary.external ? 'noopener' : primary.label.startsWith('下一') ? 'next' : undefined}
+      target={primary.external ? '_blank' : undefined}
+      data-next={primary.external ? undefined : ''}
+      data-name={primary.name}
+    >
+      <span class="ns-label">{primary.label} {primary.external ? '↗' : '→'}</span>
+      <span class="ns-title">{primary.title}</span>
+      {primary.sub && <span class="ns-sub">{primary.sub}</span>}
+      {primary.meta && <span class="ns-meta">{primary.meta}</span>}
+    </a>
+  )}
+  {others.length > 0 && (
+    <ul class="ns-also">
+      {others.map((g) => (
+        <li>
+          也在<a href={g.url}>阅读指南 · {g.title}</a>（第 {g.at} / {g.total} 篇）
+          {g.next ? <>，下一篇：<a href={g.next.href} target={g.next.external ? '_blank' : undefined} rel={g.next.external ? 'noopener' : undefined}>{g.next.title}</a></> : '，是最后一篇'}
+        </li>
+      ))}
+    </ul>
+  )}
+  {(prev || up) && (
+    <p class="ns-aside">
+      {prev && (
+        <a href={prev.href} rel="prev" data-prev>
+          ← {prev.label}<span class="ns-aside-title">{prev.title}</span>
+        </a>
+      )}
+      {up && <a href={up.href}>{up.label}</a>}
+    </p>
+  )}
+  <p class="ns-intro" data-newcomer hidden>
+    第一次来？{SITE.name}翻译理性主义与 AI 安全的文章、小说和播客，每篇标明翻译和校对到了哪一步。不知道读什么，可以从<a href="/guides/">一条阅读路线</a>开始，或者看看<a href="/about/">关于本站</a>。
+  </p>
+  {related.length > 0 && (
+    <div class="ns-related">
+      <h3>相关文章</h3>
+      <ul>
+        {related.map((r) => (
+          <li>
+            <a href={r.href}>{r.title}</a>
+            {r.sub && <p>{r.sub}</p>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+</section>
+
+<style>
+  .next-steps[data-empty]:has([data-newcomer][hidden]) { display: none; }
+  .next-steps { padding: 1.5rem 0 1.5rem; border-bottom: 1px solid var(--border); font-size: 0.9375rem; }
+  .next-steps h2 { margin: 0 0 1rem; font: 600 0.8125rem/1.4 var(--font-sans); color: var(--text-3); letter-spacing: 0.04em; }
+  /* The guide this page is on: its name, where the reader is, and one segment per stop. */
+  .ns-guide { margin-bottom: 1rem; }
+  .ns-guide .ns-note { margin: 0.6rem 0 0; }
+  .ns-guide-head { display: flex; justify-content: space-between; gap: 1rem; margin: 0; font-size: 0.875rem; }
+  .ns-guide-head a { color: var(--text); font-weight: 600; text-decoration: none; }
+  .ns-guide-head a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+  .ns-guide-head span { color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ns-track { display: flex; gap: 4px; list-style: none; margin: 0.5rem 0 0; padding: 0; }
+  .ns-track li { flex: 1; height: 4px; border-radius: 2px; background: var(--border); }
+  .ns-track li.on { background: var(--accent); }
+  .ns-note { margin: 0 0 1rem; color: var(--text-2); font-size: 0.875rem; line-height: 1.7; }
+  /* The one step: a whole-card target, as the pager cards were. */
+  .ns-card { display: grid; gap: 0.2rem; padding: 0.9rem 1.1rem 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elev); color: var(--text); text-decoration: none; transition: border-color 0.15s; }
+  .ns-card:hover { border-color: var(--accent); }
+  .ns-card:hover .ns-title { color: var(--accent); }
+  .ns-label { color: var(--accent); font-size: 0.8125rem; font-weight: 600; }
+  .ns-title { font: 600 1.125rem/1.45 var(--font-display); font-synthesis-weight: none; transition: color 0.15s; }
+  .ns-sub { color: var(--text-2); font-size: 0.875rem; line-height: 1.6; }
+  .ns-meta { color: var(--text-3); font-size: 0.8125rem; }
+  .ns-also { list-style: none; margin: 0.85rem 0 0; padding: 0; color: var(--text-3); font-size: 0.875rem; line-height: 1.7; }
+  .ns-also a { color: var(--text-2); }
+  .ns-also a:hover { color: var(--text); }
+  .ns-aside { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.25rem; margin: 0.85rem 0 0; font-size: 0.875rem; }
+  .ns-aside a { color: var(--text-2); text-decoration: none; }
+  .ns-aside a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 0.2em; }
+  .ns-aside-title { margin-left: 0.4rem; color: var(--text-3); }
+  .ns-intro { margin: 1.1rem 0 0; padding: 0.75rem 0.9rem; border-radius: 10px; background: var(--bg-soft); color: var(--text-2); font-size: 0.875rem; line-height: 1.7; }
+  .ns-related { margin-top: 1.25rem; }
+  .ns-related h3 { margin: 0 0 0.35rem; font-size: 0.8125rem; font-weight: 600; color: var(--text-3); }
+  .ns-related ul { list-style: none; margin: 0; padding: 0; }
+  .ns-related li { padding: 0.55rem 0; border-top: 1px solid var(--border); }
+  .ns-related li:first-child { border-top: 0; }
+  .ns-related a { color: var(--text); font: 600 1rem/1.5 var(--font-display); font-synthesis-weight: none; text-decoration: none; }
+  .ns-related a:hover { color: var(--accent); }
+  .ns-related p { margin: 0.15rem 0 0; color: var(--text-3); font-size: 0.8125rem; line-height: 1.6; }
+  @media print { .next-steps { display: none; } }
+</style>

@@ -335,18 +335,6 @@
 .piece-foot dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 1rem; margin: 0.75rem 0 0.25rem; }
 .piece-foot dt { color: var(--text-3); }
 .piece-foot dd { margin: 0; }
-/* Previous / next as two cards, the way VitePress and Starlight end a page: the whole card is the
-   target, which matters on a phone. One column there. */
-.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; padding: 1rem 0 1.25rem; border-bottom: 1px solid var(--border); }
-.pager a { display: block; padding: 0.7rem 1rem 0.8rem; border: 1px solid var(--border); border-radius: 10px; text-decoration: none; color: var(--text); font-family: var(--font-display); font-size: 1.0625rem; line-height: 1.45; transition: border-color 0.15s, color 0.15s; }
-.pager a:hover { border-color: var(--accent); color: var(--accent); }
-.pager a small { display: block; margin-bottom: 0.2rem; color: var(--text-3); font: 0.8125rem var(--font-sans); }
-.pager .next { text-align: right; grid-column: 2; }
-@media (max-width: 560px) {
-  .pager { grid-template-columns: 1fr; }
-  .pager > span:empty { display: none; }
-  .pager .next { grid-column: auto; }
-}
 .piece-end { margin: 1.25rem 0 0; color: var(--text-3); font-size: 0.8125rem; }
 
 .resume {

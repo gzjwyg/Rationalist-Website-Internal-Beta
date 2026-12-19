@@ -50,6 +50,8 @@ const sections: { href: string; title: string; count: string; note: string; shel
   { href: '/glossary/', title: '术语表', count: `${data.glossary.length} 个词条`, note: '全站统一的译法' },
 ];
 const release = CHANGELOG[0];
+// 从哪里开始: the reading guides, each opened by the reason a reader would pick it (「我想更清晰地思考」).
+const guides = [...data.guides].sort((a, b) => a.order - b.order).slice(0, 3);
 ---
 
 <Base>
@@ -57,10 +59,6 @@ const release = CHANGELOG[0];
     <header class="home-intro">
       <h1 class="display">{SITE.tagline}</h1>
       <p>准确的中文译文，随时可以对照英文原文；每篇都标明经过了哪些翻译和校对步骤。</p>
-      <p class="home-go">
-        <a class="btn primary" href="/guides/">从阅读指南开始</a>
-        <a class="btn" href="/library/">浏览文库</a>
-      </p>
     </header>
 
     <section class="section" data-continue hidden aria-labelledby="h-continue">
@@ -69,6 +67,31 @@ const release = CHANGELOG[0];
       </div>
       <ol class="list" data-continue-list></ol>
     </section>
+
+    {
+      guides.length > 0 && (
+        <section class="section" aria-labelledby="h-paths">
+          <div class="section-head">
+            <h2 class="section-title" id="h-paths">从哪里开始</h2>
+            <a href="/guides/">阅读指南 →</a>
+          </div>
+          <ul class="paths">
+            {guides.map((g) => (
+              <li>
+                <a class="path" href={g.url} data-guide={g.slug} data-refs={g.items.map((i) => i.url).join('|')}>
+                  <span class="path-why">{g.motivation}</span>
+                  <span class="path-title">{g.title}</span>
+                  {g.summary && <span class="path-sum">{g.summary}</span>}
+                  <span class="path-meta">
+                    {g.items.length} 篇<span data-guide-progress hidden />
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
 
     {
       latest.length > 0 && (
@@ -157,7 +180,16 @@ const release = CHANGELOG[0];
   .home-intro { padding: 3.5rem 0 0.5rem; }
   .home-intro h1 { margin: 0; font-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.125rem); line-height: 1.35; letter-spacing: 0.01em; }
   .home-intro > p { margin: 0.85rem 0 0; max-width: 34rem; color: var(--text-2); font-size: 1.0625rem; line-height: 1.75; }
-  .home-intro .home-go { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.5rem; }
+  /* 从哪里开始: one card per reading guide, three across on a wide screen. */
+  .paths { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem; margin: 0; padding: 0; }
+  .path { display: flex; flex-direction: column; gap: 0.3rem; height: 100%; padding: 1rem 1.1rem 1.05rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elev); color: var(--text); text-decoration: none; transition: border-color 0.15s; }
+  .path:hover { border-color: var(--accent); }
+  .path:hover .path-title { color: var(--accent); }
+  .path-why { color: var(--text-3); font-size: 0.8125rem; }
+  .path-title { font: 600 1.125rem/1.45 var(--font-display); font-synthesis-weight: none; transition: color 0.15s; }
+  .path-sum { color: var(--text-2); font-size: 0.875rem; line-height: 1.65; }
+  .path-meta { margin-top: auto; padding-top: 0.35rem; color: var(--text-3); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+  .path-meta span::before { content: '·'; margin: 0 0.5rem; }
   /* 分区: one row per section, its shelves underneath. */
   .home-sections { list-style: none; margin: 0; padding: 0; }
   .home-sections > li { padding: 0.95rem 0; border-bottom: 1px solid var(--border); }
@@ -195,6 +227,12 @@ const release = CHANGELOG[0];
   .home-log time { font-variant-numeric: tabular-nums; margin-right: 0.25rem; }
   @media (max-width: 480px) {
     .home-intro { padding-top: 2.25rem; }
+    /* One compact row per guide: the reason above, the title and its count on one line. */
+    .paths { gap: 0.5rem; }
+    .path { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 0.75rem; row-gap: 0.1rem; padding: 0.75rem 1rem; }
+    .path-why { grid-column: 1 / -1; }
+    .path-sum { display: none; }
+    .path-meta { margin: 0; padding: 0; }
     .home-sec { grid-template-columns: 1fr auto; }
     .home-sec-note { grid-column: 1 / -1; grid-row: 2; }
     .home-shelves { margin-left: 0; }
@@ -202,23 +240,46 @@ const release = CHANGELOG[0];
 </style>
 
 <script>
-  import { escapeHtml, load } from '../scripts/store.ts';
+  import { escapeHtml, isRead, load } from '../scripts/store.ts';
   import type { RecentItem } from '../scripts/store.ts';
 
-  // Pieces started on this device and not yet finished (scripts/reader/progress.ts records them).
-  const items = load<RecentItem[]>('recent', [])
-    .filter((r) => r.total > 0 && r.block < Math.ceil(r.total * 0.9))
-    .slice(0, 3);
-  const box = document.querySelector<HTMLElement>('[data-continue]');
+  // 继续阅读: pieces started on this device and not finished (scripts/reader/progress.ts records
+  // them), and, after a finished chapter or episode, the one that follows it. One row per work.
   const KIND: Record<string, string> = { article: '文章', chapter: '小说', episode: '播客' };
-  if (box && items.length) {
-    box.hidden = false;
-    box.querySelector('[data-continue-list]')!.innerHTML = items
-      .map((r) => {
-        const pct = Math.round((r.block / r.total) * 100);
-        const kind = KIND[r.kind] ? `${KIND[r.kind]} · ` : '';
-        return `<li><a class="list-row" href="${escapeHtml(r.url)}#p-${r.pos ?? r.block}"><span class="t">${escapeHtml(r.title)}<small>${kind}已读 ${pct}%</small></span><span class="done">继续 →</span></a></li>`;
-      })
-      .join('');
+  const recent = load<RecentItem[]>('recent', []);
+  const seen = new Set(recent.map((r) => r.url));
+  const groups = new Set<string>();
+  const rows: string[] = [];
+  for (const r of recent) {
+    if (rows.length === 3 || !r.total) continue;
+    // A work's or a show's pages share their first two path segments: /fiction/planecrash/.
+    const group = r.kind === 'article' ? r.url : r.url.split('/').slice(0, 3).join('/');
+    if (groups.has(group)) continue;
+    const kind = KIND[r.kind] ? `${KIND[r.kind]} · ` : '';
+    if (r.block < Math.ceil(r.total * 0.9)) {
+      groups.add(group);
+      const pct = Math.round((r.block / r.total) * 100);
+      rows.push(`<li><a class="list-row" href="${escapeHtml(r.url)}#p-${r.pos ?? r.block}"><span class="t">${escapeHtml(r.title)}<small>${kind}已读 ${pct}%</small></span><span class="done">继续 →</span></a></li>`);
+    } else if (r.next && !seen.has(r.next.url) && !isRead(r.next.url)) {
+      groups.add(group);
+      rows.push(`<li><a class="list-row" href="${escapeHtml(r.next.url)}"><span class="t">${escapeHtml(r.next.title)}<small>${kind}读完了 ${escapeHtml(r.title)}</small></span><span class="done">接着读 →</span></a></li>`);
+    } else groups.add(group);
   }
+  const box = document.querySelector<HTMLElement>('[data-continue]');
+  if (box && rows.length) {
+    box.hidden = false;
+    box.querySelector('[data-continue-list]')!.innerHTML = rows.join('');
+  }
+
+  // Each reading guide's progress, as on /guides/: ticked by hand or read to the end.
+  document.querySelectorAll<HTMLElement>('[data-guide]').forEach((card) => {
+    const urls = card.dataset.refs!.split('|').filter(Boolean);
+    const ticked = new Set(load<string[]>(`guide:${card.dataset.guide}`, []));
+    const done = urls.filter((u) => ticked.has(u) || isRead(u)).length;
+    const out = card.querySelector<HTMLElement>('[data-guide-progress]');
+    if (done && out) {
+      out.textContent = done === urls.length ? '已读完' : `已读 ${done}`;
+      out.hidden = false;
+    }
+  });
 </script>

@@ -22,7 +22,7 @@ function stepSize(by: number) {
 const MOD = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl';
 const KEYS: [string, string[][]][] = [
   ['全站', [['?', '显示这份说明'], ['/', '搜索'], [`${MOD} K`, '搜索（正在输入时也可用）'], ['+ -', '字号 大一号 / 小一号']]],
-  ['阅读页', [['M', '切换 中文 / 对照 / 英文'], ['← →', '上一章 / 下一章'], ['Esc', '关闭弹出的菜单和窗口']]],
+  ['阅读页', [['M', '切换 中文 / 对照 / 英文'], ['← →', '上一章 / 下一章（文章：路线下一篇）'], ['Esc', '关闭弹出的菜单和窗口']]],
 ];
 
 function typing(t: EventTarget | null) {

@@ -1,4 +1,5 @@
-import { getProgress, markChapterRead, setProgress } from '../store.ts';
+import { getProgress, load, markChapterRead, setProgress } from '../store.ts';
+import type { RecentItem } from '../store.ts';
 import { minutesLabel } from '../../lib/ui.ts';
 
 import type { ReaderContext } from './context.ts';
@@ -17,6 +18,9 @@ export function init(ctx: ReaderContext) {
   window.addEventListener('scroll', () => (moved = true), { once: true, passive: true });
   let dirty = false;
   let chapterMarked = false;
+  // The next chapter or episode (components/NextSteps.astro), kept with this page in 继续阅读.
+  const nextCard = document.querySelector<HTMLAnchorElement>('.ns-card[rel="next"]');
+  const next = nextCard?.dataset.name ? { url: new URL(nextCard.href).pathname, title: nextCard.dataset.name } : undefined;
 
   const commit = () => {
     sample();
@@ -27,7 +31,7 @@ export function init(ctx: ReaderContext) {
     }
     if (!dirty) return;
     dirty = false;
-    setProgress(url, { block: furthest, total, at: Date.now(), pos }, { url, title, kind: d.kind! });
+    setProgress(url, { block: furthest, total, at: Date.now(), pos }, { url, title, kind: d.kind!, next });
     if (!chapterMarked && d.work && d.chapter && furthest >= Math.ceil(total * 0.9)) {
       chapterMarked = true;
       markChapterRead(d.work, Number(d.chapter));
@@ -104,6 +108,13 @@ export function init(ctx: ReaderContext) {
   sizes.observe(document.body);
   window.addEventListener('resize', measure);
   measure();
+
+  // Someone who has read nothing else here (most often arriving from a shared link) is told what the
+  // site is at the end of the page (components/NextSteps.astro).
+  if (!load<RecentItem[]>('recent', []).some((r) => r.url !== url)) {
+    const intro = document.querySelector<HTMLElement>('[data-newcomer]');
+    if (intro) intro.hidden = false;
+  }
 
   // Offer to resume where the reader left off.
   const resumeAt = saved?.pos ?? saved?.block ?? 0;
