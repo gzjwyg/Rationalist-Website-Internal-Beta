@@ -1,5 +1,5 @@
 import { toast } from '../store.ts';
-import { $ } from './dom.ts';
+import { $, blockN } from './dom.ts';
 
 // Features own their listeners and local state. These are the only shared services:
 // menu/share expose commands; terms/notes/hover share one popover. No feature imports another feature.
@@ -51,9 +51,9 @@ export class ReaderContext {
     const edge = Math.max(0, bottom('.reader-bar'), bottom('.read-strip')) + 8;
     const at = this.blockBelow(edge);
     if (!at && this.data.kind === 'episode') {
-      return Number(this.reader.querySelector<HTMLElement>('.blk.playing')?.dataset.n) || 0;
+      return blockN(this.reader.querySelector('.blk.playing'));
     }
-    return at ? Number(at.dataset.n) || 0 : this.total;
+    return at ? blockN(at) : this.total;
   };
   shownSidenote = (label: string) => this.reader.querySelector<HTMLElement>(`.sidenotes:not([hidden]) .sidenote[data-fn="${CSS.escape(label)}"]`);
 }

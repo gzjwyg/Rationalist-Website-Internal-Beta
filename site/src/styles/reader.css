@@ -71,7 +71,45 @@
 @media (hover: none) { .hint-hover { display: none; } .hint-touch { display: inline; } }
 
 .blocks { font-family: var(--reader-font); font-size: var(--reader-size); line-height: var(--lh); letter-spacing: 0.01em; }
-.blk { position: relative; margin: 0 0 var(--pgap); padding-right: 1.9rem; }
+.blk { position: relative; margin: 0 0 var(--pgap); padding-right: var(--blk-pad); }
+.blocks { --blk-pad: 1.9rem; }
+.reader[data-kind='chapter'] .blocks { --blk-pad: 0px; }
+/* Long chapters lay out only the paragraphs near the screen (content-visibility). Planecrash 1.2 has
+   close to 800 blocks, and laying them all out up front cost more than half a second on a mid-range
+   phone. A block not yet laid out holds a placeholder as tall as its text will set: Reader.astro
+   writes the text's width in em (--c, and --e for the English), and the lines it fills come from the
+   column's width in em (tan(atan2(a, b)) is a / b as a plain number). The page is then as long as it
+   will be, so the progress line and the scroll bar are right before the reader gets there. Once a
+   block has been shown its real height is remembered (auto). Containment also clips what a block
+   draws outside itself; the clip margin leaves room for focus rings. Headings keep their # anchor
+   further out in the margin, so they are always laid out. */
+.blocks { --est-w: calc(min(var(--measure), 100vw - 2 * var(--gutter)) - var(--blk-pad)); }
+.blk {
+  content-visibility: auto;
+  overflow-clip-margin: 8px;
+  contain-intrinsic-size: auto 6em;
+  --cpl: tan(atan2(var(--est-w), 1em));
+  --lines: max(1, round(up, var(--c, 60) / var(--cpl), 1));
+}
+[data-mode='en'] .has-en .blk:not(.no-en) { --lines: max(1, round(up, var(--e, 60) / var(--cpl), 1)); }
+[data-mode='bi'] .has-en .blk:not(.no-en) {
+  --lines: calc(max(1, round(up, var(--c, 60) / var(--cpl), 1)) + round(up, var(--e, 60) * 0.92 / var(--cpl), 1) * 0.92 + 0.25);
+}
+@media (min-width: 1100px) {
+  [data-mode='bi'] .has-en .blocks { --est-w: calc((min(72rem, 100vw) - 2 * var(--gutter) - var(--blk-pad) - 2rem) / 2); }
+  [data-mode='bi'] .has-en .blk:not(.no-en) {
+    --lines: max(1, round(up, var(--c, 60) / var(--cpl), 1), round(up, var(--e, 60) * 0.92 / var(--cpl), 1) * 0.92);
+  }
+}
+/* Where round() or the trigonometric functions are missing, every block keeps the flat 6em. */
+@supports (contain-intrinsic-size: auto calc(round(up, tan(atan2(3px, 2px)), 1) * 1lh)) {
+  .blk { contain-intrinsic-size: auto calc(var(--lines) * 1lh); }
+}
+.blk.is-post { contain-intrinsic-size: auto 2.475em; } /* the 2.75em avatar at 0.9em */
+.blk.is-empty-post { contain-intrinsic-size: auto 6.5rem; }
+.blk.is-fig { contain-intrinsic-size: auto 16em; }
+.blk.is-head { content-visibility: visible; }
+@media print { .blk { content-visibility: visible; } }
 /* Chinese text set as W3C clreq (Requirements for Chinese Text Layout) and the heti stylesheet set
    it: justified to both edges, space shared out between characters. Paragraphs avoid ending on a
    lone character; headings break into even lines. English keeps a ragged right edge. */
@@ -148,26 +186,25 @@
 
 /* Display modes: html[data-mode] = zh | bi | en */
 [data-mode='zh'] .blk .en { display: none; }
-[data-mode='en'] .blk:not(.no-en) .zh { display: none; }
+[data-mode='en'] .has-en .blk:not(.no-en) .zh { display: none; }
 [data-mode='bi'] .blk .en { color: var(--text-2); font-size: 0.92em; }
-[data-mode='bi'] .blk:not(.no-en) .zh + .en { margin-top: 0.45em; }
+[data-mode='bi'] .has-en .blk:not(.no-en) .zh + .en { margin-top: 0.45em; }
 @media (min-width: 1100px) {
   [data-mode='bi'] .reader.has-en .narrow { max-width: 72rem; }
-  [data-mode='bi'] .blk:not(.no-en) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2rem; row-gap: 0.35rem; }
-  [data-mode='bi'] .blk:not(.no-en) .zh + .en { margin-top: 0; }
+  [data-mode='bi'] .has-en .blk:not(.no-en) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2rem; row-gap: 0.35rem; }
+  [data-mode='bi'] .has-en .blk:not(.no-en) .zh + .en { margin-top: 0; }
   [data-mode='bi'] .blk > .note,
   [data-mode='bi'] .blk > .ts { grid-column: 1 / -1; justify-self: start; }
 }
 
 /* Paragraph action button */
-.reader[data-kind='chapter'] .blk { padding-right: 0; }
 .chapter-menu-hint { color: var(--text-3); font-size: .85rem; margin: .5rem 0 0; }
 .blk-menu-key { position: absolute; inset-inline-start: 0; top: 0; }
 .blk-menu-key:not(:focus-visible) {
   width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap; pointer-events: none;
 }
-.blk-menu-key:focus-visible { z-index: 2; padding: .25rem .5rem; background: var(--bg-elev); color: var(--text); }
+.blk-menu-key:focus-visible { z-index: 2; padding: .25rem .5rem; background: var(--bg-elev); color: var(--text); outline-offset: -2px; }
 .blk.press-tracking { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #blk-menu.chapter-actions { position: fixed; max-width: calc(100vw - 16px); overflow-y: auto; overscroll-behavior: contain; }
 .blk-act {
@@ -187,9 +224,11 @@
   transition: opacity 0.15s;
 }
 .blk:hover .blk-act,
+.blk-act.shown,
 .blk-act:focus-visible,
 .blk-act[aria-expanded='true'] { opacity: 1; background: var(--bg-soft); }
-@media (hover: none) { .blk-act { opacity: 0.45; } }
+.blk-act:focus-visible { outline-offset: -2px; }
+/* Touch screens: no ⋯ until a paragraph is tapped (menu.ts), so none hops about while reading. */
 
 .menu {
   position: absolute;

@@ -6,7 +6,7 @@ import Badges from './Badges.astro';
 import ReadingBlocks from './ReadingBlocks.astro';
 import type { Piece, SiteData } from '../lib/content/types.ts';
 import { formatTime } from '../lib/content/blocks.ts';
-import { formatDate, hostOf, minutesLabel, names, readingMinutes } from '../lib/ui.ts';
+import { formatDate, hostOf, minutesLabel, names, readingMinutes, textEm } from '../lib/ui.ts';
 import { SITE } from '../config.ts';
 
 interface Link {
@@ -42,6 +42,15 @@ const termData = Object.fromEntries(
     .filter((t) => !!t)
     .map((t) => [t.id, { zh: t.zh, en: t.en, note: t.note ?? '', avoid: t.zh_avoid, status: t.status }]),
 );
+
+// The width each paragraph's text sets at, in em (--c for the Chinese, --e for the English): reader.css
+// turns it into a placeholder height for blocks not yet laid out, so the page is about as long as it
+// will be and the progress line is right from the start. Indented paragraphs start 2em in.
+const est = (b: (typeof piece.blocks)[number]) => {
+  if (b.heading || b.post || b.fig) return undefined;
+  const c = textEm(b.zhText) + (b.start === undefined && !b.fn ? 2 : 0);
+  return hasEn && b.enText ? `--c:${c};--e:${textEm(b.enText)}` : `--c:${c}`;
+};
 
 const notesByBlock = new Map<number, typeof piece.notes>();
 for (const n of piece.notes) notesByBlock.set(n.block, [...(notesByBlock.get(n.block) ?? []), n]);
@@ -199,7 +208,7 @@ const inSite = (href: string) => /^\/(?!\/)/.test(href);
     <ReadingBlocks transcript={transcript} title={transcript ? partTitle(blocks) : ''} start={transcript ? blocks.find(b => b.start !== undefined)?.start : undefined}>
       {
         blocks.map((b) => (
-          <section class:list={['blk', { 'no-en': !b.enHtml, 'is-fig': b.fig, 'is-head': b.heading, 'is-post': b.post, 'is-narration': b.post?.narration, 'is-empty-post': b.post?.empty }]} id={b.id} data-n={b.n} data-fp={b.fp} data-start={b.start}>
+          <div class:list={['blk', { 'no-en': hasEn && !b.enHtml, 'is-fig': b.fig, 'is-head': b.heading, 'is-post': b.post, 'is-narration': b.post?.narration, 'is-empty-post': b.post?.empty }]} id={b.id} data-fp={b.fp} data-start={b.start} style={est(b)}>
             {b.start !== undefined && (
               <button type="button" class="ts" data-seek={b.start} data-pagefind-ignore>
                 {formatTime(b.start)}
@@ -208,11 +217,8 @@ const inSite = (href: string) => /^\/(?!\/)/.test(href);
             {b.heading && (
               <a class="h-anchor" href={`#${b.id}`} data-level={b.heading} aria-label={`本节链接：${b.zhText || b.enText}`} data-pagefind-ignore>#</a>
             )}
-            {b.zhHtml && <div class="zh" lang="zh-CN" set:html={b.zhHtml} />}
+            {b.zhHtml && <div class="zh" set:html={b.zhHtml} />}
             {b.enHtml && <div class="en" lang="en" set:html={b.enHtml} />}
-            <button type="button" class={piece.kind === 'chapter' ? 'blk-menu-key' : 'blk-act'} aria-label={`第 ${b.n} 段：更多操作`} aria-haspopup="menu" aria-controls="blk-menu" data-pagefind-ignore>
-              {piece.kind === 'chapter' ? '段落操作' : '⋯'}
-            </button>
             {(notesByBlock.get(b.n) ?? []).map((n) => (
               <aside class:list={['note', n.kind]}>
                 <span class="nk">{n.kind === 'concept' ? '概念' : '译注'}</span>
@@ -229,7 +235,7 @@ const inSite = (href: string) => /^\/(?!\/)/.test(href);
                 )}
               </aside>
             ))}
-          </section>
+          </div>
         ))
       }
     </ReadingBlocks>
@@ -241,11 +247,11 @@ const inSite = (href: string) => /^\/(?!\/)/.test(href);
           <h2>注释</h2>
           <div class="blocks">
             {footnotes.map((b) => (
-              <section class:list={['blk', 'fn-blk', { 'no-en': !b.enHtml }]} id={b.id} data-n={b.n}>
+              <div class:list={['blk', 'fn-blk', { 'no-en': hasEn && !b.enHtml }]} id={b.id} style={est(b)}>
                 <span class="fn-n" id={`fn-${b.fn!.label}`}>{b.fn!.n}</span>
-                {b.zhHtml && <div class="zh" lang="zh-CN" set:html={b.zhHtml} />}
+                {b.zhHtml && <div class="zh" set:html={b.zhHtml} />}
                 {b.enHtml && <div class="en" lang="en" set:html={b.enHtml} />}
-              </section>
+              </div>
             ))}
           </div>
         </section>
@@ -336,6 +342,13 @@ const inSite = (href: string) => /^\/(?!\/)/.test(href);
 
   <slot name="end" />
 </article>
+
+{/* One paragraph-actions button for the whole piece (scripts/reader/menu.ts moves it to the paragraph
+    under the pointer, the one tapped, or the one being read): a single tab stop instead of one per
+    paragraph, and none of the weight of a thousand buttons in a long chapter. */}
+<button type="button" class={piece.kind === 'chapter' ? 'blk-menu-key' : 'blk-act'} id="blk-key" aria-haspopup="menu" aria-controls="blk-menu" hidden>
+  {piece.kind === 'chapter' ? '段落操作' : '⋯'}
+</button>
 
 <div class="menu" role="menu" id="blk-menu" hidden>
   <button type="button" role="menuitem" data-act="link">复制段落链接</button>

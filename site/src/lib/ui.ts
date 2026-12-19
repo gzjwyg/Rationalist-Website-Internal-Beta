@@ -28,6 +28,18 @@ export function readingMinutes(piece: Piece): number {
   return Math.max(1, Math.round(piece.zhChars / 400));
 }
 
+/** How wide a run of text sets, in em: Han characters and full-width punctuation take a whole em,
+ *  Latin letters, digits and spaces about half. A reader block multiplies this into its placeholder
+ *  height (reader.css), so a paragraph not yet laid out takes about the room it will need. */
+export function textEm(text: string): number {
+  let em = 0;
+  for (const ch of text) {
+    const c = ch.codePointAt(0)!;
+    em += c < 0x80 ? (c === 32 ? 0.3 : 0.55) : c >= 0x2e80 || (c >= 0x2010 && c <= 0x206f) ? 1 : 0.6;
+  }
+  return Math.round(em);
+}
+
 /** A reading time as readers say it: 「约 12 分钟」, then half hours, then whole hours (「约 14 小时」). */
 export function minutesLabel(min: number): string {
   if (min < 60) return `约 ${Math.max(1, Math.round(min))} 分钟`;

@@ -2,6 +2,9 @@ import { plainText } from '../store.ts';
 
 export const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel);
 
+/** A paragraph's number, from its anchor id p-N (the one stable key shared with the gateway). */
+export const blockN = (blk: Element | null | undefined) => Number(blk?.id.slice(2)) || 0;
+
 export const blockText = (blk: HTMLElement, lang: 'zh' | 'en') => plainText(blk.querySelector<HTMLElement>(`:scope > .${lang}`));
 
 export function placeBelow(pop: HTMLElement, anchor: Element, alignRight = false) {

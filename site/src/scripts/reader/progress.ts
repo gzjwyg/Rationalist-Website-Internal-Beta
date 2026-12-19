@@ -2,7 +2,7 @@ import { getProgress, markChapterRead, setProgress } from '../store.ts';
 import { minutesLabel } from '../../lib/ui.ts';
 
 import type { ReaderContext } from './context.ts';
-import { $ } from './dom.ts';
+import { $, blockN } from './dom.ts';
 
 export function init(ctx: ReaderContext) {
   const { reader, data: d, url, title, total, position } = ctx;
@@ -40,7 +40,7 @@ export function init(ctx: ReaderContext) {
   const sample = () => {
     const line = window.innerHeight * 0.6;
     const at = ctx.blockBelow(line);
-    const n = !at ? total : Number(at.dataset.n) - (at.getBoundingClientRect().top < line ? 0 : 1);
+    const n = !at ? total : blockN(at) - (at.getBoundingClientRect().top < line ? 0 : 1);
     if (n > furthest) {
       furthest = n;
       dirty = true;

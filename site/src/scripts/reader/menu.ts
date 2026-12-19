@@ -1,7 +1,7 @@
 import { copyText } from '../store.ts';
 
 import type { ReaderContext } from './context.ts';
-import { $, blockText } from './dom.ts';
+import { $, blockN, blockText } from './dom.ts';
 import { initChapterPress, positionChapterMenu } from './chapter-press.ts';
 
 export function init(ctx: ReaderContext) {
@@ -12,6 +12,50 @@ export function init(ctx: ReaderContext) {
   let opener: HTMLButtonElement | null = null;
   let language = 'zh';
   menu.classList.add('chapter-actions');
+
+  // One button opens the menu for whichever paragraph it sits in (Reader.astro #blk-key). It goes to
+  // the paragraph under the mouse, the one tapped, or, when it is not in use, the one being read; on
+  // the keyboard it is a single tab stop, and the arrow keys walk it from paragraph to paragraph.
+  const key = $<HTMLButtonElement>('#blk-key')!;
+  const paragraphs = ctx.blocks.filter((b) => !b.classList.contains('fn-blk'));
+  const place = (block: HTMLElement | undefined) => {
+    if (!block || key.parentElement === block || !menu.hidden) return;
+    block.append(key);
+    key.setAttribute('aria-label', `第 ${blockN(block)} 段：更多操作`);
+  };
+  key.hidden = !paragraphs.length;
+  place(paragraphs[0]);
+  reader.addEventListener('pointerover', (e) => {
+    if ((e as PointerEvent).pointerType === 'mouse') place((e.target as Element).closest<HTMLElement>('.blk:not(.fn-blk)') ?? undefined);
+  });
+  // A tap on a paragraph's text shows the button there (touch screens have no hover).
+  reader.addEventListener('click', (e) => {
+    const t = e.target as Element;
+    if (t.closest('a, button, .term, summary') || !window.getSelection()?.isCollapsed) return;
+    const block = t.closest<HTMLElement>('.blk:not(.fn-blk)');
+    if (!block) return;
+    place(block);
+    key.classList.add('shown');
+  });
+  let pause = 0;
+  window.addEventListener('scroll', () => {
+    clearTimeout(pause);
+    pause = window.setTimeout(() => {
+      key.classList.remove('shown');
+      if (document.activeElement !== key && !key.parentElement?.matches(':hover')) place(ctx.blockBelow(innerHeight * 0.3));
+    }, 200);
+  }, {passive: true});
+  key.addEventListener('keydown', (e) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    let i = paragraphs.indexOf(key.parentElement as HTMLElement) + step;
+    while (paragraphs[i] && !paragraphs[i].getClientRects().length) i += step; // skip closed transcript parts
+    if (!paragraphs[i]) return;
+    place(paragraphs[i]);
+    key.focus({preventScroll: true});
+    paragraphs[i].scrollIntoView({block: 'nearest'});
+  });
 
   const closeMenu = ctx.closeMenu = (refocus = false) => {
     if (refocus && !menu.hidden) opener?.focus({preventScroll: true});
@@ -31,9 +75,9 @@ export function init(ctx: ReaderContext) {
   });
 
   function showChapter(block: HTMLElement, point: {x: number; y: number}, lang: string) {
-    const button = $<HTMLButtonElement>('.blk-menu-key, .blk-act', block);
-    if (!button) return;
     closeMenu();
+    place(block);
+    const button = key;
     current = block;
     opener = button;
     language = lang;
