@@ -2,7 +2,9 @@
 // list of files the /media/ route publishes. No dependency: the few header formats we accept are
 // simple to read.
 
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 
 export const IMAGE_TYPES: Record<string, string> = {
@@ -106,4 +108,72 @@ export function listImages(dir: string): string[] {
   };
   walk('img');
   return out.sort();
+}
+
+// ---- character icons ------------------------------------------------------------------------------
+// A thread's icons repeat in every chapter, and each chapter keeps its own copy in img/. Published
+// under their own folder, they get one URL per picture (the first 16 hex digits of its SHA-256), so
+// a reader's browser fetches each icon once for the whole book. With sharp (Astro's image library)
+// they are also scaled down and saved as WebP: an icon shows at about 45 CSS px, an empty post's at
+// 104, so 160 and 320 px wide cover screens of up to three device pixels per CSS pixel. Without
+// sharp, and for SVG (its text would be drawn with whatever fonts the build machine has) and GIF
+// (it may move), the original file is published as is.
+
+export const AVATAR_SIZES = [160, 320] as const;
+export type AvatarSize = (typeof AVATAR_SIZES)[number];
+
+type Sharp = (input: Buffer) => {
+  resize: (w: number, h: number, o: { fit: 'cover'; withoutEnlargement: boolean }) => { webp: (o: { quality: number }) => { toBuffer: () => Promise<Buffer> } };
+};
+let sharp: Sharp | null | undefined;
+function getSharp(): Sharp | null {
+  if (sharp === undefined) {
+    try {
+      sharp = createRequire(import.meta.url)('sharp') as Sharp;
+    } catch {
+      sharp = null;
+    }
+  }
+  return sharp;
+}
+
+const avatars = new Map<string, { file: string; sizes: Set<AvatarSize> }>(); // by hash
+
+/** The public URL of an icon at a size; registers it for the /media/avatars/ route. */
+export function avatarUrl(file: string, size: AvatarSize = 160): string {
+  const hash = createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 16);
+  const entry = avatars.get(hash) ?? { file, sizes: new Set<AvatarSize>() };
+  entry.sizes.add(size);
+  avatars.set(hash, entry);
+  return scaled(file) ? `/media/avatars/${hash}.${size}.webp` : `/media/avatars/${hash}${path.extname(file).toLowerCase()}`;
+}
+
+const scaled = (file: string) => !!getSharp() && ['.jpg', '.jpeg', '.png', '.webp'].includes(path.extname(file).toLowerCase());
+
+/** The larger copy of each icon in a block, for an empty post (lib/content/load/piece.ts). */
+export const largerAvatar = (html: string) =>
+  html.replace(/\/media\/avatars\/([0-9a-f]{16})\.160\.webp/g, (m, hash: string) => {
+    const entry = avatars.get(hash);
+    return entry ? avatarUrl(entry.file, 320) : m;
+  });
+
+/** Every file the /media/avatars/ route publishes, once the site data has been loaded. */
+export interface AvatarFile {
+  name: string;
+  render: () => Promise<Buffer> | Buffer;
+  type: string;
+}
+export function avatarFiles(): AvatarFile[] {
+  const s = getSharp();
+  return [...avatars].flatMap(([hash, { file, sizes }]): AvatarFile[] => {
+    if (!s || !scaled(file)) {
+      const ext = path.extname(file).toLowerCase();
+      return [{ name: `${hash}${ext}`, render: () => fs.readFileSync(file), type: IMAGE_TYPES[ext] ?? 'application/octet-stream' }];
+    }
+    return [...sizes].map((px) => ({
+      name: `${hash}.${px}.webp`,
+      render: () => s(fs.readFileSync(file)).resize(px, px, { fit: 'cover', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer(),
+      type: 'image/webp',
+    }));
+  });
 }

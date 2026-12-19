@@ -6,7 +6,7 @@
 import path from 'node:path';
 import katex from 'katex';
 import { visitParents } from 'unist-util-visit-parents';
-import { imageInfo, IMAGE_WARN_BYTES } from './media.ts';
+import { avatarUrl, imageInfo, IMAGE_WARN_BYTES } from './media.ts';
 import type { PostHead } from './post.ts';
 import { NARRATION } from './post.ts';
 import type { WikiIndex } from './wiki.ts';
@@ -199,7 +199,10 @@ function postHead(p: HNode, head: PostHead, ctx: RichContext) {
   p.properties = { className: ['post-head'] };
   p.children = [];
   if (img) {
+    const rel = String(img.properties?.src ?? '').replace(/^\.\//, '');
     resolveImage(img, ctx);
+    // One URL per icon for the whole book, scaled to the size it shows at (lib/content/media.ts).
+    if (ctx.dir && ctx.mediaBase && img.properties!.src === ctx.mediaBase + rel) img.properties!.src = avatarUrl(path.join(ctx.dir, rel));
     img.properties = { ...img.properties, alt: '', className: ['avatar'] };
     delete img.properties.title;
     p.children.push(img);

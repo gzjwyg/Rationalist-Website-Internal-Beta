@@ -9,7 +9,7 @@ import { estimateDifficulty, skillsForTopics } from '../difficulty.ts';
 import type { PieceKind } from '../kinds.ts';
 import type { MarkState } from '../markdown.ts';
 import { renderMarkdown } from '../markdown.ts';
-import { listImages } from '../media.ts';
+import { largerAvatar, listImages } from '../media.ts';
 import type { PostHead } from '../post.ts';
 import { parsePostHead } from '../post.ts';
 import {
@@ -250,7 +250,12 @@ export function markPosts(blocks: Block[], heads: Map<number, PostHead>, dir: st
     const head = heads.get(b.n - 1);
     if (!head || !b.post) return;
     const next = shown[k + 1];
-    if (!next || next.post || next.heading) b.post.empty = true;
+    if (!next || next.post || next.heading) {
+      b.post.empty = true;
+      // An empty post shows its icon large (reader.css), so it takes the larger copy.
+      if (b.zhHtml) b.zhHtml = largerAvatar(b.zhHtml);
+      if (b.enHtml) b.enHtml = largerAvatar(b.enHtml);
+    }
     if (b.post.empty && !head.avatar)
       issues.warn(dir, `第 ${b.n} 段：帖子只有帖头，既没有正文也没有头像，读者什么都看不到。原文的空帖靠头像表情表达，请对照原文补上头像`);
     else if (withIcon && !head.avatar && !head.narration)

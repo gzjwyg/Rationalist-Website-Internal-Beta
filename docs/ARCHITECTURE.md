@@ -35,6 +35,7 @@ flowchart LR
 | 关系图 | `site/src/lib/graph.ts`、`site/src/pages/graph.astro` | 用反向链接和术语画出页面之间的关系，章节算作所属作品、单集算作所属节目。布局在构建时算好（力导向，同样的内容得到同样的图）：先排页面，再把术语排在用到它的页面周围，所以术语再多页面也不会挤在一起。术语超过 30 个时先隐藏，以某页为中心时显示它用到的术语。浏览器只负责高亮相邻页面、按类型显示和以某页为中心；图下有同样内容的文字列表 |
 | 站内搜索 | `site/src/scripts/search.ts`、`palette.ts`、`site/src/pages/search.astro` | Pagefind 全文索引加术语表。页首搜索框、`/` 或 ⌘K / Ctrl+K 打开搜索面板，最近搜索存在浏览器里；内测站的 `/search/` 由网关的译稿筛查接管，面板照常可用 |
 | 网站更新 | `site/src/data/changelog.yaml`、`roadmap.yaml`、`site/src/lib/updates.ts` | 更新日志与路线图的手写数据，构建时校验；最新发布由各篇的 `published` / `updated` 自动生成 |
+| 头像 | `site/src/lib/content/media.ts`、`site/src/pages/media/avatars/[file].ts` | 帖头头像按图片内容的 SHA-256 前 16 位发布到 `/media/avatars/`，各章的同一张图共用一个地址。有 sharp 时缩成 160 px（空帖 320 px）的 WebP，SVG 和 GIF 原样发布。地址随图片内容变化，可长期缓存 |
 | 编译产物 | `site/dist/` | HTML、带指纹的资源、链接预览数据和搜索索引；可从源码重建 |
 | 译稿包 | `samples/archive/`、`gateway/server.py` 的 `Archive` | 校验清单和每份阅读页的 SHA-256，将同一文章的不同译本关联起来 |
 | 组内协作 | `gateway/panel.py`、`team_pages.py`、`team.js` | 昵称、圈内外身份、筛查备注、文章与术语评分、建议收件箱和 CSV 导出 |

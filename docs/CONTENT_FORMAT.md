@@ -40,7 +40,7 @@
 
 **提示框。** 以 `> [!类型] 标题` 开头、每行都以 `>` 开头的引用块显示为提示框，写法同 Obsidian。类型有：`note`/`info` 说明、`tip`/`hint` 提示、`important` 重要、`warning`/`caution`/`attention` 注意、`danger` 危险、`example` 例子、`question`/`faq` 问题、`quote`/`cite` 引文、`summary`/`tldr`/`abstract` 摘要。类型后加 `-`（`> [!warning]- 标题`）默认收起，加 `+` 可收起、默认展开。不认识的类型按「说明」显示，并给出警告。本站原有的 `[!spoiler]`（剧透）、`[!details]`（展开）和 `>!` 剧透照旧。提示框只用于原文本身就有的框，比如原文的提示、警告、摘要框。译者想补充的说明写进 `notes.yaml`，不要写成正文里的提示框。
 
-**帖头与头像。** 论坛体小说（Glowfic 帖子，如 Planecrash）每一帖以帖头开头。帖头单独成一段、只占一行，图片放在本章节的 `img/` 下，按原文图标编号命名（`a200467.jpg`）。构建时由 `site/src/lib/content/post.ts` 识别，排成“头像 · 名字 · 提示”的发帖人信息。
+**帖头与头像。** 论坛体小说（Glowfic 帖子，如 Planecrash）每一帖以帖头开头。帖头单独成一段、只占一行，图片放在本章节的 `img/` 下，按原文图标编号命名（`a200467.jpg`）。构建时由 `site/src/lib/content/post.ts` 识别，排成“头像 · 名字 · 提示”的发帖人信息。每章照旧各放一份头像；构建时同一张图只发布一次（`/media/avatars/<内容摘要>`），JPG、PNG、WebP 缩成 160 px（空帖 320 px）的 WebP，SVG 和 GIF 原样发布，读者整部作品只下载一次。
 
 | 原文的样子 | 写法 |
 | --- | --- |

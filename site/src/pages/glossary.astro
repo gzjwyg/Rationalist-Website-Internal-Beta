@@ -103,6 +103,10 @@ const approved = terms.filter((t) => t.status === 'approved').length;
   .glossary { margin: 0; columns: 2 24rem; column-gap: 3rem; }
   .g-item { break-inside: avoid; padding: 0.9rem 0.25rem; border-bottom: 1px solid var(--border); scroll-margin-top: 8.5rem; }
   .g-item:target { background: var(--hl); border-radius: 6px; }
+  /* One column (phones): entries far off screen are not laid out until they come near, which
+     halves the time to open the page there. Two columns stay fully laid out, since balancing the
+     columns needs every entry's real height. An entry is about 9.5rem on a phone. */
+  @media (max-width: 52rem) { .g-item { content-visibility: auto; contain-intrinsic-size: auto 9.5rem; } }
   .g-item dt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
   .gz { font-size: 1.125rem; font-weight: 700; }
   .ge { color: var(--text-2); }
