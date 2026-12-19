@@ -67,3 +67,19 @@ tbody th { font-weight: 500; }
 .login label { font-weight: 650; }
 .login-error { margin-top: 1rem; font-weight: 600; }
 .login button { margin-top: .3rem; }
+
+.comic-admin .comic-filter {display:flex;flex-wrap:wrap;gap:.65rem;align-items:center;margin:1rem 0}
+.comic-admin select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:.45rem;padding:.52rem}
+.comic-admin .metrics dd{font-size:clamp(1.25rem,3vw,1.8rem);overflow-wrap:anywhere}
+.comic-admin .trend-table{margin:1rem 0;max-width:100%}
+.comic-admin tr>:first-child{position:sticky;left:0;background:var(--surface);padding-inline:.45rem}
+.comic-admin article{padding:1rem 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.comic-admin article p{white-space:pre-wrap;margin:.4rem 0}
+.comic-admin .marked-art{max-width:48rem;position:relative;margin:1rem auto}
+.marked-art img{display:block;width:100%}
+.marked-art svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pin-text{--pin:#a82141}.pin-layout{--pin:#214798}.pin-image{--pin:#096551}.pin-other{--pin:#6a3b88}
+.marked-art ellipse{fill:var(--pin);stroke:white;stroke-width:3}
+.marked-art text{font-size:23px;text-anchor:middle;fill:white;stroke:#202020;stroke-width:1;paint-order:stroke}
+.comic-admin .mark{display:inline-block;border-left:4px solid var(--pin);padding:0 .5rem;font-size:.88rem}
+.comic-admin [role=alert]{color:var(--ink);border:1px solid #bc823b;padding:.6rem}

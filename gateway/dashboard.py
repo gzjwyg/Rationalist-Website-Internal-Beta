@@ -425,8 +425,8 @@ def dashboard_page(site, period, query, page):
 <meta name="robots" content="noindex,nofollow"><title>站务后台 · 理性文库</title><link rel="stylesheet" href="/review/assets/dashboard.css"></head>
 <body><header class="mast"><div><a href="/library/">理性文库</a><span>管理后台</span>
 <form class="sign-out" method="post" action="{DASHBOARD}logout"><button type="submit">退出管理</button></form></div></header><main>
-<div class="heading"><h1>站务后台</h1><a class="refresh" href="{link(number=page)}">刷新数据</a></div>
-<p class="meta">更新于 {now}（北京时间）</p>
+<div class="heading"><h1>站务后台</h1><a class="refresh" href="/review/dashboard/comics/">漫画后台 ↗</a><a class="refresh" href="{link(number=page)}">刷新数据</a></div>
+<p class="meta">更新于 {now}（北京时间） · 手动刷新</p>
 <nav class="jump-links" aria-label="后台栏目"><a href="#activity">访问</a><a href="#coverage">内容触达</a><a href="#feedback">建议</a>
 <a href="#collaboration">筛选</a><a href="#proof-queue">校对</a><a href="#articles">文章排行</a><a href="#fiction-stats">小说</a><a href="#podcasts-stats">播客</a></nav>
 <section aria-labelledby="activity"><div class="section-head"><h2 id="activity">网站访问</h2><nav class="periods" aria-label="统计时段">{periods}</nav></div>

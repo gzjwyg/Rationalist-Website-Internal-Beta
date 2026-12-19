@@ -83,12 +83,20 @@ def main():
                              "booklist_selection": {"topic_tags": meta["topics"]},
                              "review_status": "unreviewed" if alternate else review, "rights": meta["rights"],
                              "files": {"reader": {"path": relative, "sha256": digest(data), "bytes": len(data)}}})
-    manifest = {"schema": "lw-trans.completed-bodies-export/1", "scope": "项目自写的 CC0 结构样本",
-                "counts": {"unique_articles": len(SLUGS), "versions": len(articles)}, "articles": articles}
+    # Keep the curated excerpts separate from the generated CC0 versions.
+    for item in json.loads((ROOT / "samples" / "excerpts.json").read_bytes()):
+        file = item["files"]["reader"]
+        path = (ARCHIVE / file["path"]).resolve()
+        if not path.is_relative_to(ARCHIVE.resolve()) or digest(path.read_bytes()) != file["sha256"]:
+            raise ValueError("节选文件校验失败")
+        articles.append(item)
+    total = len({(item["source"], item["post_id"]) for item in articles})
+    manifest = {"schema": "lw-trans.completed-bodies-export/1", "scope": "结构样本和真实译稿短节选。仅项目自写的示例适用 example-original 权利登记。",
+                "counts": {"unique_articles": total, "versions": len(articles)}, "articles": articles}
     data = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode()
     (ARCHIVE / "manifest.json").write_bytes(data)
     (ARCHIVE / "manifest.sha256").write_bytes((digest(data) + "\n").encode("ascii"))
-    print(f"已生成 {len(SLUGS)} 篇文章的 {len(articles)} 份译稿阅读页")
+    print(f"已生成 {total} 篇文章的 {len(articles)} 份译稿阅读页")
 
 
 if __name__ == "__main__":

@@ -71,7 +71,12 @@ def main():
         generate = "REVIEW_PUBLIC_PODCAST" not in os.environ
         if generate:
             os.environ["REVIEW_PUBLIC_PODCAST"] = tmp
+        if generate and "REVIEW_PODCAST_SHOW" not in os.environ and "REVIEW_PODCAST_EPISODE" not in os.environ:
+            os.environ.update(REVIEW_PODCAST_SHOW="dwarkesh", REVIEW_PODCAST_EPISODE="superintelligence-2029")
         import server
+        if os.environ.get("REVIEW_COMIC_DEMO", "1") == "1":
+            from comic_demo import mount
+            mount(server, state, origin)
         if generate:
             from public_episode import render
             render(ROOT / "content" / "podcasts", web, server.PODCAST_SHOW,

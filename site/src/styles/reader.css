@@ -408,6 +408,13 @@
 
 /* Footnote references and the notes section. */
 .fnref { line-height: 0; }
+.popover:has(.fn-pop-n) { max-height: min(60dvh, 28rem); overflow: auto; overflow-wrap: anywhere; }
+.fn-pop-n { display: flex; align-items: center; justify-content: space-between; }
+.fn-dismiss { background: transparent; border: 0; color: var(--accent); font: inherit; padding: .4rem .5rem; cursor: pointer; }
+@media (pointer: coarse) {
+  .fnref a[data-fn] { font-size: .86em; padding: .4em .25em; }
+  .fn-dismiss { min-height: 40px; font-size: .9rem; }
+}
 .fnref a { text-decoration: none; font-size: 0.75em; padding: 0 0.15em; color: var(--accent); font-family: var(--font-mono); }
 .fnref a::before { content: '['; }
 .fnref a::after { content: ']'; }

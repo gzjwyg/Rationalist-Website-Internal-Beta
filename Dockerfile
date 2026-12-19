@@ -21,7 +21,9 @@ COPY --from=frontend /app/content/podcasts content/podcasts
 COPY glossary glossary
 COPY samples samples
 COPY gateway gateway
-COPY beta.py .
+COPY comic-review/server.py comic-review/server.py
+COPY comic-review/public comic-review/public
+COPY beta.py comic_demo.py ./
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 REVIEW_BIND=0.0.0.0 REVIEW_PORT=18961 REVIEW_STATE=/state/review
 USER reader
 EXPOSE 18961

@@ -187,6 +187,12 @@ const txt = (value: string): HNode => ({ type: 'text', value });
  */
 function postHead(p: HNode, head: PostHead, ctx: RichContext) {
   const img = p.children?.find((k) => k.tagName === 'img');
+  // Keep anonymous author breaks in the block index so review anchors stay stable.
+  if (!img && head.name === '旁白' && !head.hint) {
+    p.properties = { className: ['post-head', 'anonymous-break'], ariaHidden: 'true' };
+    p.children = [];
+    return;
+  }
   const who = [el('strong', 'ph-name', [txt(head.name)])];
   if (head.hint) who.push(el('span', 'ph-hint', [txt(head.hint)]));
   if (head.narration) who.push(el('span', 'ph-tag', [txt(NARRATION)]));

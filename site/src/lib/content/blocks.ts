@@ -31,7 +31,12 @@ export function splitBlocks(markdown: string): string[] {
       continue;
     }
     if (line.trim() === '') flush();
-    else current.push(line);
+    else {
+      // A new footnote starts a block even with no intervening blank line.
+      // Indented continuation lines and fenced examples remain untouched.
+      if (/^\[\^[^\]\s]+\]:/.test(line)) flush();
+      current.push(line);
+    }
   }
   flush();
   return blocks;

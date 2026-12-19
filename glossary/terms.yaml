@@ -1,23 +1,42 @@
-- id: noticing-confusion
-  en: noticing confusion
-  en_variants:
-  - notice your confusion
-  - noticing your confusion
-  zh: 察觉困惑
-  zh_avoid:
-  - 注意到困惑
+- id: rationality
+  en: rationality
+  zh: 理性
   kind: term
   domain: rationality
-  note: 困惑感是信号：你的模型可能错了，或者某个"事实"其实是假的。
+  note: 在这个社区里指两件事：形成准确的信念（认知理性），以及做出能实现目标的选择（工具理性）。
+  see_also:
+  - epistemic-rationality
+  - instrumental-rationality
   status: proposed
-- id: mysterious-answer
-  en: mysterious answer
-  en_variants:
-  - mysterious answers to mysterious questions
-  zh: 神秘的答案
+  highlight: false
+- id: epistemic-rationality
+  en: epistemic rationality
+  zh: 认知理性
+  zh_avoid:
+  - 知识理性
   kind: term
   domain: rationality
-  note: 听起来像解释、实际上不做任何预测的"答案"，例如用"燃素""生命力"来解释现象。
+  note: 让信念尽量符合现实——"地图"尽量贴合"疆域"。
+  status: proposed
+- id: instrumental-rationality
+  en: instrumental rationality
+  zh: 工具理性
+  kind: term
+  domain: rationality
+  note: 选择最能实现自身目标的行动。
+  status: proposed
+- id: map-and-territory
+  en: the map is not the territory
+  en_variants:
+  - map and territory
+  - map-territory distinction
+  zh: 地图不是疆域
+  zh_avoid:
+  - 地图并非疆域
+  - 地图不等于领土
+  kind: term
+  domain: rationality
+  note: 信念（地图）与现实（疆域）是两回事；信念可以出错，需要用证据去校正。
   status: proposed
 - id: bayes-theorem
   en: Bayes' theorem
@@ -86,24 +105,328 @@
   - calibrated
   - well-calibrated
   zh: 校准
-  zh_variants:
-  - 概率校准
+  zh_avoid: []
   kind: term
   domain: rationality
   note: 你说"70% 把握"的事，长期来看是否真有大约 70% 成真。
   status: proposed
-- id: map-and-territory
-  en: the map is not the territory
-  en_variants:
-  - map and territory
-  - map-territory distinction
-  zh: 地图不是疆域
-  zh_avoid:
-  - 地图并非疆域
-  - 地图不等于领土
+  zh_variants:
+  - 概率校准
+- id: conservation-of-expected-evidence
+  en: conservation of expected evidence
+  zh: 期望证据守恒
   kind: term
   domain: rationality
-  note: 信念（地图）与现实（疆域）是两回事；信念可以出错，需要用证据去校正。
+  note: 如果你能预见到某个证据会让你更相信某事，那你现在就应该更相信它。
+  status: proposed
+- id: absence-of-evidence
+  en: absence of evidence is evidence of absence
+  zh: 缺乏证据就是不存在的证据
+  kind: term
+  domain: rationality
+  note: 本该出现却没出现的证据，会（哪怕只是轻微地）降低假设的概率。
+  status: proposed
+- id: occams-razor
+  en: Occam's razor
+  en_variants:
+  - Ockham's razor
+  zh: 奥卡姆剃刀
+  kind: term
+  domain: rationality
+  note: 在同样能解释证据的假设中，更简单的那个通常先验概率更高。
+  status: proposed
+- id: making-beliefs-pay-rent
+  en: making beliefs pay rent
+  en_variants:
+  - beliefs pay rent
+  zh: 让信念交房租
+  kind: term
+  domain: rationality
+  note: 一个信念应当预言某些可观察的经验；不预言任何东西的信念没有"住"在你脑中的资格。
+  status: proposed
+- id: belief-in-belief
+  en: belief in belief
+  zh: 对信念的信念
+  zh_avoid:
+  - 信念之信念
+  kind: term
+  domain: rationality
+  note: 相信"自己应该相信某事"，却在行动和预期上表现得并不真的相信它。
+  status: proposed
+- id: noticing-confusion
+  en: noticing confusion
+  en_variants:
+  - notice your confusion
+  - noticing your confusion
+  zh: 察觉困惑
+  zh_avoid:
+  - 注意到困惑
+  kind: term
+  domain: rationality
+  note: 困惑感是信号：你的模型可能错了，或者某个"事实"其实是假的。
+  status: proposed
+- id: mysterious-answer
+  en: mysterious answer
+  en_variants:
+  - mysterious answers to mysterious questions
+  zh: 神秘的答案
+  kind: term
+  domain: rationality
+  note: 听起来像解释、实际上不做任何预测的"答案"，例如用"燃素""生命力"来解释现象。
+  status: proposed
+- id: cached-thought
+  en: cached thought
+  en_variants:
+  - cached thoughts
+  zh: 缓存的想法
+  zh_avoid:
+  - 缓存思维
+  kind: term
+  domain: rationality
+  note: 未经思考、直接从别处继承来的现成结论。
+  status: proposed
+- id: inferential-distance
+  en: inferential distance
+  zh: 推理距离
+  kind: term
+  domain: rationality
+  note: 听者从已知出发、理解你的结论所需跨越的推理步数；距离大时，解释容易失败。
+  status: proposed
+- id: litany-of-tarski
+  en: Litany of Tarski
+  zh: 塔斯基祷文
+  kind: term
+  domain: rationality
+  note: 「如果天是蓝的，我希望相信天是蓝的；如果天不是蓝的，我希望相信天不是蓝的。」
+  status: proposed
+- id: litany-of-gendlin
+  en: Litany of Gendlin
+  zh: 简德林祷文
+  zh_avoid:
+  - 根德林祷文
+  kind: term
+  domain: rationality
+  note: 「真实的东西，不会因为我们承认它而变得更糟。」
+  status: proposed
+- id: tsuyoku-naritai
+  en: Tsuyoku Naritai
+  en_variants:
+  - tsuyoku naritai
+  zh: 我要变强
+  zh_avoid:
+  - 我想变强
+  kind: term
+  domain: rationality
+  note: 日语"強くなりたい"，Sequences 中一篇文章的标题：要求自己不断进步，而不只是避免犯错。
+  status: proposed
+- id: fallacy-of-gray
+  en: fallacy of gray
+  en_variants:
+  - fallacy of grey
+  zh: 灰色谬误
+  kind: term
+  domain: rationality
+  note: 因为"没有什么是纯黑或纯白"，就认为所有灰色都一样——忽略了深浅之别。
+  status: proposed
+- id: steelman
+  en: steelman
+  en_variants:
+  - steelmanning
+  - steel man
+  - steel-man
+  zh: 钢人论证
+  zh_avoid:
+  - 钢铁人论证
+  - 钢人
+  kind: term
+  domain: rationality
+  note: 先把对方的观点改写成最强的版本，再回应它。与"稻草人论证"相对。
+  see_also:
+  - straw-man
+  status: proposed
+- id: straw-man
+  en: straw man
+  en_variants:
+  - strawman
+  - strawmanning
+  zh: 稻草人论证
+  zh_avoid:
+  - 稻草人谬误
+  kind: term
+  domain: rationality
+  note: 歪曲对方观点成一个更弱的版本，再去攻击它。
+  status: proposed
+- id: motte-and-bailey
+  en: motte-and-bailey
+  en_variants:
+  - motte and bailey
+  zh: 城堡与外庭
+  zh_avoid:
+  - 城堡与庭院
+  - 莫特与贝利
+  kind: term
+  domain: rationality
+  note: 平时主张一个大胆但难以辩护的观点（外庭），被质疑时退守一个保守、易辩护的版本（城堡）。
+  status: proposed
+- id: chestertons-fence
+  en: Chesterton's fence
+  zh: 切斯特顿的栅栏
+  zh_avoid:
+  - 切斯特顿栅栏
+  kind: term
+  domain: rationality
+  note: 在拆除一项看似无用的规则或设施之前，先弄清它当初为什么存在。
+  status: proposed
+- id: goodharts-law
+  en: Goodhart's law
+  zh: 古德哈特定律
+  kind: term
+  domain: rationality
+  note: 一个指标一旦成为目标，就不再是好指标。
+  status: proposed
+- id: moloch
+  en: Moloch
+  zh: 摩洛
+  kind: term
+  domain: community
+  note: 出自 Scott Alexander《冥想摩洛》：多方竞争的压力迫使每个参与者牺牲共同价值，即使没有人希望如此。
+  status: proposed
+- id: expected-value
+  en: expected value
+  zh: 期望值
+  kind: term
+  domain: rationality
+  note: 各种结果的价值按其概率加权后的平均。
+  status: proposed
+- id: utility-function
+  en: utility function
+  zh: 效用函数
+  kind: term
+  domain: rationality
+  note: 把每种结果映射为一个数值、表示偏好强弱的函数。
+  status: proposed
+- id: fermi-estimate
+  en: Fermi estimate
+  en_variants:
+  - Fermi estimation
+  zh: 费米估算
+  kind: term
+  domain: rationality
+  note: 把难以直接估计的数量拆成几个容易估计的因子相乘，得到数量级正确的答案。
+  status: proposed
+- id: crux
+  en: crux
+  en_variants:
+  - double crux
+  zh: 关键分歧
+  kind: term
+  domain: rationality
+  note: 一旦改变，就会让你改变结论的那个关键信念。
+  status: proposed
+- id: confirmation-bias
+  en: confirmation bias
+  zh: 确认偏误
+  zh_avoid:
+  - 确认偏差
+  - 证实偏差
+  kind: term
+  domain: bias
+  note: 倾向于寻找、记住和偏爱支持自己已有看法的信息。
+  status: proposed
+- id: positive-bias
+  en: positive bias
+  zh: 正向检验偏误
+  zh_avoid:
+  - 正向偏误
+  - 正面偏误
+  kind: term
+  domain: bias
+  note: 只去检验"如果假设为真应当出现"的例子，而不去找"如果假设为假才会出现"的例子。
+  status: proposed
+- id: motivated-reasoning
+  en: motivated reasoning
+  zh: 动机性推理
+  zh_avoid:
+  - 动机推理
+  kind: term
+  domain: bias
+  note: 先有想要的结论，再去找理由。
+  status: proposed
+- id: rationalization
+  en: rationalization
+  zh: 合理化
+  kind: term
+  domain: bias
+  note: 为已定的结论编造看似理性的理由，方向与"理性"相反。
+  status: proposed
+- id: planning-fallacy
+  en: planning fallacy
+  zh: 规划谬误
+  zh_avoid:
+  - 计划谬误
+  kind: term
+  domain: bias
+  note: 系统性地低估完成任务所需的时间和成本。
+  status: proposed
+- id: sunk-cost-fallacy
+  en: sunk cost fallacy
+  en_variants:
+  - sunk cost
+  zh: 沉没成本谬误
+  kind: term
+  domain: bias
+  note: 因为已经投入、无法收回的成本而继续一件不划算的事。
+  status: proposed
+- id: scope-insensitivity
+  en: scope insensitivity
+  en_variants:
+  - scope neglect
+  zh: 规模不敏感
+  zh_avoid:
+  - 范围不敏感
+  kind: term
+  domain: bias
+  note: 对问题规模的变化反应迟钝，例如愿意为救 2000 只鸟和 200000 只鸟付差不多的钱。
+  status: proposed
+- id: availability-heuristic
+  en: availability heuristic
+  zh: 可得性启发式
+  zh_avoid:
+  - 易得性启发法
+  kind: term
+  domain: bias
+  note: 用"想起例子有多容易"来判断事件有多常见。
+  status: proposed
+- id: anchoring
+  en: anchoring
+  en_variants:
+  - anchoring bias
+  - anchoring effect
+  zh: 锚定效应
+  kind: term
+  domain: bias
+  note: 估计数值时被先看到的数字（锚）牵着走。
+  status: proposed
+- id: base-rate
+  en: base rate
+  en_variants:
+  - base rate neglect
+  - base-rate fallacy
+  zh: 基础比率
+  zh_avoid:
+  - 基率
+  kind: term
+  domain: bias
+  note: 某类事件在总体中的一般发生频率；忽视它会导致严重的概率误判。
+  status: proposed
+- id: hindsight-bias
+  en: hindsight bias
+  zh: 后见之明偏误
+  zh_avoid:
+  - 后见之明偏差
+  kind: term
+  domain: bias
+  note: 事后觉得结果"早就显而易见"。
   status: proposed
 - id: ai-alignment
   en: AI alignment
@@ -117,6 +440,55 @@
   domain: ai-safety
   note: 让 AI 系统的目标和行为符合人类的意图与价值。
   status: proposed
+- id: ai-safety
+  en: AI safety
+  zh: AI 安全
+  zh_variants:
+  - 人工智能安全
+  kind: term
+  domain: ai-safety
+  note: 研究如何避免先进 AI 造成严重危害的领域，对齐是其核心问题之一。
+  status: proposed
+- id: existential-risk
+  en: existential risk
+  en_variants:
+  - x-risk
+  - existential risks
+  zh: 生存风险
+  zh_avoid:
+  - 存在性风险
+  - 存亡风险
+  kind: term
+  domain: ai-safety
+  note: 可能导致人类灭绝，或永久、大幅削减人类未来潜力的风险。
+  status: proposed
+- id: superintelligence
+  en: superintelligence
+  en_variants:
+  - superintelligent
+  zh: 超级智能
+  kind: term
+  domain: ai-safety
+  note: 在几乎所有领域都远超人类最高水平的智能。
+  status: proposed
+- id: agi
+  en: artificial general intelligence
+  en_variants:
+  - AGI
+  zh: 通用人工智能
+  kind: term
+  domain: ai-safety
+  note: 能在广泛领域达到或超过人类水平的 AI。
+  status: proposed
+- id: orthogonality-thesis
+  en: orthogonality thesis
+  zh: 正交性论题
+  zh_avoid:
+  - 正交论
+  kind: term
+  domain: ai-safety
+  note: 智能水平与最终目标相互独立：极聪明的系统也可以追求任意目标。
+  status: proposed
 - id: instrumental-convergence
   en: instrumental convergence
   en_variants:
@@ -128,52 +500,142 @@
   domain: ai-safety
   note: 无论最终目标是什么，获取资源、自我保存等子目标都对实现它有用。
   status: proposed
-- id: orthogonality-thesis
-  en: orthogonality thesis
-  zh: 正交性论题
+- id: paperclip-maximizer
+  en: paperclip maximizer
+  en_variants:
+  - paperclipper
+  zh: 回形针最大化器
   zh_avoid:
-  - 正交论
+  - 回形针最大化者
   kind: term
   domain: ai-safety
-  note: 智能水平与最终目标相互独立：极聪明的系统也可以追求任意目标。
+  note: 思想实验：一个只想制造尽可能多回形针的超级智能，可能会把一切资源都变成回形针。
   status: proposed
-- id: rationality
-  en: rationality
-  zh: 理性
-  highlight: false
-  kind: term
-  domain: rationality
-  note: 在这个社区里指两件事：形成准确的信念（认知理性），以及做出能实现目标的选择（工具理性）。
-  see_also: [epistemic-rationality, instrumental-rationality]
-  status: proposed
-- id: epistemic-rationality
-  en: epistemic rationality
-  zh: 认知理性
-  kind: term
-  domain: rationality
-  note: 让信念尽可能符合事实。例如，看到新的检测结果后，重新估计患病的可能性。
-  see_also: [rationality, instrumental-rationality]
-  status: proposed
-- id: instrumental-rationality
-  en: instrumental rationality
-  zh: 工具理性
-  kind: term
-  domain: rationality
-  note: 根据目标和掌握的信息，选择更有可能达成目标的行动。例如，根据降雨概率和淋雨的代价决定是否带伞。
-  see_also: [rationality, epistemic-rationality]
-  status: proposed
-- id: agency
-  en: agency
-  zh: 能动性
-  kind: term
-  status: proposed
-  source: Gemini 本地翻译术语库
-  highlight: false
+- id: corrigibility
+  en: corrigibility
   en_variants:
-  - agencies
-  zh_variants:
-  - 主体性
-  - 自主行动能力
-  - 行动力
-  note: 不可数名词，指个体主动设定目标、克服阻力、对世界施加因果影响的能力（如 human agency, high agency, Robust Agency）。
-  domain: 理性主义 / 哲学心理学
+  - corrigible
+  zh: 可纠正性
+  zh_avoid:
+  - 可修正性
+  kind: term
+  domain: ai-safety
+  note: AI 系统愿意让人类纠正、修改或关闭自己，而不抗拒。
+  status: proposed
+- id: interpretability
+  en: interpretability
+  en_variants:
+  - mechanistic interpretability
+  zh: 可解释性
+  kind: term
+  domain: ai-safety
+  note: 理解神经网络内部在计算什么、为什么做出某个输出。
+  status: proposed
+- id: reward-hacking
+  en: reward hacking
+  en_variants:
+  - specification gaming
+  zh: 奖励投机
+  zh_avoid:
+  - 奖励黑客
+  - 规约博弈
+  kind: term
+  domain: ai-safety
+  note: 系统找到了让奖励信号变高、却不符合设计者本意的捷径。
+  status: proposed
+- id: inner-alignment
+  en: inner alignment
+  zh: 内部对齐
+  kind: term
+  domain: ai-safety
+  note: 训练出的模型实际追求的目标，是否就是训练目标本身。
+  see_also:
+  - outer-alignment
+  status: proposed
+- id: outer-alignment
+  en: outer alignment
+  zh: 外部对齐
+  kind: term
+  domain: ai-safety
+  note: 我们写下的训练目标或奖励，是否真正表达了我们想要的东西。
+  status: proposed
+- id: mesa-optimizer
+  en: mesa-optimizer
+  en_variants:
+  - mesa optimizer
+  - mesa-optimization
+  zh: 内层优化器
+  zh_avoid:
+  - 台面优化器
+  kind: term
+  domain: ai-safety
+  note: 训练过程（外层优化）产生的模型本身又是一个优化器，可能有自己的目标。
+  status: proposed
+- id: deceptive-alignment
+  en: deceptive alignment
+  zh: 欺骗性对齐
+  kind: term
+  domain: ai-safety
+  note: 模型在训练和测试中表现得已对齐，只是为了日后不受约束地追求其他目标。
+  status: proposed
+- id: ai-timelines
+  en: AI timelines
+  zh: AI 时间线
+  kind: term
+  domain: ai-safety
+  note: 对强大 AI 何时出现的预测。
+  highlight: false
+  status: proposed
+- id: effective-altruism
+  en: effective altruism
+  en_variants:
+  - EA
+  zh: 有效利他主义
+  zh_avoid:
+  - 有效利他
+  kind: term
+  domain: ea
+  note: 用证据和推理找出如何尽可能多地帮助他人，并付诸行动。
+  status: proposed
+- id: rationalist-community
+  en: rationalist community
+  en_variants:
+  - rationalists
+  - rationalist
+  zh: 理性主义社群
+  zh_avoid:
+  - 理性主义社区
+  - 理性社群
+  kind: term
+  domain: community
+  note: 围绕 LessWrong、Overcoming Bias、Slate Star Codex 等形成的社群。
+  highlight: false
+  status: proposed
+- id: the-sequences
+  en: The Sequences
+  en_variants:
+  - the Sequences
+  - Sequences
+  zh: 序列
+  zh_avoid:
+  - Sequences 系列文章
+  kind: title
+  domain: community
+  note: Eliezer Yudkowsky 2006–2009 年的系列博文，后编为《理性：从人工智能到僵尸》。
+  highlight: false
+  status: proposed
+- id: rationality-ai-to-zombies
+  en: 'Rationality: From AI to Zombies'
+  zh: 理性：从人工智能到僵尸
+  kind: title
+  domain: community
+  highlight: false
+  status: proposed
+- id: rationalism
+  en: rationalism
+  zh: 理性主义
+  kind: term
+  domain: community
+  note: 在本站语境中指 LessWrong 一带的理性主义社群及其思想，不是哲学史上与经验主义相对的"唯理论"。
+  highlight: false
+  status: proposed

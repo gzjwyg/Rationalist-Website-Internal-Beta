@@ -27,6 +27,8 @@ const HEAD = /^(?:!\[([^\]\n]*)\]\(([^)\s]+)\)[ \t]*)?\*\*([^*\n]+?)\*\*(?:[ \t]
 
 /** The header of a post when the block is one, else null. */
 export function parsePostHead(md: string): PostHead | null {
+  if (md.trim() === '**阿斯摩蒂斯**') return { name: '阿斯摩蒂斯' };
+  if (md.trim() === '**旁白**') return { name: '旁白' };
   const m = HEAD.exec(md.trim());
   if (!m) return null;
   const [, alt, src, rawName, rawHint] = m;

@@ -32,7 +32,22 @@ export function init(ctx: ReaderContext) {
       `<div class="fn-pop-n">注释 ${esc(a.textContent ?? '')}</div>` +
       parts.filter((x): x is HTMLElement => !!x).map((x) => `<div class="fn-pop-body" lang="${x.lang}">${x.innerHTML}</div>`).join('') +
       `<p><a href="#${blk.id}">跳到注释</a></p>`;
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'fn-dismiss';
+    close.textContent = '关闭';
+    close.addEventListener('click', () => {
+      pop.hidden = true;
+      popover.pinned = false;
+      a.focus({ preventScroll: true });
+    });
+    pop.querySelector('.fn-pop-n')?.append(close);
+    pop.scrollTop = 0;
     placeBelow(pop, a);
+    // Prefer the space above a low reference on phones.
+    const rect = a.getBoundingClientRect();
+    if (rect.bottom + pop.offsetHeight + 12 > window.innerHeight && rect.top > pop.offsetHeight + 12)
+      pop.style.top = (window.scrollY + rect.top - pop.offsetHeight - 6) + 'px';
   }
 
   ctx.popover.showNote = showNote;

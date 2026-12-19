@@ -19,3 +19,10 @@ gateway/__pycache__/
 !samples/**
 !beta.py
 !requirements.txt
+
+!comic_demo.py
+!comic-review/
+!comic-review/server.py
+!comic-review/public/
+!comic-review/public/**
+comic-review/public/media/

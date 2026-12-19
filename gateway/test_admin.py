@@ -42,6 +42,22 @@ class AdminTests(unittest.TestCase):
         self.assertTrue(cookie.startswith(ADMIN_COOKIE+"="))
         return cookie.split(";")[0]
 
+    def test_comic_dashboard_is_private_and_manual(self):
+        path = "/review/dashboard/comics/"
+        _, _, form = self.request(path)
+        self.assertIsNotNone(form.select_one('input[name="section"][value="comics"]'))
+        self.assertIsNone(form.select_one("#feedback"))
+        status, headers, _ = self.request("/review/dashboard/login",
+                                         form={"password":self.password, "section":"comics"})
+        self.assertEqual((status, headers["Location"]), (303, path))
+        cookie = headers["Set-Cookie"].split(";")[0]
+        status, headers, page = self.request(path, cookie)
+        self.assertEqual(status, 200)
+        self.assertIn("no-store", headers["Cache-Control"])
+        self.assertIsNotNone(page.select_one("#feedback"))
+        self.assertIsNone(page.select_one("img, script, meta[http-equiv=refresh]"))
+        self.assertEqual(self.request(path+"?lang=xx", cookie)[0], 400)
+
     def test_password_session_gate_logout_and_rotation(self):
         guest = f"{COOKIE}=" + self.panel.browse("group", False)
         legacy = f"{COOKIE}=" + self.store.enter("fixture-link")

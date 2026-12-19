@@ -671,6 +671,18 @@ class Handler(BaseHTTPRequestHandler):
         owner = not member and self.site.store.allowed(raw_cookie)
         if self.site.panel and route.rstrip("/") == "/review/dashboard/open":
             return self.reply(200, GATE)
+        if self.site.panel and route.rstrip("/") == "/review/dashboard/comics":
+            if not self.site.store.admin.allowed(raw_cookie):
+                return self.reply(200, login_page().replace('</form>', '<input type="hidden" name="section" value="comics"></form>'), headers=POLICY)
+            from comic_dashboard import render
+            from http.cookies import SimpleCookie
+            try:
+                result = render(dict(parse_qsl(urlsplit(self.path).query, max_num_fields=16)))
+            except ValueError:
+                return self.reply(400, "漫画筛选条件无效。")
+            return self.reply(200, result, headers={**POLICY,
+                "Set-Cookie": admin_cookie(SimpleCookie(raw_cookie)[ADMIN_COOKIE].value),
+                "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src https://d2bk9c2chp5323.cloudfront.net; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"})
         if self.site.panel and route.rstrip("/") == DASHBOARD.rstrip("/"):
             if not owner:
                 return self.reply(200, login_page(), headers=POLICY)
@@ -703,6 +715,18 @@ class Handler(BaseHTTPRequestHandler):
             return self.page(self.site.pages.feedback(int(before) if before else None,status,query),None)
         if self.site.panel and route.rstrip("/")=="/review/participants":
             return self.page(self.site.pages.participants(),None) if owner else self.reply(200,GATE)
+        # Existing public novel pages may be a visitor's first link. Reuse the
+        # read-only home session, with the same rate limit and no session on HEAD.
+        if (self.site.panel and self.site.open_entry and not (member or owner)
+                and re.fullmatch(r"/fiction/[a-z0-9][a-z0-9-]*(?:/[a-z0-9][a-z0-9-]*)?/", route)):
+            novel = (self.site.web / route.lstrip("/") / "index.html").resolve()
+            if novel.is_relative_to(self.site.web / "fiction") and novel.is_file():
+                headers = None
+                if self.command == "GET":
+                    if self.throttled("session"):
+                        return
+                    headers = self.session_cookie(self.site.panel.browse("", invited=True))
+                return self.page(novel.read_text("utf8"), (None, None, None), headers)
         if self.site.panel and (route=="/" or route.rstrip("/")=="/review/identify"):
             headers = None
             if self.site.open_entry and not (member or owner):
@@ -1015,17 +1039,23 @@ class Handler(BaseHTTPRequestHandler):
             size = int(self.headers.get("Content-Length", "0"))
             if not 0 < size <= 2048 or self.headers.get_content_type() != "application/x-www-form-urlencoded":
                 return self.reply(400)
-            fields = parse_qsl(self.rfile.read(size).decode(), strict_parsing=True, max_num_fields=1, errors="strict")
+            fields = parse_qsl(self.rfile.read(size).decode(), strict_parsing=True, max_num_fields=2, errors="strict")
+            comics = fields[-1:] == [("section","comics")]
+            if comics:
+                fields.pop()
             if len(fields) != 1 or fields[0][0] != "password" or not 1 <= len(fields[0][1]) <= 256:
                 return self.reply(400, login_page("请输入管理员密码。"), headers=POLICY)
         except (ValueError, UnicodeError):
             return self.reply(400)
         status, token = self.site.store.admin.login(fields[0][1], self.client_network())
         if token:
-            return self.reply(303, headers={"Location": DASHBOARD, "Set-Cookie": admin_cookie(token)})
+            return self.reply(303, headers={"Location": DASHBOARD + ("comics/" if comics else ""), "Set-Cookie": admin_cookie(token)})
         messages = {401: "密码不正确，请重新输入。", 429: "登录尝试过多，请稍后再试。", 503: "当前尚未配置管理员密码。"}
         headers = {**POLICY, **({"Retry-After":str(WINDOW)} if status == 429 else {})}
-        return self.reply(status, login_page(messages[status]), headers=headers)
+        page = login_page(messages[status])
+        if comics:
+            page = page.replace('</form>', '<input type="hidden" name="section" value="comics"></form>')
+        return self.reply(status, page, headers=headers)
 
     def speed_transfer(self, length, *, upload):
         if length not in {str(size) for size in SPEED_SIZES}:

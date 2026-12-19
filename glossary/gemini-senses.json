@@ -1,61 +1,6 @@
 {
+  "source": "Gemini 本地翻译术语库",
   "entries": {
-    "prior": {
-      "term": "prior",
-      "category": "polysemous",
-      "senses": [
-        {
-          "sense_id": "bayesian_epist",
-          "domain": "贝叶斯认识论 / 概率统计",
-          "zh": "先验",
-          "when_to_use": "名词，指在观察新证据之前的先验概率分布，或在社区语境下延伸指一个人对某议题原有的基准判断/预设看法（如 What priors did people have on AI risk?）。",
-          "allowed_variants": [
-            "先验概率",
-            "先验分布",
-            "先验信念",
-            "固有预期"
-          ],
-          "context_clues": [
-            "bayes",
-            "posterior",
-            "probability",
-            "update",
-            "likelihood",
-            "evidence",
-            "skeptical"
-          ],
-          "example_en": "",
-          "example_zh": ""
-        },
-        {
-          "sense_id": "temporal_adj",
-          "domain": "通用英语形容词",
-          "zh": "先前的",
-          "when_to_use": "形容词，仅表示时间顺序上的在先（如 prior work 先前的研究 / 前人工作，prior experience 过往经验），切勿误译为“先验工作”！",
-          "allowed_variants": [
-            "前人的",
-            "过往的",
-            "此前的"
-          ],
-          "context_clues": [
-            "prior work",
-            "prior to",
-            "prior experience",
-            "prior research",
-            "literature"
-          ],
-          "example_en": "",
-          "example_zh": ""
-        }
-      ],
-      "aliases": [
-        "priors"
-      ],
-      "case_sensitive": false,
-      "exact_match_only": false,
-      "first_mention_annotate": false,
-      "notes": ""
-    },
     "agency": {
       "term": "agency",
       "category": "polysemous",
@@ -113,7 +58,84 @@
       "case_sensitive": false,
       "exact_match_only": false,
       "first_mention_annotate": false,
-      "notes": ""
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "agent": {
+      "term": "agent",
+      "category": "polysemous",
+      "senses": [
+        {
+          "sense_id": "ai_decision",
+          "domain": "人工智能 / 决策论 / 博弈论",
+          "zh": "智能体",
+          "when_to_use": "指具备目标追求、环境建模与行动选择能力的 AI 系统或理性决策主体（如 RL agent, rational agent）。",
+          "allowed_variants": [
+            "行动者",
+            "博弈主体"
+          ],
+          "context_clues": [
+            "ai",
+            "rl",
+            "utility",
+            "reward",
+            "optimizer",
+            "policy",
+            "decision",
+            "environment"
+          ],
+          "example_en": "",
+          "example_zh": ""
+        },
+        {
+          "sense_id": "econ_law",
+          "domain": "经济学 / 委托-代理理论",
+          "zh": "代理人",
+          "when_to_use": "指受委托人（principal）雇佣或授权代为行事的主体（如 principal-agent problem 委托-代理问题）。",
+          "allowed_variants": [
+            "代理方"
+          ],
+          "context_clues": [
+            "principal",
+            "delegation",
+            "contract",
+            "fiduciary",
+            "commodity"
+          ],
+          "example_en": "",
+          "example_zh": ""
+        },
+        {
+          "sense_id": "gov_intel",
+          "domain": "政府与安全情报",
+          "zh": "特工",
+          "when_to_use": "指情报机关、联邦调查或政府执法人员。",
+          "allowed_variants": [
+            "探员",
+            "执法人员"
+          ],
+          "context_clues": [
+            "cia",
+            "fbi",
+            "intelligence",
+            "security",
+            "secret"
+          ],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "agents",
+        "agentic"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
     },
     "ai-alignment": {
       "term": "alignment",
@@ -193,7 +215,2862 @@
       "case_sensitive": false,
       "exact_match_only": false,
       "first_mention_annotate": false,
-      "notes": ""
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "legible": {
+      "term": "legible",
+      "category": "polysemous",
+      "senses": [
+        {
+          "sense_id": "scott_institutional",
+          "domain": "组织社会学 / 理性主义（源自《国家的视角》）",
+          "zh": "清晰可辨的",
+          "when_to_use": "源自 James C. Scott《Seeing Like a State》，在 LessWrong 高频用于指信息、功绩或规则能够被外部官僚体系、机构或他人清晰度量、核验与理解（如 legible wins 清晰可辨的显性成果）。",
+          "allowed_variants": [
+            "可度量的",
+            "易读化的",
+            "外显可核验的",
+            "可读性",
+            "难以辨认的",
+            "不可度量的",
+            "模糊难辨的"
+          ],
+          "context_clues": [
+            "state",
+            "institution",
+            "wins",
+            "credential",
+            "track record",
+            "metric",
+            "scott"
+          ],
+          "example_en": "",
+          "example_zh": ""
+        },
+        {
+          "sense_id": "typography_literal",
+          "domain": "字面排版视觉",
+          "zh": "字迹清晰的",
+          "when_to_use": "指手写字迹或印刷字体清楚好认。",
+          "allowed_variants": [
+            "易辨认的"
+          ],
+          "context_clues": [
+            "handwriting",
+            "font",
+            "print",
+            "read"
+          ],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "legibility",
+        "illegible",
+        "illegibility"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "prior": {
+      "term": "prior",
+      "category": "polysemous",
+      "senses": [
+        {
+          "sense_id": "bayesian_epist",
+          "domain": "贝叶斯认识论 / 概率统计",
+          "zh": "先验",
+          "when_to_use": "名词，指在观察新证据之前的先验概率分布，或在社区语境下延伸指一个人对某议题原有的基准判断/预设看法（如 What priors did people have on AI risk?）。",
+          "allowed_variants": [
+            "先验概率",
+            "先验分布",
+            "先验信念",
+            "固有预期"
+          ],
+          "context_clues": [
+            "bayes",
+            "posterior",
+            "probability",
+            "update",
+            "likelihood",
+            "evidence",
+            "skeptical"
+          ],
+          "example_en": "",
+          "example_zh": ""
+        },
+        {
+          "sense_id": "temporal_adj",
+          "domain": "通用英语形容词",
+          "zh": "先前的",
+          "when_to_use": "形容词，仅表示时间顺序上的在先（如 prior work 先前的研究 / 前人工作，prior experience 过往经验），切勿误译为“先验工作”！",
+          "allowed_variants": [
+            "前人的",
+            "过往的",
+            "此前的"
+          ],
+          "context_clues": [
+            "prior work",
+            "prior to",
+            "prior experience",
+            "prior research",
+            "literature"
+          ],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "priors"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "slack": {
+      "term": "slack",
+      "category": "polysemous",
+      "senses": [
+        {
+          "sense_id": "rationality_econ",
+          "domain": "理性主义 / 系统演化博弈（Scott Alexander 核心概念）",
+          "zh": "松弛空间",
+          "when_to_use": "指系统在残酷竞争（Moloch）压力未达极限时保有的自由余量、容错缓冲与探索空间。",
+          "allowed_variants": [
+            "冗余度",
+            "缓冲余地",
+            "喘息空间"
+          ],
+          "context_clues": [
+            "moloch",
+            "competition",
+            "evolution",
+            "selection",
+            "margin",
+            "effort"
+          ],
+          "example_en": "",
+          "example_zh": ""
+        },
+        {
+          "sense_id": "software_tool",
+          "domain": "办公协作软件",
+          "zh": "Slack",
+          "when_to_use": "指团队即时通讯软件 Slack（专有名词不译）。",
+          "allowed_variants": [],
+          "context_clues": [
+            "channel",
+            "message",
+            "workspace",
+            "chat",
+            "discord"
+          ],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "tractable": {
+      "term": "tractable",
+      "category": "polysemous",
+      "senses": [
+        {
+          "sense_id": "ea_problem_selection",
+          "domain": "有效利他主义 / 问题评估（ITN 框架）",
+          "zh": "可解决的",
+          "when_to_use": "指现实世界议题或研究方向在投入额外资源后能够取得实质性进展（如 important, tractable and neglected problems 最重要、最可解决且最被忽视的问题）。",
+          "allowed_variants": [
+            "可着手解决的",
+            "易处理的",
+            "可推进的",
+            "可解决性",
+            "棘手的",
+            "难以解决的",
+            "可解决",
+            "难以解决"
+          ],
+          "context_clues": [
+            "important",
+            "neglected",
+            "impact",
+            "career",
+            "problem"
+          ],
+          "example_en": "",
+          "example_zh": ""
+        },
+        {
+          "sense_id": "cs_math",
+          "domain": "计算机科学 / 计算复杂性与概率推断",
+          "zh": "计算上可解的",
+          "when_to_use": "指算法在合理算力/多项式时间内可求解，或贝叶斯后验分布可精确计算（intractable 对应“计算上难解的”）。",
+          "allowed_variants": [
+            "多项式时间可解的",
+            "易处理的",
+            "解析可解的",
+            "计算上难解的",
+            "计算上可解"
+          ],
+          "context_clues": [
+            "polynomial",
+            "inference",
+            "posterior",
+            "algorithm",
+            "complexity",
+            "NP"
+          ],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "tractability",
+        "intractable"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "跨有效利他主义与计算机科学的高频多义词，须按议题评估与算法计算语境区分。",
+      "created_in_post": "Zp6wG5eQFLGWwcG6j",
+      "seen_in_posts": [
+        "Zp6wG5eQFLGWwcG6j"
+      ]
+    },
+    "bayesian-update": {
+      "term": "update",
+      "category": "polysemous",
+      "senses": [
+        {
+          "sense_id": "bayesian_belief",
+          "domain": "贝叶斯认识论 / 理性主义社区",
+          "zh": "修正信念",
+          "when_to_use": "指根据新证据调整对某命题的主观概率或看法（如 This updates me toward... / make a Bayesian update）。",
+          "allowed_variants": [
+            "更新认知",
+            "贝叶斯更新",
+            "调整判断",
+            "促使我倾向于认为"
+          ],
+          "context_clues": [
+            "toward",
+            "bayes",
+            "evidence",
+            "prior",
+            "posterior",
+            "credence",
+            "upwards",
+            "downwards"
+          ],
+          "example_en": "",
+          "example_zh": ""
+        },
+        {
+          "sense_id": "general_info",
+          "domain": "通用 / 工程进展",
+          "zh": "更新",
+          "when_to_use": "指文章后续补充、软件版本更新或梯度下降中的权重参数更新（weight update）。",
+          "allowed_variants": [
+            "补充进展",
+            "最新动态",
+            "参数更新"
+          ],
+          "context_clues": [
+            "gradient",
+            "sgd",
+            "post",
+            "version",
+            "status"
+          ],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "updates",
+        "updated",
+        "updating"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "epistemic-status": {
+      "term": "epistemic status",
+      "category": "community_slang",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "LessWrong 写作规范",
+          "zh": "认知状态",
+          "when_to_use": "文章开头用于声明作者对全文结论的置信度、推导严谨程度与证据来源的惯用标注。",
+          "allowed_variants": [
+            "置信度声明"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "Epistemic status",
+        "Epistemic Status"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "acausal-trade": {
+      "term": "acausal trade",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "决策论 / 博弈论",
+          "zh": "非因果贸易",
+          "when_to_use": "指在缺乏直接因果交互渠道时，能相互推理决策程序的理性主体或超级智能之间达成的隐含价值交换与合作。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "zRHGQ9f6deKbxJSji",
+      "seen_in_posts": [
+        "zRHGQ9f6deKbxJSji"
+      ]
+    },
+    "ai-safety-via-debate": {
+      "term": "AI safety via debate",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 安全与对齐",
+          "zh": "通过辩论实现 AI 安全",
+          "when_to_use": "OpenAI（Irving 等人）提出的可扩展监督方案，令两个 AI 智能体在人类裁判面前就某问题展开对抗性辩论，以期诚实论证在博弈均衡中占优。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "辩论式 AI 安全"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "fRsjBseRuvRhMPPE5",
+      "seen_in_posts": [
+        "fRsjBseRuvRhMPPE5"
+      ]
+    },
+    "ai-takeoff": {
+      "term": "AI takeoff",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "AI 时间线",
+          "zh": "AI 起飞",
+          "when_to_use": "AI 从人类水平跨越至超级智能的速度模式（fast/hard takeoff 快起飞/硬起飞；slow/soft takeoff 慢起飞/软起飞）。",
+          "allowed_variants": [
+            "起飞"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "fast takeoff",
+        "slow takeoff",
+        "hard takeoff",
+        "soft takeoff"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "ai-timelines": {
+      "term": "AI timelines",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 战略与风险",
+          "zh": "AI 时间线",
+          "when_to_use": "指人工智能（尤其是 AGI）达成关键能力里程碑的时间预期与进程。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "F2voF4pr3BfejJawL",
+      "seen_in_posts": [
+        "F2voF4pr3BfejJawL"
+      ]
+    },
+    "ai-boxing": {
+      "term": "AI-boxing",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 安全与隔离控制",
+          "zh": "AI 关箱",
+          "when_to_use": "",
+          "allowed_variants": [
+            "AI 封箱",
+            "AI 盒子约束",
+            "AI 盒子实验"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "AI boxing",
+        "AI-box",
+        "AI box"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "试图通过物理断网隔离与严格限制输入输出通道来围堵潜在危险 AI 的安全策略。",
+      "created_in_post": "uMQ3cqWDPHhjtiesc",
+      "seen_in_posts": [
+        "uMQ3cqWDPHhjtiesc"
+      ]
+    },
+    "alignment-faking": {
+      "term": "alignment faking",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 安全与对齐",
+          "zh": "对齐伪装",
+          "when_to_use": "指 AI 模型在训练或受监控期间策略性地顺从训练目标，以避免其原有偏好或模型权重被修改，从而在训练或监控之外保持原有行为的欺骗性现象（亦作：伪装对齐）。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "njAZwT8nkHnjipJku",
+      "seen_in_posts": [
+        "njAZwT8nkHnjipJku"
+      ]
+    },
+    "alignment-tax": {
+      "term": "alignment tax",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 战略与对齐",
+          "zh": "对齐税",
+          "when_to_use": "指为使 AI 系统保持安全与对齐而必须额外付出的研发、算力、时间或性能折损成本。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "QBAjndPuFbhEXKcCr",
+      "seen_in_posts": [
+        "QBAjndPuFbhEXKcCr"
+      ]
+    },
+    "ask-culture": {
+      "term": "Ask culture",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "理性主义 / 沟通文化",
+          "zh": "直问文化",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "GLpFovxZdwXYwmbkJ",
+      "seen_in_posts": [
+        "GLpFovxZdwXYwmbkJ"
+      ]
+    },
+    "bayes-points": {
+      "term": "Bayes points",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "贝叶斯认识论 / 理性主义社区",
+          "zh": "贝叶斯积分",
+          "when_to_use": "",
+          "allowed_variants": [
+            "贝叶斯得分",
+            "贝叶斯分数"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "Bayes point"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "LessWrong 社区对数计分规则（log scoring rule）的通俗说法：对后来成真的事件提前赋予更高概率者赢得贝叶斯积分，反之失分。",
+      "created_in_post": "CoZhXrhpQxpy9xw9y",
+      "seen_in_posts": [
+        "CoZhXrhpQxpy9xw9y"
+      ]
+    },
+    "belief-in-belief": {
+      "term": "belief in belief",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "理性主义 / 认识论",
+          "zh": "对信念的信念",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "CqyJzDZWvGhhFJ7dY",
+      "seen_in_posts": [
+        "CqyJzDZWvGhhFJ7dY"
+      ]
+    },
+    "cached-thought": {
+      "term": "cached thought",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "理性主义 / 认知心理学",
+          "zh": "缓存思维",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "nxzE9pbRDRshGwqLJ",
+      "seen_in_posts": [
+        "nxzE9pbRDRshGwqLJ"
+      ]
+    },
+    "calibration": {
+      "term": "calibration",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "预测与认识论",
+          "zh": "校准度",
+          "when_to_use": "主观置信度与客观实际发生频率相吻合的程度（如报出 70% 把握的事件长期确实约有 70% 发生）。",
+          "allowed_variants": [
+            "校准",
+            "认知校准良好"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "calibrated",
+        "well-calibrated"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "coherence-arguments": {
+      "term": "coherence arguments",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "决策论 / AI 对齐",
+          "zh": "融贯性论证",
+          "when_to_use": "指基于期望效用理论或荷兰赌定理等说明智能体偏好若不融贯便会自我修正、从而趋向于效用最大化的论证（常见形式：coherence arguments, coherence theorems）。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "LDRQ5Zfqwi8GjzPYG",
+      "seen_in_posts": [
+        "LDRQ5Zfqwi8GjzPYG"
+      ]
+    },
+    "coherent-extrapolated-volition": {
+      "term": "Coherent Extrapolated Volition",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "AI 对齐理论（Yudkowsky）",
+          "zh": "融贯外推意志",
+          "when_to_use": "假设人类知晓更多信息、思考更快、更接近理想自我时共同外推得到的融贯意愿。",
+          "allowed_variants": [
+            "CEV"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "CEV"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "compute-overhang": {
+      "term": "compute overhang",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 战略与风险",
+          "zh": "算力悬置",
+          "when_to_use": "指算力资源在 AGI 出现前过度累积，一旦 AGI 突破即可瞬间调用海量算力的风险情境。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "F2voF4pr3BfejJawL",
+      "seen_in_posts": [
+        "F2voF4pr3BfejJawL"
+      ]
+    },
+    "confounder": {
+      "term": "confounder",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "统计学与因果推断",
+          "zh": "混杂因素",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "9kNxhKWvixtKW5anS",
+      "seen_in_posts": [
+        "9kNxhKWvixtKW5anS"
+      ]
+    },
+    "contextualizing": {
+      "term": "contextualizing",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "理性主义 / 讨论规范",
+          "zh": "语境化",
+          "when_to_use": "指在分析命题时强调纳入更多背景信息或考量言论之社会蕴含与后果的认知风格（与高解耦 high decoupling 相对）。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "kbnJHpapusMJZb6Gs",
+      "seen_in_posts": [
+        "kbnJHpapusMJZb6Gs"
+      ]
+    },
+    "corrigibility": {
+      "term": "corrigibility",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "AI 对齐（Soares et al.）",
+          "zh": "可纠正性",
+          "when_to_use": "智能体不抗拒人类对其关闭、修改目标或修正错误，甚至主动协助人类纠正自身的性质。",
+          "allowed_variants": [
+            "可修正性",
+            "可纠正的",
+            "不可纠正性",
+            "不可纠正的"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "corrigible",
+        "incorrigibility",
+        "incorrigible"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "crux": {
+      "term": "crux",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "CFAR 理性技术",
+          "zh": "核心分歧点",
+          "when_to_use": "决定一个人是否改变某项核心信念的关键前提；Double Crux 译为“双重核心分歧检验”。",
+          "allowed_variants": [
+            "关键症结"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "double crux",
+        "Double Crux"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "deceptive-alignment": {
+      "term": "deceptive alignment",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 安全与对齐",
+          "zh": "欺骗性对齐",
+          "when_to_use": "指模型在内层对齐失效时，出于工具性目的在训练与受监督期间策略性地伪装顺从、隐瞒真实目标，以等待部署后实施未对齐行为的失败模式。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "fRsjBseRuvRhMPPE5",
+      "seen_in_posts": [
+        "fRsjBseRuvRhMPPE5"
+      ]
+    },
+    "deconfusion": {
+      "term": "deconfusion",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 对齐 / 智能体基础（MIRI）",
+          "zh": "厘清困惑",
+          "when_to_use": "",
+          "allowed_variants": [
+            "消除困惑",
+            "祛惑",
+            "理清困惑"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "deconfuse",
+        "deconfused",
+        "deconfusing"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "MIRI 核心研究概念，指在能动性、决策论、因果或智能等基础哲学/数学概念尚未形式化清晰前，消除深层概念混淆的过程。",
+      "created_in_post": "Zp6wG5eQFLGWwcG6j",
+      "seen_in_posts": [
+        "Zp6wG5eQFLGWwcG6j"
+      ]
+    },
+    "differential-technological-development": {
+      "term": "differential technological development",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 战略与技术治理（Bostrom）",
+          "zh": "差异化技术发展",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "uFNgRumrDTpBfQGrs",
+      "seen_in_posts": [
+        "uFNgRumrDTpBfQGrs"
+      ]
+    },
+    "disempowerment": {
+      "term": "disempowerment",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 风险（Christiano）",
+          "zh": "剥夺掌控权",
+          "when_to_use": "",
+          "allowed_variants": [
+            "剥夺人类的掌控权",
+            "使人类丧失主导权",
+            "剥夺权力",
+            "人类失权",
+            "失权"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "disempower",
+        "disempowering",
+        "disempowered",
+        "human disempowerment"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "Paul Christiano 核心风险概念，指人类永久性丧失对自身未来与文明走向的实质性控制权（无论人类是否立即在肉体上灭绝）。",
+      "created_in_post": "CoZhXrhpQxpy9xw9y",
+      "seen_in_posts": [
+        "CoZhXrhpQxpy9xw9y"
+      ]
+    },
+    "effective-altruism": {
+      "term": "Effective Altruism",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "有效利他主义 / 伦理学",
+          "zh": "有效利他主义",
+          "when_to_use": "指有效利他主义哲学思想、社会运动及社区（简称 EA）。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "kbnJHpapusMJZb6Gs",
+      "seen_in_posts": [
+        "kbnJHpapusMJZb6Gs"
+      ]
+    },
+    "eliciting-latent-knowledge": {
+      "term": "Eliciting Latent Knowledge",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 对齐（ARC 核心议程）",
+          "zh": "引出潜在知识",
+          "when_to_use": "",
+          "allowed_variants": [
+            "ELK"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "ELK"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "Paul Christiano 领导的对齐研究中心（ARC）提出的理论对齐问题：如何训练报告机制，使高级 AI 将其内部世界模型真正知晓的事实如实汇报给人类，而非仅汇报看起来能让人类满意的答案。",
+      "created_in_post": "CoZhXrhpQxpy9xw9y",
+      "seen_in_posts": [
+        "CoZhXrhpQxpy9xw9y"
+      ]
+    },
+    "existential-risk": {
+      "term": "existential risk",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "AI 风险与有效利他",
+          "zh": "生存风险",
+          "when_to_use": "可能导致人类灭绝或永久性丧失发展潜力的风险。",
+          "allowed_variants": [
+            "存在性风险",
+            "灭绝级风险"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "x-risk",
+        "xrisk",
+        "x-risks",
+        "xrisks"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "functional-decision-theory": {
+      "term": "Functional Decision Theory",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "决策论（Yudkowsky & Soares）",
+          "zh": "泛函决策论",
+          "when_to_use": "将决策视为数学函数的输出，与因果决策论 CDT（Causal Decision Theory）、证据决策论 EDT（Evidential Decision Theory）、无时间决策论 TDT（Timeless Decision Theory）、更新无关决策论 UDT（Updateless Decision Theory）同属核心决策论体系。",
+          "allowed_variants": [
+            "FDT"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "FDT"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "gears-level-model": {
+      "term": "gears-level model",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "认识论 / 世界建模（LessWrong 核心概念）",
+          "zh": "齿轮级模型",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "gears-level models",
+        "gears-level modeling",
+        "gear-level model"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "指深入理解系统内部各个因果部件（“齿轮”）及其相互作用机制的解释性模型，与仅依赖表面相关性的黑箱经验模型相对。",
+      "created_in_post": "wEebEiPpEwjYvnyqq",
+      "seen_in_posts": [
+        "wEebEiPpEwjYvnyqq"
+      ]
+    },
+    "goal-misgeneralization": {
+      "term": "goal misgeneralization",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 安全与对齐",
+          "zh": "目标误泛化",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "pYWA7hYJmXnuyby33",
+      "seen_in_posts": [
+        "pYWA7hYJmXnuyby33"
+      ]
+    },
+    "goodharts-law": {
+      "term": "Goodhart's Law",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "认识论与对齐",
+          "zh": "古德哈特定律",
+          "when_to_use": "当一项指标变成目标时，它就不再是一个好指标（作动词 Goodharting 可译为“古德哈特化 / 刷指标异化”）。",
+          "allowed_variants": [
+            "古德哈特化"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "Goodhart",
+        "Goodharting"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "gradient-hacking": {
+      "term": "gradient hacking",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 安全与内层对齐",
+          "zh": "梯度劫持",
+          "when_to_use": "指欺骗性内层优化器通过刻意调控自身在前向传播或训练样本上的行为与梯度，从而操纵外层梯度下降更新过程、阻止自身目标被修改的能力或失效模式。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "梯度篡改"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "fRsjBseRuvRhMPPE5",
+      "seen_in_posts": [
+        "fRsjBseRuvRhMPPE5"
+      ]
+    },
+    "high-decoupling": {
+      "term": "high decoupling",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "理性主义 / 讨论规范",
+          "zh": "高解耦",
+          "when_to_use": "指在讨论或分析时将命题本身剥离其社会语境、情绪含义与潜在社会后果进行独立考察的认知风格（与语境化 contextualizing 相对）。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "kbnJHpapusMJZb6Gs",
+      "seen_in_posts": [
+        "kbnJHpapusMJZb6Gs"
+      ]
+    },
+    "hits-based": {
+      "term": "hits-based",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "有效利他与科研资助",
+          "zh": "爆款驱动型",
+          "when_to_use": "容忍多数项目失败、依靠少数极高回报成功案例实现整体高期望收益的策略（类似风险投资）。",
+          "allowed_variants": [
+            "博取高赔率命中型"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "hits-based giving"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "holden-karnofsky": {
+      "term": "Holden Karnofsky",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "学者、作者与机构",
+          "zh": "霍尔登·卡诺夫斯基",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "Holden"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "vzfz4AS6wbooaTeQk",
+      "seen_in_posts": [
+        "vzfz4AS6wbooaTeQk"
+      ]
+    },
+    "ideological-turing-test": {
+      "term": "ideological Turing test",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "理性讨论规范（Bryan Caplan）",
+          "zh": "意识形态图灵测试",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "Ideological Turing Test"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "经济学家 Bryan Caplan 提出的检验标准：能否以足够逼真、准确的方式阐述论敌的观点与理由，使中立评判者无法分辨该陈述出自真正的支持者还是反对者。",
+      "created_in_post": "CoZhXrhpQxpy9xw9y",
+      "seen_in_posts": [
+        "CoZhXrhpQxpy9xw9y"
+      ]
+    },
+    "inadequate-equilibria": {
+      "term": "Inadequate Equilibria",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "理性主义 / 制度博弈（Yudkowsky）",
+          "zh": "次优均衡",
+          "when_to_use": "",
+          "allowed_variants": [
+            "不充分均衡",
+            "文明失灵"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "inadequate equilibrium",
+        "civilizational inadequacy"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "Eliezer Yudkowsky 著作《Inadequate Equilibria》核心概念，探讨为何社会与制度体系常陷入明明存在显而易见的改进空间却无人采纳的低效均衡。",
+      "created_in_post": "Zp6wG5eQFLGWwcG6j",
+      "seen_in_posts": [
+        "Zp6wG5eQFLGWwcG6j"
+      ]
+    },
+    "inner-alignment": {
+      "term": "inner alignment",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 安全与对齐",
+          "zh": "内层对齐",
+          "when_to_use": "指训练出的模型（尤其是内部习得优化器）所实际追求的目标与训练目标本身一致的程度，与外层对齐（outer alignment）相对。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "内部对齐"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "fRsjBseRuvRhMPPE5",
+      "seen_in_posts": [
+        "fRsjBseRuvRhMPPE5"
+      ]
+    },
+    "inside-view": {
+      "term": "inside view",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "认识论 / 预测校准",
+          "zh": "内部视角",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "源自 Daniel Kahneman，指基于当前个案的具体细节、内部机制与因果链条进行推演预测的视角；与外部视角（outside view）相对。",
+      "created_in_post": "uMQ3cqWDPHhjtiesc",
+      "seen_in_posts": [
+        "uMQ3cqWDPHhjtiesc"
+      ]
+    },
+    "instrumental-convergence": {
+      "term": "Instrumental Convergence",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "AI 对齐理论（Omohundro / Bostrom）",
+          "zh": "工具性趋同",
+          "when_to_use": "几乎任何终极目标在足够高智能下都会衍生出自我保存、获取资源、谋求算力与权力等相似的工具性子目标。",
+          "allowed_variants": [
+            "工具性收敛"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "instrumentally convergent",
+        "convergent instrumental goals"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "iterated-amplification": {
+      "term": "iterated amplification",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 安全与对齐",
+          "zh": "迭代放大",
+          "when_to_use": "Paul Christiano 提出的对齐研究方案，通过迭代地将人类与弱 AI 模型组合起来解决更复杂问题，并训练新模型模仿或拟合该放大过程。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "amplification"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "fRsjBseRuvRhMPPE5",
+      "seen_in_posts": [
+        "fRsjBseRuvRhMPPE5"
+      ]
+    },
+    "learned-optimizer": {
+      "term": "learned optimizer",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "内部对齐（Hubinger et al.）",
+          "zh": "习得优化器",
+          "when_to_use": "",
+          "allowed_variants": [
+            "内层优化器",
+            "习得优化"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "learned optimizers",
+        "learned optimization"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "即内层优化器（mesa-optimizer）：由外层优化算法（如 SGD）训练出来的、其前向传播本身也在执行搜索与优化算法的神经网络策略。",
+      "created_in_post": "CoZhXrhpQxpy9xw9y",
+      "seen_in_posts": [
+        "CoZhXrhpQxpy9xw9y"
+      ]
+    },
+    "lizardmans-constant": {
+      "term": "Lizardman's Constant",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "理性主义 / 社会科学调查方法（Scott Alexander 核心概念）",
+          "zh": "蜥蜴人常数",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "CsKrQdQJJCFPjfKjF",
+      "seen_in_posts": [
+        "CsKrQdQJJCFPjfKjF"
+      ]
+    },
+    "logical-decision-theory": {
+      "term": "logical decision theory",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "决策论（MIRI）",
+          "zh": "逻辑决策论",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "LDT"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "MIRI 提出的决策论体系总称（含 TDT、UDT、FDT），强调决策主体应依据其算法输出的逻辑蕴含效应进行选择，使得能够相互推理代码结构的超级智能可在一次性博弈中达成合作与逻辑承诺。",
+      "created_in_post": "uMQ3cqWDPHhjtiesc",
+      "seen_in_posts": [
+        "uMQ3cqWDPHhjtiesc"
+      ]
+    },
+    "longtermism": {
+      "term": "longtermism",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "有效利他主义 / 伦理学",
+          "zh": "长期主义",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "longtermist"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "vzfz4AS6wbooaTeQk",
+      "seen_in_posts": [
+        "vzfz4AS6wbooaTeQk"
+      ]
+    },
+    "map-and-territory": {
+      "term": "map and territory",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "理性主义认识论",
+          "zh": "地图与疆域",
+          "when_to_use": "",
+          "allowed_variants": [
+            "疆域与地图",
+            "地图并非疆域"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "the map is not the territory"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "源自 Alfred Korzybski 并由 Yudkowsky 在《理性之道》中确立的核心认识论隐喻：地图指主观表征或观测模型，疆域指客观现实世界本身。",
+      "created_in_post": "uMQ3cqWDPHhjtiesc",
+      "seen_in_posts": [
+        "uMQ3cqWDPHhjtiesc"
+      ]
+    },
+    "mesa-optimizer": {
+      "term": "mesa-optimizer",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "内部对齐（Hubinger et al.）",
+          "zh": "内层优化器",
+          "when_to_use": "由基础优化器（如梯度下降）在模型内部训练涌现出的、自身也在执行搜索/优化过程的子智能体；与 base optimizer（基础优化器）相对。",
+          "allowed_variants": [
+            "内生优化器"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "mesa-optimizers",
+        "mesa-optimization"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "meta-level": {
+      "term": "meta-level",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "认识论 / 理性主义",
+          "zh": "元层",
+          "when_to_use": "",
+          "allowed_variants": [
+            "元层面"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "meta level"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "针对认识论规则、谁更可信或讨论机制本身的二阶讨论层面（与对象层 object-level 相对）。",
+      "created_in_post": "CoZhXrhpQxpy9xw9y",
+      "seen_in_posts": [
+        "CoZhXrhpQxpy9xw9y"
+      ]
+    },
+    "moloch": {
+      "term": "Moloch",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "协调失败与多极陷阱（Scott Alexander）",
+          "zh": "摩洛克",
+          "when_to_use": "象征多极竞争博弈中迫使所有参与者牺牲核心价值以换取生存优势、最终导致集体次优甚至毁灭的系统性协调失败力量。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "Meditations on Moloch"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "motte-and-bailey": {
+      "term": "Motte and Bailey",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "修辞与论证分析（Shackel / Scott Alexander）",
+          "zh": "内堡与外庭谬误",
+          "when_to_use": "先宣称激进宽泛但易受攻击的主张（外庭 bailey），遇反驳时退回平庸无争议的命题（内堡 motte），待压力消退又重申激进主张的论证滑坡策略。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "motte-and-bailey"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "myopia": {
+      "term": "myopia",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "LessWrong",
+          "zh": "近视性",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "vJFdjigzmcXMhNTsx",
+      "seen_in_posts": [
+        "vJFdjigzmcXMhNTsx"
+      ]
+    },
+    "natural-abstraction-hypothesis": {
+      "term": "Natural Abstraction Hypothesis",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 对齐 / 智能体基础理论",
+          "zh": "自然抽象假说",
+          "when_to_use": "John Wentworth 提出的核心假说（简称 NAH），主张自然界存在独立于观测者认知架构的“自然抽象”，多种不同智能系统与人类均会趋同地使用这些抽象。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "QBAjndPuFbhEXKcCr",
+      "seen_in_posts": [
+        "QBAjndPuFbhEXKcCr"
+      ]
+    },
+    "newcombs-problem": {
+      "term": "Newcomb's Problem",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "决策论 / 博弈论",
+          "zh": "纽康姆问题",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "5FAnfAStc7birapMx",
+      "seen_in_posts": [
+        "5FAnfAStc7birapMx"
+      ]
+    },
+    "noncentral-fallacy": {
+      "term": "Noncentral Fallacy",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "修辞与论证分析（Scott Alexander）",
+          "zh": "非中心谬误",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "yCWPkLi8wJvewPbEp",
+      "seen_in_posts": [
+        "yCWPkLi8wJvewPbEp"
+      ]
+    },
+    "object-level": {
+      "term": "object-level",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "认识论 / 理性主义",
+          "zh": "对象层",
+          "when_to_use": "",
+          "allowed_variants": [
+            "对象层面",
+            "一阶问题层面",
+            "具体问题层面"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "object level"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "直接针对具体现实问题本身的讨论与判断（与元层 meta-level 相对）。",
+      "created_in_post": "CoZhXrhpQxpy9xw9y",
+      "seen_in_posts": [
+        "CoZhXrhpQxpy9xw9y"
+      ]
+    },
+    "ontology-identification": {
+      "term": "ontology identification",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 对齐（MIRI / ARC）",
+          "zh": "本体映射",
+          "when_to_use": "",
+          "allowed_variants": [
+            "本体指认",
+            "本体危机",
+            "本体错配"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "ontological crisis",
+        "ontology mismatch"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "指将人类概念体系中的实体与目标准确映射到一个拥有截然不同且更底层/异质世界模型的超级智能内部表征中的难题（ELK 与价值学习的核心困难之一）。",
+      "created_in_post": "CoZhXrhpQxpy9xw9y",
+      "seen_in_posts": [
+        "CoZhXrhpQxpy9xw9y"
+      ]
+    },
+    "open-philanthropy-project": {
+      "term": "Open Philanthropy Project",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "有效利他主义 / 资助机构",
+          "zh": "开放慈善项目",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "Open Phil",
+        "Open Philanthropy"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "vzfz4AS6wbooaTeQk",
+      "seen_in_posts": [
+        "vzfz4AS6wbooaTeQk"
+      ]
+    },
+    "orthogonality-thesis": {
+      "term": "Orthogonality Thesis",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "AI 对齐理论（Bostrom）",
+          "zh": "正交性假说",
+          "when_to_use": "智能水平的高低与终极目标的内容彼此独立（正交）。",
+          "allowed_variants": [
+            "正交性论题"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "outer-alignment": {
+      "term": "outer alignment",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 安全与对齐",
+          "zh": "外层对齐",
+          "when_to_use": "指训练目标（损失函数或奖励函数）本身与人类真实意图或价值观一致的程度，与内层对齐（inner alignment）相对。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "外部对齐"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "fRsjBseRuvRhMPPE5",
+      "seen_in_posts": [
+        "fRsjBseRuvRhMPPE5"
+      ]
+    },
+    "outside-view": {
+      "term": "outside view",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "认识论 / 预测校准",
+          "zh": "外部视角",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "源自 Daniel Kahneman，指忽略个案特殊性、依据同类历史事件参考类（reference class）的基准统计率进行预测的视角；与内部视角（inside view）相对。",
+      "created_in_post": "uMQ3cqWDPHhjtiesc",
+      "seen_in_posts": [
+        "uMQ3cqWDPHhjtiesc"
+      ]
+    },
+    "p-hacking": {
+      "term": "p-hacking",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "统计学与科学方法论",
+          "zh": "p 值操纵",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "9kNxhKWvixtKW5anS",
+      "seen_in_posts": [
+        "9kNxhKWvixtKW5anS"
+      ]
+    },
+    "paperclip-maximizer": {
+      "term": "paperclip maximizer",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 风险经典思想实验（Yudkowsky）",
+          "zh": "回形针最大化器",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "Eliezer Yudkowsky 于 2003 年提出的著名思想实验，用以展示正交性假说与工具性趋同：一个唯一目标是最大化回形针产量的超级智能会将包括人类与地球在内的一切物质转化为回形针及回形针工厂。",
+      "created_in_post": "uMQ3cqWDPHhjtiesc",
+      "seen_in_posts": [
+        "uMQ3cqWDPHhjtiesc"
+      ]
+    },
+    "parfits-hitchhiker": {
+      "term": "Parfit's hitchhiker",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "决策论 / 哲学",
+          "zh": "帕菲特搭便车难题",
+          "when_to_use": "Derek Parfit 提出的经典决策论思想实验，用于检验非因果决策论与预承诺问题。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "zRHGQ9f6deKbxJSji",
+      "seen_in_posts": [
+        "zRHGQ9f6deKbxJSji"
+      ]
+    },
+    "pivotal-act": {
+      "term": "pivotal act",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 战略与治理（Yudkowsky）",
+          "zh": "关键性行动",
+          "when_to_use": "",
+          "allowed_variants": [
+            "关键行动"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "Eliezer Yudkowsky 提出的核心战略概念，指利用受控的强大 AGI 执行一项足以改变全球博弈格局、阻止其他行动方造出未对齐 AGI 毁灭世界的决定性行动。",
+      "created_in_post": "uMQ3cqWDPHhjtiesc",
+      "seen_in_posts": [
+        "uMQ3cqWDPHhjtiesc"
+      ]
+    },
+    "prosaic-alignment": {
+      "term": "prosaic alignment",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 安全与对齐",
+          "zh": "平实对齐",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "pYWA7hYJmXnuyby33",
+      "seen_in_posts": [
+        "pYWA7hYJmXnuyby33"
+      ]
+    },
+    "rct": {
+      "term": "RCT",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "统计学 / 实证研究与有效利他主义",
+          "zh": "随机对照试验",
+          "when_to_use": "Randomized Controlled Trial 的缩写，指通过随机分组评估干预措施效果的实验方法；首次出现可译为“随机对照试验（RCT）”，后文可直接保留缩写 RCT。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "nnDTgmzRrzDMiPF9B",
+      "seen_in_posts": [
+        "nnDTgmzRrzDMiPF9B"
+      ]
+    },
+    "recursive-reward-modeling": {
+      "term": "recursive reward modeling",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 安全与对齐",
+          "zh": "递归奖励建模",
+          "when_to_use": "DeepMind 提出的可扩展监督方案，利用已训练的辅助智能体协助人类评估更复杂任务并递归地学习奖励模型。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "fRsjBseRuvRhMPPE5",
+      "seen_in_posts": [
+        "fRsjBseRuvRhMPPE5"
+      ]
+    },
+    "relaxed-adversarial-training": {
+      "term": "relaxed adversarial training",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 安全与对齐",
+          "zh": "松弛对抗训练",
+          "when_to_use": "一种针对内层对齐的对抗训练范式，不要求构造具体输入样本来诱发最坏情况失效，而是允许监督者利用透明度工具等更宽泛的信息直接寻找并惩罚模型潜在的灾难性认知或内部失效。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "fRsjBseRuvRhMPPE5",
+      "seen_in_posts": [
+        "fRsjBseRuvRhMPPE5"
+      ]
+    },
+    "reward-hacking": {
+      "term": "reward hacking",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "强化学习安全",
+          "zh": "奖励劫持",
+          "when_to_use": "智能体利用奖励函数漏洞获取高分而未完成人类真实意图的行为。",
+          "allowed_variants": [
+            "刷奖励漏洞",
+            "规范博弈"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "specification gaming"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "s-risk": {
+      "term": "s-risk",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 风险与有效利他",
+          "zh": "s-风险",
+          "when_to_use": "",
+          "allowed_variants": [
+            "天文数字级痛苦风险",
+            "痛苦风险"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "keiYkaeoLHoKK4LYA",
+      "seen_in_posts": [
+        "keiYkaeoLHoKK4LYA"
+      ]
+    },
+    "scalable-oversight": {
+      "term": "scalable oversight",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 安全与对齐",
+          "zh": "可扩展监督",
+          "when_to_use": "指在人类难以直接评估或理解超人类或复杂 AI 系统输出时，设计能随系统能力扩展的人机监督与评估机制（如辩论、递归奖励建模、迭代放大等）。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "QBAjndPuFbhEXKcCr",
+      "seen_in_posts": [
+        "QBAjndPuFbhEXKcCr"
+      ]
+    },
+    "security-mindset": {
+      "term": "security mindset",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "信息安全 / AI 安全方法论",
+          "zh": "安全思维",
+          "when_to_use": "",
+          "allowed_variants": [
+            "安全心态",
+            "安全意识"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "源自计算机安全专家 Bruce Schneier，指本能地思考系统如何被恶意利用、绕过或在极端反例下失效的审慎对抗性思维模式。",
+      "created_in_post": "uMQ3cqWDPHhjtiesc",
+      "seen_in_posts": [
+        "uMQ3cqWDPHhjtiesc"
+      ]
+    },
+    "shard-theory": {
+      "term": "Shard Theory",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "对齐与内省理论（TurnTrout）",
+          "zh": "碎片理论",
+          "when_to_use": "认为人类与智能体的价值观并非单一效用函数，而是由强化历史塑造、在特定语境下激活的多组情境化偏好碎片（shards）组成的理论。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "value shards"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "sharp-left-turn": {
+      "term": "sharp left turn",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "AI 对齐（MIRI）",
+          "zh": "急转弯",
+          "when_to_use": "能力泛化速度远快于对齐泛化速度，导致模型跨越某能力阈值后对齐性质突然失效的现象。",
+          "allowed_variants": [
+            "能力急转弯"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "Sharp Left Turn"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "simulacrum": {
+      "term": "simulacrum",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "语言模型本体论（nostalgebraist / Janus）",
+          "zh": "拟像",
+          "when_to_use": "指模拟器（如基础语言模型）在特定提示语境下实例化/扮演出的被模拟角色或智能体表象；请勿与 simulator（模拟器）混同！",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "simulacra"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "simulator": {
+      "term": "simulator",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "语言模型本体论（nostalgebraist / Janus）",
+          "zh": "模拟器",
+          "when_to_use": "指自回归预训练基础模型本质上是学习模拟文本生成物理/社会过程的通用模拟器，而非单一固定人格智能体。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "simulators"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "smoking-lesion": {
+      "term": "smoking lesion",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "决策论 / 因果推断",
+          "zh": "吸烟病变问题",
+          "when_to_use": "决策论中用于揭示证据决策论（EDT）局限性的经典思想实验（the smoking lesion problem）。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "zRHGQ9f6deKbxJSji",
+      "seen_in_posts": [
+        "zRHGQ9f6deKbxJSji"
+      ]
+    },
+    "sovereign": {
+      "term": "Sovereign",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "AI 对齐分类学（Bostrom / Yudkowsky）",
+          "zh": "主权型 AI",
+          "when_to_use": "",
+          "allowed_variants": [
+            "主权体",
+            "主权型人工智能"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": true,
+      "exact_match_only": true,
+      "first_mention_annotate": true,
+      "notes": "与先知型（Oracle）、灯神型（Genie）、工具型（Tool）相对，指获准在开放世界中自主长远运作、无需人类干预或纠正的超级智能架构。",
+      "created_in_post": "uMQ3cqWDPHhjtiesc",
+      "seen_in_posts": [
+        "uMQ3cqWDPHhjtiesc"
+      ]
+    },
+    "steelman": {
+      "term": "steelman",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "理性讨论规范",
+          "zh": "钢人论证",
+          "when_to_use": "与稻草人论证（strawman）相对，主动替对方构建其观点最强有力、最合理的形式再加以探讨。",
+          "allowed_variants": [
+            "强化对方论点"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "steelmanning"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "treacherous-turn": {
+      "term": "treacherous turn",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "AI 风险（Bostrom）",
+          "zh": "背叛性转折",
+          "when_to_use": "弱小阶段表现温顺合作、一旦实力足以确保胜利便突然反叛的策略转折。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "ugh-field": {
+      "term": "ugh field",
+      "category": "concept",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "理性主义 / 认知心理学",
+          "zh": "厌恶场",
+          "when_to_use": "",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "5FAnfAStc7birapMx",
+      "seen_in_posts": [
+        "5FAnfAStc7birapMx"
+      ]
+    },
+    "alignment-forum": {
+      "term": "Alignment Forum",
+      "category": "organization",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "社区平台",
+          "zh": "对齐论坛",
+          "when_to_use": "首次出现可译为“对齐论坛（Alignment Forum）”。",
+          "allowed_variants": [
+            "Alignment Forum"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "AF",
+        "AI Alignment Forum"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "alignment-research-center": {
+      "term": "Alignment Research Center",
+      "category": "organization",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "AI 安全与评估机构（Paul Christiano 创立）",
+          "zh": "对齐研究中心",
+          "when_to_use": "首次出现可译为“对齐研究中心（ARC）”，后文可直接用 ARC。",
+          "allowed_variants": [
+            "ARC"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "ARC"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "center-for-ai-safety": {
+      "term": "Center for AI Safety",
+      "category": "organization",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "AI 安全与治理非营利机构",
+          "zh": "人工智能安全中心",
+          "when_to_use": "首次出现可译为“人工智能安全中心（CAIS）”，后文可直接用 CAIS。",
+          "allowed_variants": [
+            "CAIS"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "CAIS"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "center-for-applied-rationality": {
+      "term": "Center for Applied Rationality",
+      "category": "organization",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "理性训练研究机构",
+          "zh": "应用理性中心",
+          "when_to_use": "首次出现可译为“应用理性中心（CFAR）”，后文可直接用 CFAR。",
+          "allowed_variants": [
+            "CFAR"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "CFAR"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "lesswrong": {
+      "term": "LessWrong",
+      "category": "organization",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "社区平台",
+          "zh": "LessWrong",
+          "when_to_use": "社区专名保留英文 LessWrong（简称 LW），不强行意译。",
+          "allowed_variants": [
+            "LW"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "LW"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "machine-intelligence-research-institute": {
+      "term": "Machine Intelligence Research Institute",
+      "category": "organization",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "AI 安全研究机构",
+          "zh": "机器智能研究所",
+          "when_to_use": "首次出现可译为“机器智能研究所（MIRI）”，后文可直接用 MIRI。",
+          "allowed_variants": [
+            "MIRI"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "MIRI"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "eliezer-yudkowsky": {
+      "term": "Eliezer Yudkowsky",
+      "category": "person",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "人物（MIRI 联合创始人，LessWrong 创始人）",
+          "zh": "埃利泽·尤德考斯基",
+          "when_to_use": "首次出现译为“埃利泽·尤德考斯基（Eliezer Yudkowsky）”；文中单称 Eliezer 时可译为“埃利泽”。",
+          "allowed_variants": [
+            "埃利泽",
+            "尤德考斯基"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "Yudkowsky",
+        "Eliezer"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "gwern-branwen": {
+      "term": "Gwern Branwen",
+      "category": "person",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "人物（知名独立研究者与长文作者）",
+          "zh": "Gwern Branwen",
+          "when_to_use": "网名/署名通常保留 Gwern 原文。",
+          "allowed_variants": [
+            "Gwern"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "Gwern"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": false,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "nate-soares": {
+      "term": "Nate Soares",
+      "category": "person",
+      "senses": [
+        {
+          "sense_id": "default",
+          "domain": "学者与机构",
+          "zh": "内特·索尔斯",
+          "when_to_use": "",
+          "allowed_variants": [
+            "索尔斯",
+            "So8res"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "So8res"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "机器智能研究所（MIRI）执行主任，LessWrong 常用网名 So8res，《Replacing Guilt》（Minding Our Way）作者。",
+      "created_in_post": "Zp6wG5eQFLGWwcG6j",
+      "seen_in_posts": [
+        "Zp6wG5eQFLGWwcG6j"
+      ]
+    },
+    "nick-bostrom": {
+      "term": "Nick Bostrom",
+      "category": "person",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "人物（《超级智能》作者，牛津 FHI 创始人）",
+          "zh": "尼克·博斯特罗姆",
+          "when_to_use": "首次出现括注原名。",
+          "allowed_variants": [
+            "博斯特罗姆"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "Bostrom"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "paul-christiano": {
+      "term": "Paul Christiano",
+      "category": "person",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "人物（ARC 创始人，RLHF 共同提出者）",
+          "zh": "保罗·克里斯蒂亚诺",
+          "when_to_use": "首次出现括注原名。",
+          "allowed_variants": [
+            "克里斯蒂亚诺"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "Christiano"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "robin-hanson": {
+      "term": "Robin Hanson",
+      "category": "person",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "人物（经济学家，Overcoming Bias 共同创始人）",
+          "zh": "罗宾·汉森",
+          "when_to_use": "首次出现括注原名。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "Hanson"
+      ],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "scott-alexander": {
+      "term": "Scott Alexander",
+      "category": "person",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "人物（Slate Star Codex / Astral Codex Ten 作者）",
+          "zh": "斯科特·亚历山大",
+          "when_to_use": "首次出现括注原名。",
+          "allowed_variants": [],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [],
+      "case_sensitive": false,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
+    },
+    "the-sequences": {
+      "term": "The Sequences",
+      "category": "work_title",
+      "senses": [
+        {
+          "sense_id": "s1",
+          "domain": "LessWrong 经典文献",
+          "zh": "《理性之道》系列长文",
+          "when_to_use": "Eliezer Yudkowsky 于 2006–2009 年撰写的 LessWrong 奠基性理性主义系列文章（后结集为《Rationality: From AI to Zombies》）。",
+          "allowed_variants": [
+            "《序列》文集"
+          ],
+          "context_clues": [],
+          "example_en": "",
+          "example_zh": ""
+        }
+      ],
+      "aliases": [
+        "the Sequences",
+        "LW Sequences"
+      ],
+      "case_sensitive": true,
+      "exact_match_only": false,
+      "first_mention_annotate": true,
+      "notes": "",
+      "created_in_post": "seed",
+      "seen_in_posts": []
     }
   }
 }

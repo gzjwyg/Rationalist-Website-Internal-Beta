@@ -1,0 +1,8 @@
+state/
+public/media/
+manifest*.json
+manifest.tmp
+preview.html
+*.zip
+__pycache__/
+*.sqlite3*

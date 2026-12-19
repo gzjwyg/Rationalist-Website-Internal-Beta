@@ -1,0 +1,908 @@
+- id: agency
+  en: agency
+  zh: 能动性
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: false
+  en_variants:
+  - agencies
+  zh_variants:
+  - 主体性
+  - 自主行动能力
+  - 行动力
+  note: 不可数名词，指个体主动设定目标、克服阻力、对世界施加因果影响的能力（如 human agency, high agency, Robust Agency）。
+  domain: 理性主义 / 哲学心理学
+- id: agent
+  en: agent
+  zh: 智能体
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: false
+  en_variants:
+  - agents
+  - agentic
+  zh_variants:
+  - 行动者
+  - 博弈主体
+  note: 指具备目标追求、环境建模与行动选择能力的 AI 系统或理性决策主体（如 RL agent, rational agent）。
+  domain: 人工智能 / 决策论 / 博弈论
+- id: legible
+  en: legible
+  zh: 清晰可辨的
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: false
+  en_variants:
+  - legibility
+  - illegible
+  - illegibility
+  zh_variants:
+  - 可度量的
+  - 易读化的
+  - 外显可核验的
+  - 可读性
+  - 难以辨认的
+  - 不可度量的
+  - 模糊难辨的
+  note: 源自 James C. Scott《Seeing Like a State》，在 LessWrong 高频用于指信息、功绩或规则能够被外部官僚体系、机构或他人清晰度量、核验与理解（如 legible wins 清晰可辨的显性成果）。
+  domain: 组织社会学 / 理性主义（源自《国家的视角》）
+- id: slack
+  en: slack
+  zh: 松弛空间
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: false
+  zh_variants:
+  - 冗余度
+  - 缓冲余地
+  - 喘息空间
+  note: 指系统在残酷竞争（Moloch）压力未达极限时保有的自由余量、容错缓冲与探索空间。
+  domain: 理性主义 / 系统演化博弈（Scott Alexander 核心概念）
+- id: tractable
+  en: tractable
+  zh: 可解决的
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: false
+  en_variants:
+  - tractability
+  - intractable
+  zh_variants:
+  - 可着手解决的
+  - 易处理的
+  - 可推进的
+  - 可解决性
+  - 棘手的
+  - 难以解决的
+  - 可解决
+  - 难以解决
+  note: 指现实世界议题或研究方向在投入额外资源后能够取得实质性进展（如 important, tractable and neglected problems 最重要、最可解决且最被忽视的问题）。
+  domain: 有效利他主义 / 问题评估（ITN 框架）
+- id: epistemic-status
+  en: epistemic status
+  zh: 认知状态
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - Epistemic status
+  - Epistemic Status
+  zh_variants:
+  - 置信度声明
+  note: 文章开头用于声明作者对全文结论的置信度、推导严谨程度与证据来源的惯用标注。
+  domain: LessWrong 写作规范
+- id: acausal-trade
+  en: acausal trade
+  zh: 非因果贸易
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  note: 指在缺乏直接因果交互渠道时，能相互推理决策程序的理性主体或超级智能之间达成的隐含价值交换与合作。
+  domain: 决策论 / 博弈论
+- id: ai-safety-via-debate
+  en: AI safety via debate
+  zh: 通过辩论实现 AI 安全
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - 辩论式 AI 安全
+  note: OpenAI（Irving 等人）提出的可扩展监督方案，令两个 AI 智能体在人类裁判面前就某问题展开对抗性辩论，以期诚实论证在博弈均衡中占优。
+  domain: AI 安全与对齐
+- id: ai-takeoff
+  en: AI takeoff
+  zh: AI 起飞
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - fast takeoff
+  - slow takeoff
+  - hard takeoff
+  - soft takeoff
+  zh_variants:
+  - 起飞
+  note: AI 从人类水平跨越至超级智能的速度模式（fast/hard takeoff 快起飞/硬起飞；slow/soft takeoff 慢起飞/软起飞）。
+  domain: AI 时间线
+- id: ai-boxing
+  en: AI-boxing
+  zh: AI 关箱
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - AI boxing
+  - AI-box
+  - AI box
+  zh_variants:
+  - AI 封箱
+  - AI 盒子约束
+  - AI 盒子实验
+  note: 试图通过物理断网隔离与严格限制输入输出通道来围堵潜在危险 AI 的安全策略。
+  domain: AI 安全与隔离控制
+- id: alignment-faking
+  en: alignment faking
+  zh: 对齐伪装
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  note: 指 AI 模型在训练或受监控期间策略性地顺从训练目标，以避免其原有偏好或模型权重被修改，从而在训练或监控之外保持原有行为的欺骗性现象（亦作：伪装对齐）。
+  domain: AI 安全与对齐
+- id: alignment-tax
+  en: alignment tax
+  zh: 对齐税
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  note: 指为使 AI 系统保持安全与对齐而必须额外付出的研发、算力、时间或性能折损成本。
+  domain: AI 战略与对齐
+- id: ask-culture
+  en: Ask culture
+  zh: 直问文化
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  domain: 理性主义 / 沟通文化
+- id: bayes-points
+  en: Bayes points
+  zh: 贝叶斯积分
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - Bayes point
+  zh_variants:
+  - 贝叶斯得分
+  - 贝叶斯分数
+  note: LessWrong 社区对数计分规则（log scoring rule）的通俗说法：对后来成真的事件提前赋予更高概率者赢得贝叶斯积分，反之失分。
+  domain: 贝叶斯认识论 / 理性主义社区
+- id: coherence-arguments
+  en: coherence arguments
+  zh: 融贯性论证
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  note: 指基于期望效用理论或荷兰赌定理等说明智能体偏好若不融贯便会自我修正、从而趋向于效用最大化的论证（常见形式：coherence arguments, coherence theorems）。
+  domain: 决策论 / AI 对齐
+- id: coherent-extrapolated-volition
+  en: Coherent Extrapolated Volition
+  zh: 融贯外推意志
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - CEV
+  zh_variants:
+  - CEV
+  note: 假设人类知晓更多信息、思考更快、更接近理想自我时共同外推得到的融贯意愿。
+  domain: AI 对齐理论（Yudkowsky）
+- id: compute-overhang
+  en: compute overhang
+  zh: 算力悬置
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  note: 指算力资源在 AGI 出现前过度累积，一旦 AGI 突破即可瞬间调用海量算力的风险情境。
+  domain: AI 战略与风险
+- id: confounder
+  en: confounder
+  zh: 混杂因素
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  domain: 统计学与因果推断
+- id: contextualizing
+  en: contextualizing
+  zh: 语境化
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  note: 指在分析命题时强调纳入更多背景信息或考量言论之社会蕴含与后果的认知风格（与高解耦 high decoupling 相对）。
+  domain: 理性主义 / 讨论规范
+- id: deconfusion
+  en: deconfusion
+  zh: 厘清困惑
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - deconfuse
+  - deconfused
+  - deconfusing
+  zh_variants:
+  - 消除困惑
+  - 祛惑
+  - 理清困惑
+  note: MIRI 核心研究概念，指在能动性、决策论、因果或智能等基础哲学/数学概念尚未形式化清晰前，消除深层概念混淆的过程。
+  domain: AI 对齐 / 智能体基础（MIRI）
+- id: differential-technological-development
+  en: differential technological development
+  zh: 差异化技术发展
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  domain: AI 战略与技术治理（Bostrom）
+- id: disempowerment
+  en: disempowerment
+  zh: 剥夺掌控权
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - disempower
+  - disempowering
+  - disempowered
+  - human disempowerment
+  zh_variants:
+  - 剥夺人类的掌控权
+  - 使人类丧失主导权
+  - 剥夺权力
+  - 人类失权
+  - 失权
+  note: Paul Christiano 核心风险概念，指人类永久性丧失对自身未来与文明走向的实质性控制权（无论人类是否立即在肉体上灭绝）。
+  domain: AI 风险（Christiano）
+- id: eliciting-latent-knowledge
+  en: Eliciting Latent Knowledge
+  zh: 引出潜在知识
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - ELK
+  zh_variants:
+  - ELK
+  note: Paul Christiano 领导的对齐研究中心（ARC）提出的理论对齐问题：如何训练报告机制，使高级 AI 将其内部世界模型真正知晓的事实如实汇报给人类，而非仅汇报看起来能让人类满意的答案。
+  domain: AI 对齐（ARC 核心议程）
+- id: functional-decision-theory
+  en: Functional Decision Theory
+  zh: 泛函决策论
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - FDT
+  zh_variants:
+  - FDT
+  note: 将决策视为数学函数的输出，与因果决策论 CDT（Causal Decision Theory）、证据决策论 EDT（Evidential Decision Theory）、无时间决策论 TDT（Timeless Decision Theory）、更新无关决策论 UDT（Updateless
+    Decision Theory）同属核心决策论体系。
+  domain: 决策论（Yudkowsky & Soares）
+- id: gears-level-model
+  en: gears-level model
+  zh: 齿轮级模型
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - gears-level models
+  - gears-level modeling
+  - gear-level model
+  note: 指深入理解系统内部各个因果部件（“齿轮”）及其相互作用机制的解释性模型，与仅依赖表面相关性的黑箱经验模型相对。
+  domain: 认识论 / 世界建模（LessWrong 核心概念）
+- id: goal-misgeneralization
+  en: goal misgeneralization
+  zh: 目标误泛化
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  domain: AI 安全与对齐
+- id: gradient-hacking
+  en: gradient hacking
+  zh: 梯度劫持
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - 梯度篡改
+  note: 指欺骗性内层优化器通过刻意调控自身在前向传播或训练样本上的行为与梯度，从而操纵外层梯度下降更新过程、阻止自身目标被修改的能力或失效模式。
+  domain: AI 安全与内层对齐
+- id: high-decoupling
+  en: high decoupling
+  zh: 高解耦
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  note: 指在讨论或分析时将命题本身剥离其社会语境、情绪含义与潜在社会后果进行独立考察的认知风格（与语境化 contextualizing 相对）。
+  domain: 理性主义 / 讨论规范
+- id: hits-based
+  en: hits-based
+  zh: 爆款驱动型
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - hits-based giving
+  zh_variants:
+  - 博取高赔率命中型
+  note: 容忍多数项目失败、依靠少数极高回报成功案例实现整体高期望收益的策略（类似风险投资）。
+  domain: 有效利他与科研资助
+- id: holden-karnofsky
+  en: Holden Karnofsky
+  zh: 霍尔登·卡诺夫斯基
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - Holden
+  domain: 学者、作者与机构
+- id: ideological-turing-test
+  en: ideological Turing test
+  zh: 意识形态图灵测试
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - Ideological Turing Test
+  note: 经济学家 Bryan Caplan 提出的检验标准：能否以足够逼真、准确的方式阐述论敌的观点与理由，使中立评判者无法分辨该陈述出自真正的支持者还是反对者。
+  domain: 理性讨论规范（Bryan Caplan）
+- id: inadequate-equilibria
+  en: Inadequate Equilibria
+  zh: 次优均衡
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - inadequate equilibrium
+  - civilizational inadequacy
+  zh_variants:
+  - 不充分均衡
+  - 文明失灵
+  note: Eliezer Yudkowsky 著作《Inadequate Equilibria》核心概念，探讨为何社会与制度体系常陷入明明存在显而易见的改进空间却无人采纳的低效均衡。
+  domain: 理性主义 / 制度博弈（Yudkowsky）
+- id: inside-view
+  en: inside view
+  zh: 内部视角
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  note: 源自 Daniel Kahneman，指基于当前个案的具体细节、内部机制与因果链条进行推演预测的视角；与外部视角（outside view）相对。
+  domain: 认识论 / 预测校准
+- id: iterated-amplification
+  en: iterated amplification
+  zh: 迭代放大
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - amplification
+  note: Paul Christiano 提出的对齐研究方案，通过迭代地将人类与弱 AI 模型组合起来解决更复杂问题，并训练新模型模仿或拟合该放大过程。
+  domain: AI 安全与对齐
+- id: learned-optimizer
+  en: learned optimizer
+  zh: 习得优化器
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - learned optimizers
+  - learned optimization
+  zh_variants:
+  - 习得优化
+  note: 即内层优化器（mesa-optimizer）：由外层优化算法（如 SGD）训练出来的、其前向传播本身也在执行搜索与优化算法的神经网络策略。
+  domain: 内部对齐（Hubinger et al.）
+- id: lizardmans-constant
+  en: Lizardman's Constant
+  zh: 蜥蜴人常数
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  domain: 理性主义 / 社会科学调查方法（Scott Alexander 核心概念）
+- id: logical-decision-theory
+  en: logical decision theory
+  zh: 逻辑决策论
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - LDT
+  note: MIRI 提出的决策论体系总称（含 TDT、UDT、FDT），强调决策主体应依据其算法输出的逻辑蕴含效应进行选择，使得能够相互推理代码结构的超级智能可在一次性博弈中达成合作与逻辑承诺。
+  domain: 决策论（MIRI）
+- id: longtermism
+  en: longtermism
+  zh: 长期主义
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - longtermist
+  domain: 有效利他主义 / 伦理学
+- id: meta-level
+  en: meta-level
+  zh: 元层
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - meta level
+  zh_variants:
+  - 元层面
+  note: 针对认识论规则、谁更可信或讨论机制本身的二阶讨论层面（与对象层 object-level 相对）。
+  domain: 认识论 / 理性主义
+- id: myopia
+  en: myopia
+  zh: 近视性
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  domain: LessWrong
+- id: natural-abstraction-hypothesis
+  en: Natural Abstraction Hypothesis
+  zh: 自然抽象假说
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  note: John Wentworth 提出的核心假说（简称 NAH），主张自然界存在独立于观测者认知架构的“自然抽象”，多种不同智能系统与人类均会趋同地使用这些抽象。
+  domain: AI 对齐 / 智能体基础理论
+- id: newcombs-problem
+  en: Newcomb's Problem
+  zh: 纽康姆问题
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  domain: 决策论 / 博弈论
+- id: noncentral-fallacy
+  en: Noncentral Fallacy
+  zh: 非中心谬误
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  domain: 修辞与论证分析（Scott Alexander）
+- id: object-level
+  en: object-level
+  zh: 对象层
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - object level
+  zh_variants:
+  - 对象层面
+  - 一阶问题层面
+  - 具体问题层面
+  note: 直接针对具体现实问题本身的讨论与判断（与元层 meta-level 相对）。
+  domain: 认识论 / 理性主义
+- id: ontology-identification
+  en: ontology identification
+  zh: 本体映射
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - ontological crisis
+  - ontology mismatch
+  zh_variants:
+  - 本体指认
+  - 本体危机
+  - 本体错配
+  note: 指将人类概念体系中的实体与目标准确映射到一个拥有截然不同且更底层/异质世界模型的超级智能内部表征中的难题（ELK 与价值学习的核心困难之一）。
+  domain: AI 对齐（MIRI / ARC）
+- id: open-philanthropy-project
+  en: Open Philanthropy Project
+  zh: 开放慈善项目
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - Open Phil
+  - Open Philanthropy
+  domain: 有效利他主义 / 资助机构
+- id: outside-view
+  en: outside view
+  zh: 外部视角
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  note: 源自 Daniel Kahneman，指忽略个案特殊性、依据同类历史事件参考类（reference class）的基准统计率进行预测的视角；与内部视角（inside view）相对。
+  domain: 认识论 / 预测校准
+- id: p-hacking
+  en: p-hacking
+  zh: p 值操纵
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  domain: 统计学与科学方法论
+- id: parfits-hitchhiker
+  en: Parfit's hitchhiker
+  zh: 帕菲特搭便车难题
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  note: Derek Parfit 提出的经典决策论思想实验，用于检验非因果决策论与预承诺问题。
+  domain: 决策论 / 哲学
+- id: pivotal-act
+  en: pivotal act
+  zh: 关键性行动
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  zh_variants:
+  - 关键行动
+  note: Eliezer Yudkowsky 提出的核心战略概念，指利用受控的强大 AGI 执行一项足以改变全球博弈格局、阻止其他行动方造出未对齐 AGI 毁灭世界的决定性行动。
+  domain: AI 战略与治理（Yudkowsky）
+- id: prosaic-alignment
+  en: prosaic alignment
+  zh: 平实对齐
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  domain: AI 安全与对齐
+- id: rct
+  en: RCT
+  zh: 随机对照试验
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  note: Randomized Controlled Trial 的缩写，指通过随机分组评估干预措施效果的实验方法；首次出现可译为“随机对照试验（RCT）”，后文可直接保留缩写 RCT。
+  domain: 统计学 / 实证研究与有效利他主义
+- id: recursive-reward-modeling
+  en: recursive reward modeling
+  zh: 递归奖励建模
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  note: DeepMind 提出的可扩展监督方案，利用已训练的辅助智能体协助人类评估更复杂任务并递归地学习奖励模型。
+  domain: AI 安全与对齐
+- id: relaxed-adversarial-training
+  en: relaxed adversarial training
+  zh: 松弛对抗训练
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  note: 一种针对内层对齐的对抗训练范式，不要求构造具体输入样本来诱发最坏情况失效，而是允许监督者利用透明度工具等更宽泛的信息直接寻找并惩罚模型潜在的灾难性认知或内部失效。
+  domain: AI 安全与对齐
+- id: s-risk
+  en: s-risk
+  zh: s-风险
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  zh_variants:
+  - 天文数字级痛苦风险
+  - 痛苦风险
+  domain: AI 风险与有效利他
+- id: scalable-oversight
+  en: scalable oversight
+  zh: 可扩展监督
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  note: 指在人类难以直接评估或理解超人类或复杂 AI 系统输出时，设计能随系统能力扩展的人机监督与评估机制（如辩论、递归奖励建模、迭代放大等）。
+  domain: AI 安全与对齐
+- id: security-mindset
+  en: security mindset
+  zh: 安全思维
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  zh_variants:
+  - 安全心态
+  - 安全意识
+  note: 源自计算机安全专家 Bruce Schneier，指本能地思考系统如何被恶意利用、绕过或在极端反例下失效的审慎对抗性思维模式。
+  domain: 信息安全 / AI 安全方法论
+- id: shard-theory
+  en: Shard Theory
+  zh: 碎片理论
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - value shards
+  note: 认为人类与智能体的价值观并非单一效用函数，而是由强化历史塑造、在特定语境下激活的多组情境化偏好碎片（shards）组成的理论。
+  domain: 对齐与内省理论（TurnTrout）
+- id: sharp-left-turn
+  en: sharp left turn
+  zh: 急转弯
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - Sharp Left Turn
+  zh_variants:
+  - 能力急转弯
+  note: 能力泛化速度远快于对齐泛化速度，导致模型跨越某能力阈值后对齐性质突然失效的现象。
+  domain: AI 对齐（MIRI）
+- id: simulacrum
+  en: simulacrum
+  zh: 拟像
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - simulacra
+  note: 指模拟器（如基础语言模型）在特定提示语境下实例化/扮演出的被模拟角色或智能体表象；请勿与 simulator（模拟器）混同！
+  domain: 语言模型本体论（nostalgebraist / Janus）
+- id: simulator
+  en: simulator
+  zh: 模拟器
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  en_variants:
+  - simulators
+  note: 指自回归预训练基础模型本质上是学习模拟文本生成物理/社会过程的通用模拟器，而非单一固定人格智能体。
+  domain: 语言模型本体论（nostalgebraist / Janus）
+- id: smoking-lesion
+  en: smoking lesion
+  zh: 吸烟病变问题
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  note: 决策论中用于揭示证据决策论（EDT）局限性的经典思想实验（the smoking lesion problem）。
+  domain: 决策论 / 因果推断
+- id: sovereign
+  en: Sovereign
+  zh: 主权型 AI
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  zh_variants:
+  - 主权体
+  - 主权型人工智能
+  note: 与先知型（Oracle）、灯神型（Genie）、工具型（Tool）相对，指获准在开放世界中自主长远运作、无需人类干预或纠正的超级智能架构。
+  domain: AI 对齐分类学（Bostrom / Yudkowsky）
+- id: treacherous-turn
+  en: treacherous turn
+  zh: 背叛性转折
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  note: 弱小阶段表现温顺合作、一旦实力足以确保胜利便突然反叛的策略转折。
+  domain: AI 风险（Bostrom）
+- id: ugh-field
+  en: ugh field
+  zh: 厌恶场
+  kind: term
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: true
+  domain: 理性主义 / 认知心理学
+- id: alignment-forum
+  en: Alignment Forum
+  zh: 对齐论坛
+  kind: name
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: false
+  en_variants:
+  - AF
+  - AI Alignment Forum
+  zh_variants:
+  - Alignment Forum
+  note: 首次出现可译为“对齐论坛（Alignment Forum）”。
+  domain: 社区平台
+- id: alignment-research-center
+  en: Alignment Research Center
+  zh: 对齐研究中心
+  kind: name
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: false
+  en_variants:
+  - ARC
+  zh_variants:
+  - ARC
+  note: 首次出现可译为“对齐研究中心（ARC）”，后文可直接用 ARC。
+  domain: AI 安全与评估机构（Paul Christiano 创立）
+- id: center-for-ai-safety
+  en: Center for AI Safety
+  zh: 人工智能安全中心
+  kind: name
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: false
+  en_variants:
+  - CAIS
+  zh_variants:
+  - CAIS
+  note: 首次出现可译为“人工智能安全中心（CAIS）”，后文可直接用 CAIS。
+  domain: AI 安全与治理非营利机构
+- id: center-for-applied-rationality
+  en: Center for Applied Rationality
+  zh: 应用理性中心
+  kind: name
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: false
+  en_variants:
+  - CFAR
+  zh_variants:
+  - CFAR
+  note: 首次出现可译为“应用理性中心（CFAR）”，后文可直接用 CFAR。
+  domain: 理性训练研究机构
+- id: lesswrong
+  en: LessWrong
+  zh: LessWrong
+  kind: name
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: false
+  en_variants:
+  - LW
+  zh_variants:
+  - LW
+  note: 社区专名保留英文 LessWrong（简称 LW），不强行意译。
+  domain: 社区平台
+- id: machine-intelligence-research-institute
+  en: Machine Intelligence Research Institute
+  zh: 机器智能研究所
+  kind: name
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: false
+  en_variants:
+  - MIRI
+  zh_variants:
+  - MIRI
+  note: 首次出现可译为“机器智能研究所（MIRI）”，后文可直接用 MIRI。
+  domain: AI 安全研究机构
+- id: eliezer-yudkowsky
+  en: Eliezer Yudkowsky
+  zh: 埃利泽·尤德考斯基
+  kind: name
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: false
+  en_variants:
+  - Yudkowsky
+  - Eliezer
+  zh_variants:
+  - 埃利泽
+  - 尤德考斯基
+  note: 首次出现译为“埃利泽·尤德考斯基（Eliezer Yudkowsky）”；文中单称 Eliezer 时可译为“埃利泽”。
+  domain: 人物（MIRI 联合创始人，LessWrong 创始人）
+- id: gwern-branwen
+  en: Gwern Branwen
+  zh: Gwern Branwen
+  kind: name
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: false
+  en_variants:
+  - Gwern
+  zh_variants:
+  - Gwern
+  note: 网名/署名通常保留 Gwern 原文。
+  domain: 人物（知名独立研究者与长文作者）
+- id: nate-soares
+  en: Nate Soares
+  zh: 内特·索尔斯
+  kind: name
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: false
+  en_variants:
+  - So8res
+  zh_variants:
+  - 索尔斯
+  - So8res
+  note: 机器智能研究所（MIRI）执行主任，LessWrong 常用网名 So8res，《Replacing Guilt》（Minding Our Way）作者。
+  domain: 学者与机构
+- id: nick-bostrom
+  en: Nick Bostrom
+  zh: 尼克·博斯特罗姆
+  kind: name
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: false
+  en_variants:
+  - Bostrom
+  zh_variants:
+  - 博斯特罗姆
+  note: 首次出现括注原名。
+  domain: 人物（《超级智能》作者，牛津 FHI 创始人）
+- id: paul-christiano
+  en: Paul Christiano
+  zh: 保罗·克里斯蒂亚诺
+  kind: name
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: false
+  en_variants:
+  - Christiano
+  zh_variants:
+  - 克里斯蒂亚诺
+  note: 首次出现括注原名。
+  domain: 人物（ARC 创始人，RLHF 共同提出者）
+- id: robin-hanson
+  en: Robin Hanson
+  zh: 罗宾·汉森
+  kind: name
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: false
+  en_variants:
+  - Hanson
+  note: 首次出现括注原名。
+  domain: 人物（经济学家，Overcoming Bias 共同创始人）
+- id: scott-alexander
+  en: Scott Alexander
+  zh: 斯科特·亚历山大
+  kind: name
+  status: proposed
+  source: Gemini 本地翻译术语库
+  highlight: false
+  note: 首次出现括注原名。
+  domain: 人物（Slate Star Codex / Astral Codex Ten 作者）

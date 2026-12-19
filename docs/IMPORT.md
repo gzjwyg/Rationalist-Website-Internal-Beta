@@ -8,15 +8,15 @@
 
 ## 接入带多个版本的归档
 
-样本清单包含四个作品组和五份阅读页。《察觉你的困惑》的两版在开头措辞上有差异，可以验证版本切换、版本级评分与文章级浏览量汇总。[示例目录](../samples/archive)
+样本清单包含九个作品组和十一份阅读页。《察觉你的困惑》的两版在开头措辞上有差异，可以验证版本切换、版本级评分与文章级浏览量汇总。[示例目录](../samples/archive)
 
 要使用自己的译稿包，将 `REVIEW_ARCHIVE` 设为含 `manifest.json` 的目录，将 `REVIEW_MANIFEST` 设为独立核对过的清单 SHA-256，再启动 `python beta.py`。清单里的正文路径相对该目录，每份 HTML 也有摘要。`source_type` 在该网关中为 `body`。评论和评论引用留在上游采集库中。
 
-如需重新生成仓库内五份演示阅读页，先构建前端并安装根目录 Python 依赖，再运行 `python scripts/build_sample_archive.py`。脚本只读取列明的四篇 CC0 示例，并重建 `samples/archive/` 下的演示文件和校验清单。
+如需重新生成仓库内的演示阅读页，先构建前端并安装根目录 Python 依赖，再运行 `python scripts/build_sample_archive.py`。请保留 samples/excerpts.json 及其引用的六份节选 HTML。脚本读取四篇 CC0 示例和真实节选，重建 `samples/archive/` 下的演示文件和校验清单。
 
 ## 更换公开播客
 
-默认选中 `thinking-out-loud/001-calibration`。用 `REVIEW_PODCAST_SHOW`、`REVIEW_PODCAST_EPISODE` 指定其他已构建的栏目和单集。网关单独生成这期的三个公开页面，其余内容遵循组内访问设置。若已有整理好的公开 HTML 与播放器文件，可用 `REVIEW_PUBLIC_PODCAST` 指向该目录。大音频填外部 HTTPS 地址，生产站通过 CDN 提供音频字节。
+本机 beta.py 默认选中 `dwarkesh/superintelligence-2029`。用 `REVIEW_PODCAST_SHOW`、`REVIEW_PODCAST_EPISODE` 指定其他已构建的栏目和单集。网关单独生成这期的三个公开页面，其余内容遵循组内访问设置。若已有整理好的公开 HTML 与播放器文件，可用 `REVIEW_PUBLIC_PODCAST` 指向该目录。大音频填外部 HTTPS 地址，生产站通过 CDN 提供音频字节。
 
 ## 迁移与状态
 

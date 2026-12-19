@@ -1,9 +1,9 @@
 {
   "schema": "lw-trans.completed-bodies-export/1",
-  "scope": "项目自写的 CC0 结构样本",
+  "scope": "结构样本和真实译稿短节选。仅项目自写的示例适用 example-original 权利登记。",
   "counts": {
-    "unique_articles": 4,
-    "versions": 5
+    "unique_articles": 9,
+    "versions": 11
   },
   "articles": [
     {
@@ -27,8 +27,8 @@
       "files": {
         "reader": {
           "path": "posts/sample-noticing-confusion/reader.html",
-          "sha256": "8bd6c30da9cdb670f515825e769c626d715c5b1988290bb02bdd85c3f4d61cf1",
-          "bytes": 7179
+          "sha256": "7915f992333c36e4208384858ace0a2d5868df88e096b40724bee52770a3a66e",
+          "bytes": 7155
         }
       }
     },
@@ -53,8 +53,8 @@
       "files": {
         "reader": {
           "path": "trials/trial_001/sample-noticing-confusion/reader.html",
-          "sha256": "92766d06c163ddac42b693190e0fb08764260f1b76f11fd41bba91a4810023ee",
-          "bytes": 7095
+          "sha256": "ef961c7011a52a734bfbd2ea6762816d5e4a957c194aca66b4a834f7dc1bddd0",
+          "bytes": 7071
         }
       }
     },
@@ -80,8 +80,8 @@
       "files": {
         "reader": {
           "path": "posts/sample-look-for-the-disconfirming-case/reader.html",
-          "sha256": "146ccdd4eadc9dffcd0a8b7b9a8e291cc88fa229c08e3a988dc92e4028804154",
-          "bytes": 4708
+          "sha256": "679616081fc3cce7cf37e6a97947a5dfc98a724469914cd51b5576d3ad56c0e2",
+          "bytes": 5057
         }
       }
     },
@@ -106,8 +106,8 @@
       "files": {
         "reader": {
           "path": "posts/sample-rich-content-sample/reader.html",
-          "sha256": "d6df88ffb13bce41ffdb72355a2d56fa1f56bb767c5a835f326bb3ce1567aad4",
-          "bytes": 30568
+          "sha256": "f3fe3bd56a4cbf66db7817dc08ab7c5d4ed7214722d8ee45df660fc89c478787",
+          "bytes": 37122
         }
       }
     },
@@ -132,8 +132,173 @@
       "files": {
         "reader": {
           "path": "posts/sample-ai-alignment-in-five-minutes/reader.html",
-          "sha256": "0e33b18d23fc4652baa9ec85772df606add05e20be58b49dcf7ce692eb656ddb",
-          "bytes": 4902
+          "sha256": "ac812645deb170360f3fde00dec96c95e130abccb8e5f9ad10137d04c0c4f11e",
+          "bytes": 5567
+        }
+      }
+    },
+    {
+      "post_id": "CPm5LTwHrvBJCa9h5",
+      "slug": "planning-fallacy",
+      "source": "lesswrong",
+      "source_type": "body",
+      "collection": "completed_lw",
+      "title_zh": "计划谬误（节选）",
+      "title_en": "Planning Fallacy",
+      "author": "Eliezer Yudkowsky",
+      "page_url": "https://www.lesswrong.com/posts/CPm5LTwHrvBJCa9h5/planning-fallacy",
+      "posted_at": "2007-09-17T07:06:20.000Z",
+      "karma": 222,
+      "vote_count": 217,
+      "tags_en": [],
+      "target_language": "zh-Hans",
+      "review_status": "unreviewed",
+      "source_revision": {
+        "body_sha256": "45dfaedbb54a96f0c8d7279102976e9ed427a5db8cb24275d3f58e27a34e110e",
+        "post_sha256": "a8369b5a1261a036421e8ee96f80483439847fa8fd9379cde0bd5c98ee4455c3",
+        "units_sha256": "c6d4e9f0849d80646fbc90be28f2fc9775a8c6d6c7458cb8b5d8a42fd0f7668c"
+      },
+      "booklist_selection": {
+        "topic_tags": [
+          "时间估算",
+          "决策与概率"
+        ],
+        "booklist_title_zh": "为什么计划总比实际进度乐观",
+        "booklist_order": 3
+      },
+      "excerpt": true,
+      "files": {
+        "reader": {
+          "path": "posts/CPm5LTwHrvBJCa9h5/reader.zh.html",
+          "sha256": "ffbb1900559cb4e168aac37f82e15f037d9e353428146ee43644ca52f3ba5724",
+          "bytes": 1321
+        }
+      }
+    },
+    {
+      "post_id": "TWorNr22hhYegE4RT",
+      "slug": "models-don-t-get-reward",
+      "source": "lesswrong",
+      "source_type": "body",
+      "collection": "completed_lw",
+      "title_zh": "模型并不会“获得奖励”（节选）",
+      "title_en": "Models Don't \"Get Reward\"",
+      "author": "Sam Ringer",
+      "page_url": "https://www.lesswrong.com/posts/TWorNr22hhYegE4RT/models-don-t-get-reward",
+      "posted_at": "2022-12-30T10:37:11.798Z",
+      "karma": 359,
+      "vote_count": 226,
+      "tags_en": [
+        "Reinforcement learning",
+        "Distillation & Pedagogy",
+        "Goal-Directedness",
+        "AI"
+      ],
+      "target_language": "zh-Hans",
+      "review_status": "unreviewed",
+      "source_revision": {
+        "body_sha256": "83f249a18ab5a303e4904a2e058a8aef8e9eb89871a0d1f29b93b90bbbd8387c",
+        "post_sha256": "0907a6985c2e935a7ee62f1cfc754ebfec4ed37cbd1306f040eda8be8d832ae8",
+        "units_sha256": "5bcf1c3ba1e6e574886fb25db34e36f28451f8801850c31b768907908a24112a"
+      },
+      "excerpt": true,
+      "files": {
+        "reader": {
+          "path": "posts/TWorNr22hhYegE4RT/reader.zh.html",
+          "sha256": "eb747f88cc2121567b3acc530d9d3f4754cf20ab9458c8264f4352720d00c671",
+          "bytes": 1416
+        }
+      }
+    },
+    {
+      "post_id": "TWorNr22hhYegE4RT",
+      "source": "lesswrong",
+      "source_type": "body",
+      "collection": "trial_001",
+      "title_zh": "模型不会‘获得奖励’（节选）",
+      "title_en": "Models Don't \"Get Reward\"",
+      "author": null,
+      "page_url": "https://www.lesswrong.com/posts/TWorNr22hhYegE4RT/models-don-t-get-reward",
+      "review_status": "unreviewed",
+      "source_revision": {
+        "body_sha256": "83f249a18ab5a303e4904a2e058a8aef8e9eb89871a0d1f29b93b90bbbd8387c",
+        "units_sha256": null
+      },
+      "excerpt": true,
+      "files": {
+        "reader": {
+          "path": "trials/trial_001/TWorNr22hhYegE4RT/reader.zh.html",
+          "sha256": "484e8cc1f0149ef480f8c878f1731c998c8c50525d9dc628bc886f925b8e8f86",
+          "bytes": 1362
+        }
+      }
+    },
+    {
+      "post_id": "putanumonit:20159",
+      "source": "putanumonit",
+      "source_type": "body",
+      "collection": "blog_trial_001",
+      "title_zh": "艺术很长，也很宅（节选）",
+      "title_en": "The Art is Long and Nerdy",
+      "author": null,
+      "page_url": "https://putanumonit.com/2017/01/20/art-long-nerdy/",
+      "review_status": "ai_draft_awaiting_human_review",
+      "source_revision": {
+        "body_sha256": "1bf33949e42b9e5af027b2912f2fc8cd15ad6d16b644fc2b800e6d21f0511952",
+        "units_sha256": "3f17db4ea65acaa1d9f2735d46a0675463117307062be349264a33791c2ed962"
+      },
+      "excerpt": true,
+      "files": {
+        "reader": {
+          "path": "trials/blog_trial_001/putanumonit-20159/reader.zh.html",
+          "sha256": "9a073fe24904f782d2e5ace0318a8020428b1ee660f409bab118199d000ebc9d",
+          "bytes": 1042
+        }
+      }
+    },
+    {
+      "post_id": "ssc:5837",
+      "source": "ssc",
+      "source_type": "body",
+      "collection": "blog_trial_001",
+      "title_zh": "为什么医生都觉得自己最出色（节选）",
+      "title_en": "Why Doctors Think They’re The Best",
+      "author": "Scott Alexander",
+      "page_url": "https://slatestarcodex.com/2020/01/02/why-doctors-think-theyre-the-best/",
+      "review_status": "ai_draft_awaiting_human_review",
+      "source_revision": {
+        "body_sha256": "c34a7b0da0a27f3cdeee5437b3a2313dee09a40eb541a8f51cadff0a897d5611",
+        "units_sha256": "ec670e3d3caabb92dffba647ab942ab4a7a133d876510a660cf72ff529165f92"
+      },
+      "excerpt": true,
+      "files": {
+        "reader": {
+          "path": "trials/blog_trial_001/ssc-5837/reader.zh.html",
+          "sha256": "854d50878cc8c15e296725785dbeb7b37c1d380ef4954c39dd6c333f74e3f191",
+          "bytes": 1584
+        }
+      }
+    },
+    {
+      "post_id": "acx:45503590",
+      "source": "acx",
+      "source_type": "body",
+      "collection": "blog_trial_001",
+      "title_zh": "“没有证据”：糟糕科学传播的危险信号（节选）",
+      "title_en": "The Phrase \"No Evidence\" Is A Red Flag For Bad Science Communication",
+      "author": "Scott Alexander",
+      "page_url": "https://www.astralcodexten.com/p/the-phrase-no-evidence-is-a-red-flag",
+      "review_status": "ai_draft_awaiting_human_review",
+      "source_revision": {
+        "body_sha256": "1deb40dce51547d47f2f63cacdb38dee1c0a6ca27f5bba66d4306c699b0a5ba3",
+        "units_sha256": "84d9a67ebbe2e674962019cd71c48fef84cc995ac65ffbb278816129bc43ff70"
+      },
+      "excerpt": true,
+      "files": {
+        "reader": {
+          "path": "trials/blog_trial_001/acx-45503590/reader.zh.html",
+          "sha256": "885a1186ed0d0eccfb6abbda44115362673ed283448530bf2fc89894b34d1243",
+          "bytes": 2179
         }
       }
     }

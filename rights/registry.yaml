@@ -10,3 +10,16 @@
   scope: []
   evidence: https://www.projectlawful.com/
   notes: 内测样本收录第一章 1.1、1.2 两节。配图公开转载授权待核实。
+
+- id: the-waves-arisen-20261218
+  holder: Wertifloke
+  license: 中文译本公开授权待核实
+  scope: []
+  evidence: https://wertifloke.wordpress.com/about/
+  notes: 本仓库仅保留前言与首章片段，原作是《火影忍者》同人小说。
+- id: dwarkesh-superintelligence-excerpt
+  holder: Dwarkesh Podcast
+  license: 中文节选再分发授权待核实
+  scope: []
+  evidence: https://www.dwarkesh.com/p/daniel-kokotajlo-ege-erdil
+  notes: 中文语音与时间轴节选，仅用于播放器联调。
