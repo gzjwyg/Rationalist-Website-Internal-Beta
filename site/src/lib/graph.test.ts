@@ -57,4 +57,26 @@ describe('关系图', () => {
     };
     expect(dist('library/a', 'library/b')).toBeGreaterThan(20);
   });
+
+  it('keeps the pages clear of each other on a site with many concepts', () => {
+    // 20 pages sharing 120 concepts, about the size of the running site.
+    let seed = 3;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const pages = Array.from({ length: 20 }, (_, i) => ({ id: `fiction/w${i}`, kind: 'work' as const, label: `作品${i}`, url: '/' }));
+    const terms = Array.from({ length: 120 }, (_, i) => ({ id: `glossary/t${i}`, kind: 'term' as const, label: `术语${i}`, url: '/' }));
+    const edges = new Map<string, { a: string; b: string; kind: 'term' }>();
+    for (const p of pages) for (let j = 0; j < 15; j++) edges.set(`${p.id}|${j}`, { a: p.id, b: terms[Math.floor(rnd() * 120)].id, kind: 'term' });
+    const g = layout({ nodes: [...pages, ...terms], edges: [...new Map([...edges.values()].map((e) => [`${e.a}|${e.b}`, e])).values()] });
+    expect(g.height).toBeGreaterThan(640);
+    const placed = g.nodes.filter((n) => n.kind !== 'term');
+    let nearest = Infinity;
+    for (const a of placed) for (const b of placed) if (a !== b) nearest = Math.min(nearest, Math.hypot(a.x - b.x, a.y - b.y));
+    expect(nearest).toBeGreaterThan(40);
+    for (const n of g.nodes) {
+      expect(n.x).toBeGreaterThanOrEqual(0);
+      expect(n.x).toBeLessThanOrEqual(g.width);
+      expect(n.y).toBeGreaterThanOrEqual(0);
+      expect(n.y).toBeLessThanOrEqual(g.height);
+    }
+  });
 });

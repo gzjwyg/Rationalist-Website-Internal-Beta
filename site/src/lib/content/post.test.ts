@@ -18,6 +18,8 @@ describe('parsePostHead', () => {
       narration: true,
     });
     expect(parsePostHead('**Iarwain** · 旁白')).toEqual({ name: 'Iarwain', narration: true });
+    // The nameless placeholder (docs/CONTENT_FORMAT.md) is narration too, not a character without an icon.
+    expect(parsePostHead('**旁白**')).toEqual({ name: '旁白', narration: true });
   });
 
   it('accepts a header without an icon only when it has a screen name', () => {

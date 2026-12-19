@@ -31,7 +31,7 @@ flowchart LR
 | 阅读设置 | `site/src/scripts/prefs.ts`、`site/src/layouts/Base.astro` | Aa 面板：颜色（自动、浅色、护眼、豆绿、深色、纯黑，或自选背景和文字颜色，对比度低于 4.5:1 时提示）、字号、行距、字体、显示方式和术语提示。存在浏览器的 `rw:*` 里，页面绘制前由 Base.astro 的内联脚本套用，换页不闪 |
 | 页首与进度 | `site/src/scripts/header.ts`、`site/src/scripts/reader/progress.ts` | 页首用实心底色。向下滚动时收起，阅读页只留一条细进度条（作品名和剩余时间），向上滚动或点进度条即恢复。进度按滚动位置二分查找当前段落，不再给每段挂观察器，超长章节滚动更顺 |
 | 双链与反向链接 | `site/src/lib/content/wiki.ts`、`backlinks.ts`、`site/src/components/Backlinks.astro`、`site/src/scripts/preview.ts` | 构建前先扫一遍所有页面的目录、标题和段落，正文里的 `[[…]]` 解析成站内链接，`![[…#p-N]]` 把那一段原样嵌入。渲染完再从各页的链接反推「链接到本篇」，带上链接所在的那句话；链到某一段的链接，鼠标停留时预览那一段。链接检查（丢了的链接、提到却没链接）在 `check.ts` 的 `linkConsistency` |
-| 关系图 | `site/src/lib/graph.ts`、`site/src/pages/graph.astro` | 用反向链接和术语画出页面之间的关系，章节算作所属作品、单集算作所属节目。布局在构建时算好（力导向，同样的内容得到同样的图），浏览器只负责高亮相邻页面、按类型显示和以某页为中心；图下有同样内容的文字列表 |
+| 关系图 | `site/src/lib/graph.ts`、`site/src/pages/graph.astro` | 用反向链接和术语画出页面之间的关系，章节算作所属作品、单集算作所属节目。布局在构建时算好（力导向，同样的内容得到同样的图）：先排页面，再把术语排在用到它的页面周围，所以术语再多页面也不会挤在一起。术语超过 30 个时先隐藏，以某页为中心时显示它用到的术语。浏览器只负责高亮相邻页面、按类型显示和以某页为中心；图下有同样内容的文字列表 |
 | 站内搜索 | `site/src/scripts/search.ts`、`palette.ts`、`site/src/pages/search.astro` | Pagefind 全文索引加术语表。页首搜索框、`/` 或 ⌘K / Ctrl+K 打开搜索面板，最近搜索存在浏览器里；内测站的 `/search/` 由网关的译稿筛查接管，面板照常可用 |
 | 网站更新 | `site/src/data/changelog.yaml`、`roadmap.yaml`、`site/src/lib/updates.ts` | 更新日志与路线图的手写数据，构建时校验；最新发布由各篇的 `published` / `updated` 自动生成 |
 | 编译产物 | `site/dist/` | HTML、带指纹的资源、链接预览数据和搜索索引；可从源码重建 |

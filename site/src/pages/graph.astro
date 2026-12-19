@@ -5,7 +5,7 @@
 // listed below the picture, for screen readers and narrow screens.
 import Base from '../layouts/Base.astro';
 import { getSiteData } from '../lib/content/load/index.ts';
-import { graphData, layout } from '../lib/graph.ts';
+import { TERMS_SHOWN, graphData, layout } from '../lib/graph.ts';
 import type { NodeKind } from '../lib/graph.ts';
 
 const data = getSiteData();
@@ -14,6 +14,11 @@ const byId = new Map(g.nodes.map((n) => [n.id, n]));
 const KIND: Record<NodeKind, string> = { article: '文章', work: '小说', show: '播客', guide: '阅读指南', term: '术语' };
 const ORDER: NodeKind[] = ['article', 'work', 'show', 'guide', 'term'];
 const kinds = ORDER.filter((k) => g.nodes.some((n) => n.kind === k));
+// With many concepts (the running site has over a hundred) they drown the pages: hidden until asked for,
+// except around the page in the centre. The layout leaves the pages clear without them.
+const termCount = g.nodes.filter((n) => n.kind === 'term').length;
+const termsOff = termCount > TERMS_SHOWN;
+const hiddenAtFirst = (id: string) => termsOff && byId.get(id)!.kind === 'term';
 const near = new Map<string, string[]>();
 for (const e of g.edges) {
   near.set(e.a, [...(near.get(e.a) ?? []), e.b]);
@@ -31,11 +36,12 @@ const listed = [...g.nodes].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf
 
     <div class="chips graph-kinds" role="group" aria-label="显示哪些" data-graph-kinds>
       {kinds.map((k) => (
-        <button type="button" class={`chip k-${k}`} data-kind={k} aria-pressed="true">
+        <button type="button" class={`chip k-${k}`} data-kind={k} aria-pressed={k === 'term' && termsOff ? 'false' : 'true'}>
           <span class="dot" aria-hidden="true"></span>{KIND[k]}<small>{g.nodes.filter((n) => n.kind === k).length}</small>
         </button>
       ))}
     </div>
+    {termsOff && <p class="graph-note">术语有 {termCount} 个，先只显示页面；点「术语」全部显示。以某一页为中心时，会显示它用到的术语。</p>}
     <p class="graph-focus" data-focus hidden>以「<b data-focus-name></b>」为中心 · <button type="button" class="link-btn" data-focus-clear>显示全部</button></p>
 
     <div class="graph-wrap" data-graph-wrap>
@@ -44,15 +50,15 @@ const listed = [...g.nodes].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf
           {g.edges.map((e) => {
             const a = byId.get(e.a)!;
             const b = byId.get(e.b)!;
-            return <line class={`e-${e.kind}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} data-a={e.a} data-b={e.b} />;
+            return <line class:list={[`e-${e.kind}`, { off: hiddenAtFirst(e.a) || hiddenAtFirst(e.b) }]} x1={a.x} y1={a.y} x2={b.x} y2={b.y} data-a={e.a} data-b={e.b} />;
           })}
         </g>
         <g class="nodes">
           {g.nodes.map((n) => (
-            <a href={n.url} class={`gn k-${n.kind}`} data-id={n.id} data-kind={n.kind}>
+            <a href={n.url} class:list={['gn', `k-${n.kind}`, { off: hiddenAtFirst(n.id) }]} data-id={n.id} data-kind={n.kind}>
               <title>{`${KIND[n.kind]}：${n.label}`}</title>
               <circle cx={n.x} cy={n.y} r={n.r} />
-              <text x={n.x} y={n.ly} text-anchor="middle">{n.short}</text>
+              <text x={n.lx} y={n.ly} text-anchor={n.anchor}>{n.short}</text>
             </a>
           ))}
         </g>
@@ -63,7 +69,7 @@ const listed = [...g.nodes].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf
       <h2 class="section-title" id="h-graph-list">按页面列出</h2>
       <ul>
         {listed.map((n) => (
-          <li data-id={n.id}>
+          <li data-id={n.id} hidden={hiddenAtFirst(n.id)}>
             <span class={`gl-kind k-${n.kind}`}><span class="dot" aria-hidden="true"></span>{KIND[n.kind]}</span>
             <a href={n.url}>{n.label}</a>
             {(near.get(n.id) ?? []).length > 0 && (
@@ -93,6 +99,7 @@ const listed = [...g.nodes].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf
   .chip[aria-pressed='false'] { opacity: 0.55; }
   .chip[aria-pressed='false'] .dot { background: none; box-shadow: inset 0 0 0 1.5px var(--c); }
   .graph-focus { margin: 0 0 0.75rem; font-size: 0.875rem; color: var(--text-2); }
+  .graph-note { margin: 0 0 0.75rem; font-size: 0.8125rem; color: var(--text-3); }
   .graph-focus[hidden] { display: none; }
   /* Wide enough to read the labels; a narrow screen scrolls sideways. */
   .graph-wrap { overflow-x: auto; margin: 0 calc(-1 * var(--gutter)); border-block: 1px solid var(--border); background: color-mix(in srgb, var(--bg-soft) 45%, var(--bg)); overscroll-behavior-x: contain; }
@@ -139,7 +146,19 @@ const listed = [...g.nodes].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf
   for (const l of lines)
     for (const [a, b] of [[l.dataset.a!, l.dataset.b!], [l.dataset.b!, l.dataset.a!]]) near.set(a, (near.get(a) ?? new Set()).add(b));
   const banner = document.querySelector<HTMLElement>('[data-focus]')!;
+  const group = document.querySelector<HTMLElement>('[data-graph-kinds]')!;
   let centre: string | null = null;
+
+  // Kinds on and off (concepts start off on a large site): a line goes with either of its ends. The
+  // page in the centre keeps its neighbours, so its concepts show even while 术语 is off.
+  const off = new Set([...group.querySelectorAll<HTMLButtonElement>('button[aria-pressed="false"]')].map((b) => b.dataset.kind!));
+  const kindOff = (id: string) => off.has(nodes.get(id)?.dataset.kind ?? '');
+  const show = () => {
+    const hidden = (id: string) => kindOff(id) && !(centre && (id === centre || near.get(centre)?.has(id)));
+    for (const [id, n] of nodes) n.classList.toggle('off', hidden(id));
+    for (const l of lines) l.classList.toggle('off', hidden(l.dataset.a!) || hidden(l.dataset.b!));
+    document.querySelectorAll<HTMLElement>('.graph-list li[data-id]').forEach((li) => (li.hidden = kindOff(li.dataset.id!)));
+  };
 
   /** Lights up a page and its neighbours; null shows everything as it is. */
   const light = (id: string | null) => {
@@ -164,6 +183,7 @@ const listed = [...g.nodes].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf
       const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
       wrap.scrollLeft = Number(c.getAttribute('cx')) * scale - wrap.clientWidth / 2;
     }
+    show();
     light(centre);
   };
   addEventListener('hashchange', fromHash);
@@ -189,9 +209,6 @@ const listed = [...g.nodes].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf
     wrap.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
 
-  // Kinds on and off: a line goes with either of its ends.
-  const off = new Set<string>();
-  const group = document.querySelector<HTMLElement>('[data-graph-kinds]')!;
   group.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('button[data-kind]');
     if (!b) return;
@@ -199,9 +216,6 @@ const listed = [...g.nodes].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf
     if (off.has(k)) off.delete(k);
     else off.add(k);
     b.setAttribute('aria-pressed', String(!off.has(k)));
-    const hidden = (id: string) => off.has(nodes.get(id)?.dataset.kind ?? '');
-    for (const [id, n] of nodes) n.classList.toggle('off', hidden(id));
-    for (const l of lines) l.classList.toggle('off', hidden(l.dataset.a!) || hidden(l.dataset.b!));
-    document.querySelectorAll<HTMLElement>('.graph-list li[data-id]').forEach((li) => (li.hidden = hidden(li.dataset.id!)));
+    show();
   });
 </script>

@@ -11,6 +11,16 @@
 #
 # 构建时会检查格式（src/lib/updates.ts），写错会停止构建并指出是哪一项。
 
+- date: 2026-12-19
+  id: 2026-12-graph-many-terms
+  title: 关系图在术语很多时依然清楚
+  summary: 术语多的时候，关系图先只显示页面；以某一页为中心时，显示它用到的术语。
+  changes:
+    - type: improved
+      text: 关系图先排好页面，再把术语放在用到它的页面周围，页面之间不再被术语挤成一团，名字也不再互相压住。
+    - type: improved
+      text: 术语超过 30 个时默认隐藏，点「术语」全部显示；从「在关系图中查看」进入时，会显示那一页用到的术语。
+
 - date: 2026-12-13
   id: 2026-12-planecrash-discussion
   title: 《坠机》开放段落评论

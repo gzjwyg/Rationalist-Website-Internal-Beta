@@ -28,7 +28,9 @@ const HEAD = /^(?:!\[([^\]\n]*)\]\(([^)\s]+)\)[ \t]*)?\*\*([^*\n]+?)\*\*(?:[ \t]
 /** The header of a post when the block is one, else null. */
 export function parsePostHead(md: string): PostHead | null {
   if (md.trim() === '**阿斯摩蒂斯**') return { name: '阿斯摩蒂斯' };
-  if (md.trim() === '**旁白**') return { name: '旁白' };
+  // The bare placeholder for author narration whose name the owner chose to leave out (Planecrash 1.2):
+  // it is a narration post, so the missing-icon check leaves it alone, and the reader hides it.
+  if (md.trim() === '**旁白**') return { name: '旁白', narration: true };
   const m = HEAD.exec(md.trim());
   if (!m) return null;
   const [, alt, src, rawName, rawHint] = m;
